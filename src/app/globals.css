@@ -1,27 +1,239 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Colors */
+  --color-bg: var(--bg);
+  --color-bg-sunk: var(--bg-sunk);
+  --color-surface: var(--surface);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-ink: var(--ink);
+  --color-ink-mute: var(--ink-mute);
+  --color-on: var(--on);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-warn: var(--warn);
+
+  /* Shadcn compatibility aliases */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Border radius */
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-pill: var(--r-pill);
+
+  /* Shadows */
+  --shadow-sh-1: var(--sh-1);
+  --shadow-sh-pop: var(--sh-pop);
+
+  /* Fonts */
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+:root {
+    /* --- "Lera & papper" (light) --- */
+    --bg: #F4EFE6;
+    --bg-sunk: #EDE7DA;
+    --surface: #FBF8F2; /* cards, popovers, drawers */
+    --hairline: #E4DCCB;
+    --hairline-strong: #D3C9B3;
+    --ink: #2A2520;
+    --ink-mute: #6B6356; /* all small muted text (>= 4.5:1) */
+    --ink-faint: #D8CFBB;
+    --accent: #CC785C;
+    --accent-soft: #F2DDD3;
+    --accent-ink: #A8573C;
+    --warn: #8A5A00;
+    --on: #1F1B17; /* text on filled day cells */
+
+    /* --- Radius tokens --- */
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 22px;
+    --r-pill: 999px;
+
+    /* --- Shadow tokens --- */
+    --sh-1: 0 1px 2px rgb(42 37 32 / 0.05), 0 1px 1px rgb(42 37 32 / 0.04);
+    --sh-pop: 0 4px 14px rgb(42 37 32 / 0.11), 0 30px 60px rgb(42 37 32 / 0.16);
+
+    /* --- Day cell state colors --- */
+    --cell-empty: #E9E1D0;
+    --cell-normal: #CC785C;
+    --cell-stored: #6A9BCC;
+    --cell-extra: #788C5D;
+    --cell-holiday-a: #E3D4B3;
+    --cell-holiday-b: #EDE2C8;
+    --cell-holiday-soft: #EDE2C8;
+    --cell-holiday-ink: #7A5C1E;
+    --cell-holiday-border: #D9C7A0;
+
+    /* --- Micro-caption type step --- */
+    --text-micro: 10.5px;
+
+    /* --- Shadcn compatibility aliases --- */
+    --background: var(--bg);
+    --foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --primary: var(--accent);
+    --primary-foreground: var(--on);
+    --muted: var(--hairline);
+    --muted-foreground: var(--ink-mute);
+    /* No red in product UI: error/invalid states reuse the ochre warn colour */
+    --destructive: var(--warn);
+    --border: var(--hairline);
+    --input: var(--hairline);
+    --ring: var(--accent);
+  }
+
+  /* --- "Sommarkväll" (dark) --- */
+  .dark {
+    --bg: #1F1B17;
+    --bg-sunk: #181511;
+    --surface: #2A2520;
+    --hairline: #3A332B;
+    --hairline-strong: #4B4137;
+    --ink: #F1EADB;
+    --ink-mute: #A89D8B;
+    --ink-faint: #443B31;
+    --accent: #E58C68;
+    --accent-soft: #3D2A22;
+    --accent-ink: #E58C68;
+    --warn: #E0A94A;
+    --on: #1F1B17;
+
+    --sh-1: 0 1px 2px rgb(0 0 0 / 0.30), 0 1px 1px rgb(0 0 0 / 0.20);
+    --sh-pop: 0 4px 14px rgb(0 0 0 / 0.40), 0 30px 60px rgb(0 0 0 / 0.50);
+
+    --cell-empty: #2E2822;
+    --cell-normal: #E58C68;
+    --cell-stored: #7FA9D6;
+    --cell-extra: #9DB47B;
+    --cell-holiday-a: #4A3D22;
+    --cell-holiday-b: #382E19;
+    --cell-holiday-soft: #382E19;
+    --cell-holiday-ink: #D9B873;
+    --cell-holiday-border: #6B5830;
+
+    color-scheme: dark;
+  }
+
+  * {
+    border-color: var(--hairline);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-weight: 500;
   }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+/* === Day cells (month focus + year overview); class names are built in lib/day-labels.ts === */
+@layer components {
+  /* Big month-grid cell */
+  .mf-cell {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 54px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: var(--cell-empty);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    font-feature-settings: "lnum", "tnum";
+    text-align: left;
+    line-height: 1;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+  .mf-cell:hover { transform: translateY(-2px) scale(1.03); }
+  .mf-cell:active { transform: scale(0.97); }
+  .mf-cell:focus-visible { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ring); }
+  .mf-cell--filled { background: var(--pool); color: var(--on); }
+  .mf-cell--split {
+    background: linear-gradient(135deg, var(--cell-empty) 50%, var(--pool) 50%);
+    color: var(--ink);
+  }
+  .mf-cell--holiday {
+    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 3px, var(--cell-holiday-b) 3px 6px);
+    box-shadow: inset 0 0 0 1px var(--cell-holiday-border);
+  }
+  .mf-cell--weekend {
+    background: none;
+    color: var(--ink-mute);
+    cursor: default;
+    pointer-events: none;
+  }
+  .mf-cell--today { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+  .mf-cell--selected { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); transform: scale(1.04); }
+  .mf-cell--past { opacity: 0.5; }
+
+  /* Mini-month cell */
+  .mini-cell {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 2.5px;
+    background: var(--cell-empty);
+  }
+  .mini-cell--filled { background: var(--pool); }
+  .mini-cell--split { background: linear-gradient(135deg, var(--cell-empty) 50%, var(--pool) 50%); }
+  .mini-cell--holiday {
+    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 2px, var(--cell-holiday-b) 2px 4px);
+  }
+  .mini-cell--weekend { background: none; }
+  .mini-cell--weekend::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: 2px;
+    margin: -1px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+  }
+  .mini-cell--today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 2.5px var(--ink); }
+  .mini-cell--past { opacity: 0.5; }
+
+  @media (max-width: 639px) {
+    .mf-cell { height: auto; aspect-ratio: 1; padding: 5px 6px; border-radius: 9px; font-size: 14px; }
   }
 }

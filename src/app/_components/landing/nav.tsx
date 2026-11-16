@@ -1,0 +1,16 @@
+import Link from "next/link"
+import { Sun } from "lucide-react"
+
+export function LandingNav() {
+  return (
+    <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-6 py-6">
+      <Link href="/" className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink">
+        <Sun className="size-[22px] text-accent" strokeWidth={2} />
+        Semester
+      </Link>
+      <Link href="/sign-in" className="text-sm font-medium text-ink transition-opacity hover:opacity-70">
+        Logga in
+      </Link>
+    </header>
+  )
+}

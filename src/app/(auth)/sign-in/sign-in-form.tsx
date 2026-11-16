@@ -1,0 +1,52 @@
+"use client"
+
+import { useActionState } from "react"
+import Link from "next/link"
+import { AuthInput } from "@/components/auth/auth-input"
+import { Button } from "@/components/ui/button"
+import { signInAction } from "@/actions/auth"
+
+export function SignInForm() {
+  const [state, formAction, isPending] = useActionState(signInAction, null)
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <AuthInput
+        label="E-post"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+      />
+
+      <AuthInput
+        label="Lösenord"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+      />
+
+      {state?.error && (
+        <p role="alert" className="text-sm font-medium text-warn">{state.error}</p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={isPending}
+        size="lg"
+        rounded="pill"
+        className="h-11 w-full"
+      >
+        {isPending ? "Loggar in…" : "Logga in"}
+      </Button>
+
+      <p className="mt-4 text-sm text-ink-mute">
+        Ny här?{" "}
+        <Link href="/sign-up" className="font-semibold text-accent">
+          Skapa ett konto
+        </Link>
+      </p>
+    </form>
+  )
+}
