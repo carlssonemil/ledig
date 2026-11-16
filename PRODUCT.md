@@ -20,34 +20,35 @@ Semester lets a single employee configure their vacation entitlement (annual all
 
 ## Operating Context
 
-- Onboarding is a three-step wizard (semesterår: annual days + accrual start → regler: half-day rule + working days, Mon–Fri by default → sparade och extra dagar, skippable) that writes directly to `user_settings` and `vacation_day_pools`, then fetches that year's holidays before landing the user in the main view. There is no welcome or confirmation screen.
-- The main view (`/planning`) is the daily-use surface: a two-row, 12-month heatmap with a card-less summary row (days left, planned, ‹ year › navigation, Semesterår/Kalenderår toggle only when the accrual start is not 1 January, and the Planera semester action), the heatmap, and a one-line legend. Settings opens from a cog in the header; an avatar menu holds name, email and sign-out.
-- Two viewing modes: calendar year (Jan–Dec) and accrual year (shifted to the user's own accrual month).
-- Day-level interaction is a popover (single day) or a modal (date range) — both write through server actions and validate pool balance before allowing save, blocking overdraws with an inline warning.
-- Settings are edited post-onboarding via a dedicated modal (allocation, work schedule).
-- Employer-facing distrust is an explicit, stated concern: the sign-up footnote promises "Vi delar aldrig dina dagar med din arbetsgivare" ("We never share your dates with your employer"), and the landing FAQ addresses "Kan min arbetsgivare se vad jag planerar?" ("Can my employer see what I plan?") directly. This is a users need to feel safe planning honestly, not a technical access-control feature to build.
+- Onboarding is a three-step wizard (semesterår: annual days + accrual start → regler: half-day rule + working days, Mon–Fri by default → sparade och extra dagar, skippable) that writes directly to `user_settings` and `vacation_day_pools`, then lands the user in the main view, which fetches and caches the needed holidays server-side. There is no welcome or confirmation screen. The save is atomic: a failed save shows an inline error and the wizard stays reachable.
+- The main view (`/planning`) is the daily-use surface: a two-row, 12-month heatmap with a card-less summary row (days left, planned, ‹ year › navigation, Semesterår/Kalenderår toggle only when the accrual start is not 1 January, and the Planera semester action), the heatmap, and a one-line legend. Settings opens from a cog in the header; an avatar menu holds name, email, theme (system/light/dark) and sign-out. The page is desktop-first (container up to 1536px); below `lg` the year overview collapses into a month navigator with year arrows and the view toggle, and the day editor becomes a bottom sheet.
+- Two viewing modes: calendar year (Jan–Dec) and accrual year (starting on the user's own accrual month and day). The normal pool's allowance is always counted per accrual year, even in calendar view; the summary says which accrual year the balance refers to.
+- Pools are chosen by the server, not the user's click target: a plan names a pool *type* and the server draws from the earliest-expiring pool of that type that is accrued, unexpired and has capacity. Users may have several stored and extra pools.
+- "Today" is always Europe/Stockholm.
+- Day-level interaction is a popover (single day) or a modal (date range) — both write through server actions and validate pool balance before allowing save, blocking overdraws with an inline warning. Range planning charges exactly like single days (half-day eves 0.5, full-day-off eves and holidays free); failures show a small notice and roll back only the affected day.
+- Settings are edited post-onboarding via a dedicated modal (allocation, rules, stored and extra pools). A pool that still has planned days cannot be deleted; the modal explains why and lists the affected dates.
+- Employer-facing distrust is an explicit, stated concern: the sign-up footnote promises "Vi delar aldrig dina dagar med din arbetsgivare" ("We never share your dates with your employer"); a landing FAQ addressing it was part of the original brief but is not currently built. This is a users need to feel safe planning honestly, not a technical access-control feature to build.
 
 ## Capabilities and Constraints
 
 - Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `@base-ui/react` + shadcn components, Neon Postgres (raw SQL via `@neondatabase/serverless`), Neon Auth.
 - All day-count arithmetic is decimal (`numeric(5,1)`) to support half-days (0.5 units).
-- Half-day-eve status is computed at render time from `half_days_enabled` and each holiday's preceding working day — never stored as its own row.
-- National holidays come from the Nager.Date public API (Sweden only), cached per year in `national_holidays`; re-fetched when a new year is first viewed.
-- No calendar sync (Google/Outlook) exists today — the landing FAQ names this gap explicitly rather than hiding it.
+- Half-day-eve status is computed from `half_days_enabled`, the half-day rule and the red days — never stored as its own row. Only red days trigger it: for a red day on Tuesday–Saturday the eve is the half day, on a Sunday the preceding Friday is, on a Monday there is none. "Eves are full days off" (Dec 24, Dec 31, Midsummer Eve) only applies when half-days are enabled.
+- National holidays come from the Nager.Date public API (Sweden only), cached per year in `national_holidays`; fetched the first time a year is needed (with a timeout, and only cached when complete). If a year cannot be loaded the UI warns instead of guessing.
+- No calendar sync (Google/Outlook) exists today — do not imply otherwise in copy.
 - Monetization beyond the beta period is an open decision: currently "free during beta, no card," with no confirmed pricing model or paid-tier plan.
 - No confirmed accessibility standard beyond general good practice — not a compliance-driven product at this stage.
 
 ## Brand Commitments
 
-- Name: Semester. Company name in footer copy: "Semester AB", "Made in Stockholm."
+- Name: Semester. There is no company entity; the footer reads "© {year} Emil Carlsson" and links to emilcarlsson.se. "Made in Stockholm" is fine copy.
 - Sun logo + wordmark, used consistently across auth pages, onboarding, and the main view header.
 - Terminology commitments carried in product copy, not just internal naming: "sparade dagar", "kollektivavtal", "halvdag".
 - Tone: calm, concrete, slightly warm — short declarative headlines ("Your year is set.", "Let's lay out your year.") over hype language.
 
 ## Evidence on Hand
 
-- Full design reference set exists at `design/screens/*.png` (auth, onboarding steps 1–5, main view, day popover, plan-vacation modal, settings modal, landing page) and `design/tokens/*.png` (token sheet, component map), plus a static HTML reference for the main view at `design/html/`.
-- `semester-dev-plan.md` is a phase-by-phase build brief that doubles as a detailed product/UX spec — treat it as strong supporting evidence for future work, not as this file's replacement.
+- The design source of truth is `DESIGN.md` and `src/app/globals.css`; the older reference screenshots, HTML mockups and `semester-dev-plan.md` were deleted in the 2026-11 cleanup. Owner decisions from that pass are in `tasks/todo.md`.
 - No real customer testimonials, press, case studies, or usage data exist yet; the landing page's "star rating + pull quote" is a design placeholder, not confirmed evidence — future work must not treat it as real without the user supplying actual content.
 
 ## Product Principles
