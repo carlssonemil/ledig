@@ -40,6 +40,10 @@ const AA_TEXT: Array<[string, string]> = [
   ["on", "cell-stored"],
   ["on", "cell-extra"],
   ["warn", "bg"],
+  ...(["normal", "stored", "extra"] as const).flatMap((p): Array<[string, string]> => [
+    ["ink", `cell-${p}-soft`],
+    ["ink-mute", `cell-${p}-soft`],
+  ]),
 ]
 
 describe.each([

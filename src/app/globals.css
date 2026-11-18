@@ -90,6 +90,9 @@
     --cell-normal: #CC785C;
     --cell-stored: #6A9BCC;
     --cell-extra: #788C5D;
+    --cell-normal-soft: #F2DDD3;
+    --cell-stored-soft: #DCE7F2;
+    --cell-extra-soft: #E3E8D8;
     --cell-holiday-a: #E3D4B3;
     --cell-holiday-b: #EDE2C8;
     --cell-holiday-soft: #EDE2C8;
@@ -138,6 +141,9 @@
     --cell-normal: #E58C68;
     --cell-stored: #7FA9D6;
     --cell-extra: #9DB47B;
+    --cell-normal-soft: #3D2A22;
+    --cell-stored-soft: #222E3B;
+    --cell-extra-soft: #2B3123;
     --cell-holiday-a: #4A3D22;
     --cell-holiday-b: #382E19;
     --cell-holiday-soft: #382E19;
