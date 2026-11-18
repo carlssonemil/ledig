@@ -115,6 +115,7 @@ Day cells carry their state through classes built in `src/lib/day-labels.ts` (`c
 - **Target size**: day cells are 20px, below the 24px WCAG 2.2 minimum. This is an owner decision; the size is the single `--cell-size` variable on `.year-grid`.
 - **Navigation motion**: year changes slide, with controls (arrows, toggle) staying static; the data swap waits for the slide to finish (with a fallback timer). `prefers-reduced-motion` disables animation globally.
 - **Landing**: single screen, container `max-w-[1100px]`, headline, one button, a demo heatmap built from the same `mini-cell` classes. Footer: © current year Emil Carlsson, linking to emilcarlsson.se.
+- **Auth pages** (`src/app/(auth)/layout.tsx`): the form is one floating paper card (`rounded-xl`, hairline, `sh-pop`) over `AuthBackdrop`, a faded, deterministic field of oversized day cells that dissolves toward the centre. Decorative, `aria-hidden`.
 - **Feedback toast**: failed mutations show a small `PlannerNotice` at the bottom; it is a floating paper surface like the popovers.
 
 ## Elevation

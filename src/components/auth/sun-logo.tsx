@@ -1,6 +1,6 @@
 export function SunLogo() {
   return (
-    <div className="mb-10 flex items-center gap-2.5">
+    <div className="mb-8 flex items-center gap-2.5">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="4.2" fill="var(--accent)" />
         <g stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round">

@@ -27,7 +27,7 @@ Semester lets a single employee configure their vacation entitlement (annual all
 - "Today" is always Europe/Stockholm.
 - Day-level interaction is a popover (single day) or a modal (date range) — both write through server actions and validate pool balance before allowing save, blocking overdraws with an inline warning. Range planning charges exactly like single days (half-day eves 0.5, full-day-off eves and holidays free); failures show a small notice and roll back only the affected day.
 - Settings are edited post-onboarding via a dedicated modal (allocation, rules, stored and extra pools). A pool that still has planned days cannot be deleted; the modal explains why and lists the affected dates.
-- Employer-facing distrust is an explicit, stated concern: the sign-up footnote promises "Vi delar aldrig dina dagar med din arbetsgivare" ("We never share your dates with your employer"); a landing FAQ addressing it was part of the original brief but is not currently built. This is a users need to feel safe planning honestly, not a technical access-control feature to build.
+- Employer-facing distrust is an explicit, stated concern: a sign-up footnote promising "Vi delar aldrig dina dagar med din arbetsgivare" ("We never share your dates with your employer") was removed from the sign-up page; a landing FAQ addressing it was part of the original brief but is not currently built. This is a users need to feel safe planning honestly, not a technical access-control feature to build.
 
 ## Capabilities and Constraints
 

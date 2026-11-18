@@ -14,12 +14,13 @@ export function SignUpForm() {
   const [password, setPassword] = useState("")
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-[22px]">
       <AuthInput
         label="Namn"
         name="name"
         type="text"
         autoComplete="name"
+        placeholder="Ditt namn"
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
@@ -30,6 +31,7 @@ export function SignUpForm() {
         name="email"
         type="email"
         autoComplete="email"
+        placeholder="namn@exempel.se"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
@@ -56,14 +58,10 @@ export function SignUpForm() {
         disabled={isPending}
         size="lg"
         rounded="pill"
-        className="mt-2 h-11 w-full"
+        className="mt-0.5 h-11 w-full"
       >
         {isPending ? "Skapar konto…" : "Skapa konto"}
       </Button>
-
-      <p className="text-xs leading-relaxed text-ink-mute">
-        Vi delar aldrig dina dagar med din arbetsgivare.
-      </p>
 
       <p className="mt-4 text-sm text-ink-mute">
         Har du redan ett konto?{" "}

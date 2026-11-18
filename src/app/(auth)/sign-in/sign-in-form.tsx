@@ -11,12 +11,13 @@ export function SignInForm() {
   const [state, formAction, isPending] = useActionState(signInAction, null)
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-[22px]">
       <AuthInput
         label="E-post"
         name="email"
         type="email"
         autoComplete="email"
+        placeholder="namn@exempel.se"
         required
       />
 
