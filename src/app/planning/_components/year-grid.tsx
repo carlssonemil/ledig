@@ -3,10 +3,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Popover, PopoverContent } from "@/components/ui/popover"
+import { TipCard } from "@/components/tip-card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { MONTH_NAMES, WEEKDAY_HEADINGS } from "@/lib/calendar-names"
 import { pad2 } from "@/lib/date-key"
-import { cellClassName, cellStyle, cellVisual, dayTooltipLines } from "@/lib/day-labels"
+import { cellClassName, cellStyle, cellVisual, dayTooltipCard, dayTooltipLines } from "@/lib/day-labels"
 import type { DayInfo, DayMap, MonthRange } from "@/lib/day-map"
 import { formatDays, monthKey } from "@/lib/planning-view"
 import { initialTabStop, nextGridDate, type ArrowKey } from "@/lib/year-grid"
@@ -94,12 +95,8 @@ const DayButton = memo(function DayButton({ date, info, todayKey, selected, tabb
   return (
     <Tooltip disabled={selected}>
       <TooltipTrigger render={button} />
-      <TooltipContent side="top" className="flex flex-col gap-0.5">
-        {lines.map((line, i) => (
-          <span key={i} className={i === 0 ? "font-medium" : "opacity-75"}>
-            {line}
-          </span>
-        ))}
+      <TooltipContent side="top">
+        <TipCard {...dayTooltipCard(date, info)} />
       </TooltipContent>
     </Tooltip>
   )

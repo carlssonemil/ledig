@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { DayInfo } from "@/lib/day-map"
-import { cellClassName, cellStyle, cellVisual, dayTooltipLines } from "@/lib/day-labels"
+import { cellClassName, cellStyle, cellVisual, dayTooltipCard, dayTooltipLines } from "@/lib/day-labels"
 
 const info = (o: Partial<DayInfo>): DayInfo => ({ state: "default", ...o })
 
@@ -61,5 +61,21 @@ describe("cellClassName", () => {
   it("exposes the pool colour as a CSS variable for filled and split cells only", () => {
     expect(cellStyle({ kind: "split", pool: "stored" })).toEqual({ "--pool": "var(--cell-stored)" })
     expect(cellStyle({ kind: "empty" })).toBeUndefined()
+  })
+})
+
+describe("dayTooltipCard", () => {
+  it("structures a planned half day with its label", () => {
+    expect(dayTooltipCard("2026-11-20", info({ state: "stored", plannedPoolType: "stored", plannedIsHalfDay: true, plannedLabel: "Höstlov" }))).toEqual({
+      title: "Fre 20 november",
+      subtitle: undefined,
+      pool: { type: "stored", name: "Sparade", note: "halv dag" },
+      footer: "Höstlov",
+    })
+  })
+  it("puts a holiday under the date and has no pool row", () => {
+    const card = dayTooltipCard("2026-04-03", info({ state: "holiday", holidayName: "Långfredag" }))
+    expect(card.subtitle).toBe("Långfredag")
+    expect(card.pool).toBeUndefined()
   })
 })

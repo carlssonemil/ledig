@@ -1,6 +1,7 @@
 "use client"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TipCard } from "@/components/tip-card"
 import { PoolSwatch } from "@/components/pool-swatch"
 import { MONTH_ABBR } from "@/lib/calendar-names"
 import type { MonthRange } from "@/lib/day-map"
@@ -60,13 +61,12 @@ export function YearTimeline({ periods, months, todayKey, expiries = [] }: YearT
               />
             }
           />
-          <TooltipContent side="top" className="flex flex-col gap-0.5">
-            <span className="font-medium">
-              {s.start === s.end ? formatShortDate(s.start) : `${formatShortDate(s.start)} – ${formatShortDate(s.end)}`}
-            </span>
-            <span className="opacity-75">
-              {formatDays(s.days)} {dayWord(s.days)} · {POOL_LABELS[s.pool]}
-            </span>
+          <TooltipContent side="top">
+            <TipCard
+              title={s.name}
+              subtitle={s.start === s.end ? formatShortDate(s.start) : `${formatShortDate(s.start)} – ${formatShortDate(s.end)}`}
+              pool={{ type: s.pool, name: POOL_LABELS[s.pool], note: `${formatDays(s.days)} ${dayWord(s.days)}` }}
+            />
           </TooltipContent>
         </Tooltip>
       ))}

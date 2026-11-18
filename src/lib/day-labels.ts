@@ -1,5 +1,6 @@
 import type { DayInfo, PoolType } from "@/lib/day-map"
 import { DOW_SHORT, monthNameLower } from "@/lib/calendar-names"
+import type { TipCardProps } from "@/components/tip-card"
 import { POOL_LABELS } from "@/lib/planning-utils"
 
 export type CellVisual =
@@ -33,6 +34,18 @@ export function dayTooltipLines(date: string, info: DayInfo | undefined): string
   }
   if (info?.plannedLabel) lines.push(info.plannedLabel)
   return lines
+}
+
+/** The same facts as dayTooltipLines, structured for the tooltip card. */
+export function dayTooltipCard(date: string, info: DayInfo | undefined): TipCardProps {
+  const [first] = dayTooltipLines(date, undefined)
+  const pool = info?.plannedPoolType
+  return {
+    title: first.charAt(0).toUpperCase() + first.slice(1),
+    subtitle: info?.holidayName ?? (info?.halfDayHolidayName ? `Halvdag • ${info.halfDayHolidayName}` : undefined),
+    pool: pool ? { type: pool, name: POOL_LABELS[pool], note: info.plannedIsHalfDay ? "halv dag" : undefined } : undefined,
+    footer: info?.plannedLabel || undefined,
+  }
 }
 
 export type CellFlags = { today: boolean; selected?: boolean; past: boolean }
