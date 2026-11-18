@@ -164,13 +164,17 @@ function isRedDay(h: NationalHoliday): boolean {
 
 /**
  * Half-day dates mapped to the name of the holiday they precede. Empty when half days are disabled or the
- * rule is "manual". Dates that are non-working days or holidays themselves are skipped.
+ * rule is "manual". Dates that are non-working days or holidays themselves are skipped. A half day that would land on
+ * an eve that is a day off (an observance present in `holidays`, or any full-day-off eve when
+ * `evesAreFullDaysOff`) moves to the day before it
+ * (e.g. Dec 25 on a Friday: Dec 24 is off, so Dec 23 is the half day).
  */
 export function computeHalfDayHolidayNames(
   holidays: NationalHoliday[],
   workingDays: number[],
   halfDaysEnabled: boolean,
   rule: HalfDayRule = "before_all",
+  evesAreFullDaysOff = false,
 ): Map<string, string> {
   if (!halfDaysEnabled || workingDays.length === 0 || rule === "manual") return new Map()
 
@@ -178,10 +182,16 @@ export function computeHalfDayHolidayNames(
   const eligible = rule === "before_select" ? reds.filter(isSelectHoliday) : reds
   const workingSet = new Set(workingDays)
   const holidayDates = new Set(holidays.map((h) => h.date))
+  const midsummerEves = midsummerEveSet(holidays)
+  // Observances in the data (Julafton, Nyårsafton, Midsommarafton) are days off too, whatever the setting.
+  const observanceDates = new Set(holidays.filter((h) => !isRedDay(h)).map((h) => h.date))
   const result = new Map<string, string>()
 
   for (const holiday of eligible) {
-    const date = halfDayDateForHoliday(holiday.date)
+    let date = halfDayDateForHoliday(holiday.date)
+    if (date && (observanceDates.has(date) || (evesAreFullDaysOff && fullDayOffEveName(date, midsummerEves)))) {
+      date = addDays(date, -1)
+    }
     if (!date || holidayDates.has(date) || !workingSet.has(dayOfWeek(date)) || result.has(date)) continue
     result.set(date, holiday.name)
   }

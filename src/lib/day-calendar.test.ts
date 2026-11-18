@@ -115,9 +115,9 @@ describe("planCostForRange", () => {
       { date: "2026-12-28", cost: 1 },
     ])
   })
-  it("skips full-day-off eves", () => {
+  it("skips full-day-off eves; the half day moves to the day before", () => {
     const eves = createDayClassifier(settings({ evesAreFullDaysOff: true }), holidays)
-    expect(planCostForRange("2026-12-23", "2026-12-24", eves)).toEqual([{ date: "2026-12-23", cost: 1 }])
+    expect(planCostForRange("2026-12-23", "2026-12-24", eves)).toEqual([{ date: "2026-12-23", cost: 0.5 }])
   })
   it("empty when from > to", () => {
     expect(planCostForRange("2026-12-24", "2026-12-23", c)).toEqual([])

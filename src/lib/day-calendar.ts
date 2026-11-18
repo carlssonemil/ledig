@@ -49,6 +49,7 @@ export function createDayClassifier(settings: DaySettings, holidays: NationalHol
     settings.workingDays,
     settings.halfDaysEnabled,
     settings.halfDayRule,
+    settings.evesAreFullDaysOff,
   )
   const evesOff = settings.halfDaysEnabled && settings.evesAreFullDaysOff
   const midsummerEves = midsummerEveSet(holidays)
