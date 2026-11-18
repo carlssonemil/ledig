@@ -1,11 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
-import { Trash2, X } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Switch } from "@/components/ui/switch"
 import { DOW_FULL, monthNameLower } from "@/lib/calendar-names"
 import type { DayInfo } from "@/lib/day-map"
 import { PoolPicker } from "./pool-picker"
@@ -128,104 +127,89 @@ export function DayEditor({ date, info, onClose }: DayEditorProps) {
     [onSave, onNotice],
   )
 
+  const chipTone = isHoliday ? "bg-[var(--cell-holiday-soft)] text-[var(--cell-holiday-ink)]" : "bg-accent-soft text-accent-ink"
+  const chipDot = isHoliday ? "bg-[var(--cell-holiday-border)]" : "bg-accent"
+
   return (
-    <div data-day-editor className="rounded-[var(--r-xl)] bg-ink/[0.04] p-5">
-      <div className="mb-4 flex items-start justify-between">
-        <div>
-          <p className="text-[length:var(--text-micro)] font-semibold tracking-widest text-ink-mute">{dowLabel}</p>
-          <p className="font-serif text-[28px] leading-tight font-normal tracking-[-0.025em] text-ink">{dateLabel}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Stäng"
-          className="cursor-pointer rounded-md p-1 text-ink-mute transition-colors outline-none hover:bg-hairline hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <X className="size-4" />
-        </button>
+    <div data-day-editor>
+      <div className="mb-[18px]">
+        <p className="text-[length:var(--text-micro)] font-semibold tracking-widest text-ink-mute">{dowLabel}</p>
+        <p className="font-serif text-[28px] leading-tight font-normal tracking-[-0.025em] text-ink">{dateLabel}</p>
+        {(isHoliday || isNationalHalfDay) && (
+          <span className={`mt-2 inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold ${chipTone}`}>
+            <span className={`size-1.5 shrink-0 rounded-full ${chipDot}`} />
+            {isNationalHalfDay ? `Halvdag · ${info!.halfDayHolidayName}` : info!.holidayName}
+          </span>
+        )}
       </div>
 
-      {(isHoliday || isNationalHalfDay) && (
-        <div
-          className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5"
-          style={{ backgroundColor: isHoliday ? "var(--cell-holiday-soft)" : "var(--accent-soft)" }}
-        >
-          <span
-            className="size-1.5 flex-shrink-0 rounded-full"
-            style={{ backgroundColor: isHoliday ? "var(--cell-holiday-border)" : "var(--accent)" }}
-          />
-          <span
-            className="text-xs font-medium"
-            style={{ color: isHoliday ? "var(--cell-holiday-ink)" : "var(--accent-ink)" }}
-          >
-            {isNationalHalfDay ? `Halvdag • ${info!.halfDayHolidayName}` : info!.holidayName}
-          </span>
-        </div>
-      )}
-
-      {/* A fieldset disables every control inside it while a change is being saved. */}
-      <fieldset disabled={busy !== null} className="m-0 min-w-0 border-0 p-0">
-        <Field className="mb-3 w-full">
-          <FieldLabel className="text-xs font-medium">Etikett</FieldLabel>
+      {notPlannable ? (
+        <p className="text-sm leading-snug text-ink-mute" role="alert">
+          Det går inte att planera semester på en ledig dag.
+        </p>
+      ) : (
+        // A fieldset disables every control inside it while a change is being saved.
+        <fieldset disabled={busy !== null} className="m-0 min-w-0 border-0 p-0">
           <Input
+            aria-label="Etikett"
+            className="mb-3.5 h-[38px] px-3 text-sm"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onBlur={() => {
               if (isPlanned && labelChanged) void save()
             }}
-            placeholder="Lägg till en anteckning…"
+            placeholder="Anteckning (valfritt)"
           />
-        </Field>
 
-        <div className="mb-4">
           <p className="mb-1.5 text-xs font-medium text-ink-mute">Dra från</p>
-          <PoolPicker
-            value={poolType}
-            remaining={pickerRemaining}
-            onChange={(newType) => {
-              setPoolType(newType)
-              setError(null)
-              if (isPlanned) void save({ pool: newType })
-            }}
-          />
-        </div>
-
-        {(error || notPlannable || (overdrawn && !isPlanned)) && (
-          <p className="mb-3 text-xs font-medium text-warn" role="alert">
-            {error ??
-              (notPlannable
-                ? "Det går inte att planera semester på en ledig dag."
-                : "Inte tillräckligt med dagar i den här poolen")}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {canMarkHalfDay && (
-            <TogglePrimitive
-              pressed={isHalfDay}
-              onPressedChange={(pressed: boolean) => {
-                setIsHalfDay(pressed)
+          <div className="mb-3.5">
+            <PoolPicker
+              value={poolType}
+              remaining={pickerRemaining}
+              onChange={(newType) => {
+                setPoolType(newType)
                 setError(null)
-                if (isPlanned) void save({ half: pressed })
+                if (isPlanned) void save({ pool: newType })
               }}
-              className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-pill border border-hairline bg-surface px-2.5 text-xs font-medium text-ink-mute transition-all outline-none hover:border-accent/30 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[pressed]:border-accent data-[pressed]:bg-accent-soft data-[pressed]:text-accent-ink"
-            >
-              Markera halvdag
-            </TogglePrimitive>
+            />
+          </div>
+
+          {canMarkHalfDay && (
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p id="half-day-label" className="text-sm text-ink">Halvdag</p>
+                <p className="text-xs text-ink-mute">Räknas som 0,5 dag</p>
+              </div>
+              <Switch
+                aria-labelledby="half-day-label"
+                checked={isHalfDay}
+                onCheckedChange={(checked) => {
+                  setIsHalfDay(checked)
+                  setError(null)
+                  if (isPlanned) void save({ half: checked })
+                }}
+              />
+            </div>
+          )}
+
+          {(error || (overdrawn && !isPlanned)) && (
+            <p className="mb-3 text-xs font-semibold text-warn" role="alert">
+              {error ?? "Inte tillräckligt med dagar i den här poolen"}
+            </p>
           )}
 
           {isPlanned ? (
-            <Button size="sm" rounded="pill" variant="ghost" onClick={handleRemove}>
+            <Button variant="outline" size="lg" rounded="pill" className="w-full" onClick={handleRemove}>
               <Trash2 className="size-3.5" />
               {busy === "removing" ? "Tar bort…" : "Ta bort"}
             </Button>
           ) : (
-            <Button size="sm" rounded="pill" onClick={() => save({ close: true })} disabled={overdrawn || notPlannable}>
+            <Button size="lg" rounded="pill" className="w-full" onClick={() => save({ close: true })} disabled={overdrawn}>
               {busy === "saving" ? "Lägger till…" : "Lägg till"}
             </Button>
           )}
-        </div>
-      </fieldset>
+        </fieldset>
+      )}
     </div>
   )
 }

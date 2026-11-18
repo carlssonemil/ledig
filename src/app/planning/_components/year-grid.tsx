@@ -288,8 +288,9 @@ export function YearGrid({ months, dayMap, plannedByMonth, todayKey, selectedDat
             anchor={() => (anchorDate ? (buttons.current.get(anchorDate) ?? null) : null)}
             side="bottom"
             align="center"
-            sideOffset={10}
-            className="w-80 gap-0 p-4"
+            sideOffset={12}
+            arrow
+            className="w-80 gap-0 p-5"
           >
             {editor}
           </PopoverContent>

@@ -20,9 +20,13 @@ function PopoverContent({
   side = "bottom",
   sideOffset = 4,
   anchor,
+  arrow = false,
+  children,
   ...props
-}: PopoverPrimitive.Popup.Props &
-  Pick<
+}: PopoverPrimitive.Popup.Props & {
+  /** A small caret pointing at the anchor. */
+  arrow?: boolean
+} & Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   >) {
@@ -43,7 +47,15 @@ function PopoverContent({
             className
           )}
           {...props}
-        />
+        >
+          {arrow && (
+            <PopoverPrimitive.Arrow
+              aria-hidden
+              className="size-3 rotate-45 rounded-tl-[3px] bg-popover shadow-[-1px_-1px_0_0_color-mix(in_srgb,var(--ink)_10%,transparent)] data-[side=bottom]:top-[-6px] data-[side=top]:bottom-[-6px] data-[side=top]:rotate-[225deg]"
+            />
+          )}
+          {children}
+        </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   )
