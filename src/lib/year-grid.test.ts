@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { buildMonths } from "@/lib/planning-utils"
 import type { Period } from "@/lib/planning-view"
 import {
+  datePct,
+  flagPlacements,
   initialTabStop,
   labelPlacements,
   nextGridDate,
@@ -141,5 +143,32 @@ describe("initialTabStop", () => {
 
   it("is null with nothing plannable", () => {
     expect(initialTabStop([], "2026-11-17")).toBeNull()
+  })
+})
+
+describe("datePct", () => {
+  it("is null outside the window and matches todayPct inside it", () => {
+    expect(datePct(calendar2026, "2027-06-01")).toBeNull()
+    expect(datePct(calendar2026, "2025-12-31")).toBeNull()
+    expect(datePct(calendar2026, "2026-07-31")).toBeCloseTo(todayPct(calendar2026, "2026-07-31")!, 10)
+  })
+})
+
+describe("flagPlacements", () => {
+  const text = "x".repeat(10) // estimated 10 * 6 + 16 = 76px wide
+  const flag = (id: string, pct: number) => ({ id, pct, text })
+
+  it("anchors at the start near the left edge, the end near the right edge and centres otherwise", () => {
+    expect(flagPlacements([flag("a", 1)], 1000)).toEqual([{ id: "a", anchor: "start" }])
+    expect(flagPlacements([flag("a", 99)], 1000)).toEqual([{ id: "a", anchor: "end" }])
+    expect(flagPlacements([flag("a", 50)], 1000)).toEqual([{ id: "a", anchor: "center" }])
+  })
+
+  it("drops a flag that would overlap the previous kept one", () => {
+    expect(flagPlacements([flag("a", 40), flag("b", 42)], 1000).map((p) => p.id)).toEqual(["a"])
+  })
+
+  it("keeps flags that are far enough apart, in input order", () => {
+    expect(flagPlacements([flag("a", 20), flag("b", 50)], 1000).map((p) => p.id)).toEqual(["a", "b"])
   })
 })

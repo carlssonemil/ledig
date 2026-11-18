@@ -65,12 +65,14 @@ export function ribbonMonthMarks(months: MonthRange[]): RibbonMonthMark[] {
 }
 
 /** The centre of today's day on the bar, or null when today is outside the window. */
-export function todayPct(months: MonthRange[], todayKey: string): number | null {
+export function datePct(months: MonthRange[], dateKey: string): number | null {
   if (months.length === 0) return null
   const { startKey, endKey, startIdx, total } = windowSpan(months)
-  if (todayKey < startKey || todayKey > endKey) return null
-  return ((dayIndex(todayKey) - startIdx + 0.5) / total) * 100
+  if (dateKey < startKey || dateKey > endKey) return null
+  return ((dayIndex(dateKey) - startIdx + 0.5) / total) * 100
 }
+
+export const todayPct = datePct
 
 export type LabelPlacement = { id: string; anchor: "center" | "end" }
 
@@ -108,6 +110,36 @@ export function labelPlacements(
     }
     placements.push({ id: s.id, anchor })
     lastRight = right
+  }
+  return placements
+}
+
+export type FlagInput = { id: string; pct: number; text: string }
+export type FlagPlacement = { id: string; anchor: "start" | "center" | "end" }
+
+/**
+ * Which expiry flags fit under the bar and how to anchor each at its tick. Width is estimated from the text
+ * (plus room for the swatch); a flag that would cross an edge is anchored to start or end at its tick, one
+ * that would overlap the previous kept flag is omitted.
+ */
+export function flagPlacements(flags: FlagInput[], widthPx: number, charPx = 6): FlagPlacement[] {
+  const placements: FlagPlacement[] = []
+  let lastRight = -Infinity
+  for (const f of flags) {
+    const w = f.text.length * charPx + 16
+    const at = (f.pct / 100) * widthPx
+    let anchor: FlagPlacement["anchor"] = "center"
+    let left = at - w / 2
+    if (left < 0) {
+      anchor = "start"
+      left = at
+    } else if (at + w / 2 > widthPx) {
+      anchor = "end"
+      left = at - w
+    }
+    if (left < lastRight + LABEL_GAP_PX) continue
+    placements.push({ id: f.id, anchor })
+    lastRight = left + w
   }
   return placements
 }
