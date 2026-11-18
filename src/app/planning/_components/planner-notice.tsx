@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { X } from "lucide-react"
+import { TriangleAlert, X } from "lucide-react"
 
 const AUTO_DISMISS_MS = 7000
 
@@ -16,14 +16,15 @@ export function PlannerNotice({ id, message, onDismiss }: { id: number; message:
     <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex justify-center">
       <div
         role="alert"
-        className="pointer-events-auto flex max-w-md items-start gap-3 rounded-[var(--r-lg)] bg-ink px-4 py-3 text-[13px] leading-snug text-bg shadow-sh-pop"
+        className="pointer-events-auto flex max-w-md items-start gap-2.5 rounded-md border border-hairline bg-surface px-3.5 py-3 text-[13px] leading-snug text-ink shadow-sh-pop"
       >
-        <span>{message}</span>
+        <TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warn" />
+        <span className="flex-1">{message}</span>
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Stäng meddelande"
-          className="-mr-1 cursor-pointer rounded-md p-0.5 text-bg/70 outline-none hover:text-bg focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-1 cursor-pointer rounded-md p-0.5 text-ink-mute outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" />
         </button>

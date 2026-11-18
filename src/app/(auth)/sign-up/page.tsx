@@ -8,8 +8,8 @@ export default async function SignUpPage() {
   return (
     <div className="w-full max-w-[340px]">
       <SunLogo />
-      <h1 className="mb-1.5 text-2xl font-semibold tracking-tight text-ink">Börja planera</h1>
-      <p className="mb-8 text-sm text-ink-mute">Ditt år på en enda blick.</p>
+      <h1 className="mb-1.5 font-serif text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-ink">Börja planera</h1>
+      <p className="mb-8 text-sm text-ink-mute">Hela semesteråret på ett ställe.</p>
 
       <SignUpForm />
     </div>

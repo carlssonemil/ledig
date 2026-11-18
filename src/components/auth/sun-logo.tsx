@@ -11,8 +11,7 @@ export function SunLogo() {
         </g>
       </svg>
       <span
-        className="font-semibold text-ink"
-        style={{ fontSize: "16px", letterSpacing: "-0.015em" }}
+        className="font-serif text-[21px] leading-none tracking-[-0.02em] text-ink"
       >
         Semester
       </span>

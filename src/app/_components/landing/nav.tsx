@@ -4,7 +4,7 @@ import { Sun } from "lucide-react"
 export function LandingNav() {
   return (
     <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-6 py-6">
-      <Link href="/" className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink">
+      <Link href="/" className="flex items-center gap-2 font-serif text-[21px] leading-none tracking-[-0.02em] text-ink">
         <Sun className="size-[22px] text-accent" strokeWidth={2} />
         Semester
       </Link>

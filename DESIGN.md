@@ -102,7 +102,7 @@ Day cells carry their state through classes built in `src/lib/day-labels.ts` (`c
 - **Sans: Inter Tight** (`--font-sans`), body weight **500** (the app's body default), tabular figures for counts, dates and stats.
 - **Serif: Fraunces** (`--font-serif`, optical-size axis, normal and italic), light to regular weights. Used for display moments only: the summary headline (`~34px`, light), the month names in the year grid (`15px`), the day-editor date (`~28px`) and the upcoming-break list.
 - **Labels** are small, semibold and wide-tracked; the smallest step is `--text-micro` (10.5px), used only where the container cannot fit 12px.
-- Landing hero headline uses `text-balance`.
+- Landing hero headline, auth and onboarding titles, the empty-setup title and the wordmark are Fraunces too (headline light, with an italic accent); the headline uses `text-balance`.
 
 **Tabular-Numerals Rule.** Any digit the user reads as a quantity or date (days left, planned, year, pool remaining, expiry) uses tabular figures. Decimal days are written with a Swedish comma (`2,5`) via `formatDays`.
 
@@ -115,7 +115,7 @@ Day cells carry their state through classes built in `src/lib/day-labels.ts` (`c
 - **Target size**: day cells are 20px, below the 24px WCAG 2.2 minimum. This is an owner decision; the size is the single `--cell-size` variable on `.year-grid`.
 - **Navigation motion**: year changes slide, with controls (arrows, toggle) staying static; the data swap waits for the slide to finish (with a fallback timer). `prefers-reduced-motion` disables animation globally.
 - **Landing**: single screen, container `max-w-[1100px]`, headline, one button, a demo heatmap built from the same `mini-cell` classes. Footer: © current year Emil Carlsson, linking to emilcarlsson.se.
-- **Feedback toast**: failed mutations show a small dark `PlannerNotice` at the bottom; it is a floating surface and the one place `bg-ink` is used as a fill.
+- **Feedback toast**: failed mutations show a small `PlannerNotice` at the bottom; it is a floating paper surface like the popovers.
 
 ## Elevation
 
@@ -141,6 +141,7 @@ Radius tokens: `xs 6`, `sm 8`, `md 12`, `lg 16`, `xl 22`, `pill 999`. Day cells 
 - **Fields**: 1px hairline border, accent focus ring (3px, accent at 50%).
 - **Pool tiles** in the plan modal are `role="checkbox"`; the last selected pool shows a hint rather than looking unavailable. A pool is marked by the shared `PoolSwatch` (12px rounded square in the day-cell colour, `src/components/pool-swatch.tsx`); a selected tile takes that pool's soft tint (`--cell-<pool>-soft`) with its solid colour as border and filled check box. The Normal tile names the accrual year, stored and extra tiles show when they expire, and the drawing order is shown as tinted tags. The day popover's pool picker and the settings rows use the same swatch (in settings it sits level with the title line).
 - **Drawer** pads for the iOS safe area (`pb-[env(safe-area-inset-bottom)]`).
+- **Notice toast** (`PlannerNotice`): paper surface, hairline, `sh-pop`, warn triangle icon; no longer the one dark fill.
 - **Notice, blocked-pool message, errors**: `role="alert"`, warn color, plain Swedish sentences that say what happened and what is affected.
 
 ## Do's and Don'ts

@@ -41,7 +41,7 @@ function StaticMonthGrid({ month }: { month: number }) {
 
   return (
     <div>
-      <p className="mb-2 text-left text-[13px] font-semibold text-ink">{MONTH_NAMES[month]}</p>
+      <p className="mb-2 text-left font-serif text-[15px] font-medium tracking-[-0.01em] text-ink">{MONTH_NAMES[month]}</p>
       <div className="grid grid-cols-7 gap-[3px]">
         {Array.from({ length: offset }, (_, i) => (
           <div key={`e-${i}`} className="aspect-square" />

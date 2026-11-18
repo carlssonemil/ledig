@@ -16,7 +16,7 @@ export function Header({ name, email, onSettingsClick, onPlanClick }: HeaderProp
     <header className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-2">
         <Sun aria-hidden className="size-[22px] text-accent" strokeWidth={2} />
-        <span className="text-base font-semibold tracking-tight text-ink">Semester</span>
+        <span className="font-serif text-[21px] leading-none tracking-[-0.02em] text-ink">Semester</span>
       </div>
       <div className="flex items-center gap-1.5">
         {onPlanClick && (

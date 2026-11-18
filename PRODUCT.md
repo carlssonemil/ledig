@@ -16,7 +16,7 @@ Semester lets a single employee configure their vacation entitlement (annual all
 
 ## Positioning
 
-"Ditt år, på en enda blick." ("Your year, in a single glance.") The mechanism a competitor would have to copy wholesale, not approximate: three independently-tracked day pools (normal / stored / extra) rendered as one unified color-coded heatmap, with half-day eves computed automatically from each user's own half-day rule and Swedish national holidays fetched and cached rather than hardcoded by date. The landing page is a single screen (headline, one button, a large demo heatmap). Its copy (Swedish-language) frames this in the same spirit as the original English positioning — "every state one color," "three pools, one budget," "half-days that match your kollektivavtal," "national holidays, fetched for you."
+"Hela semesteråret, på ett ställe." ("The whole vacation year, in one place.") The mechanism a competitor would have to copy wholesale, not approximate: three independently-tracked day pools (normal / stored / extra) rendered as one unified color-coded heatmap, with half-day eves computed automatically from each user's own half-day rule and Swedish national holidays fetched and cached rather than hardcoded by date. The landing page is a single screen (headline, one button, a large demo heatmap). Its copy (Swedish-language) frames this in the same spirit as the original English positioning — "every state one color," "three pools, one budget," "half-days that match your kollektivavtal," "national holidays, fetched for you."
 
 ## Operating Context
 

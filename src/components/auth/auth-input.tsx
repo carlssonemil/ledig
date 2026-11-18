@@ -10,7 +10,7 @@ interface AuthInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 export function AuthInput({ label, hint, className, ...props }: AuthInputProps) {
   return (
-    <Field>
+    <Field className="w-full">
       <FieldLabel className="text-sm font-medium text-ink">{label}</FieldLabel>
       <FieldPrimitive.Control
         render={<input />}
