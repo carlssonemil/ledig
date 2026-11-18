@@ -1,6 +1,6 @@
 ---
 name: Semester
-description: A calm, warm vacation-day planner built around a focused month grid and a year overview.
+description: A calm, warm vacation-day planner built around one dense year grid and a year timeline.
 colors:
   light-bg: "#F4EFE6"
   light-bg-sunk: "#EDE7DA"
@@ -57,7 +57,7 @@ Both are warm. There is no pure white, no pure black and no cold gray.
 
 **Key characteristics**
 - Warm sand neutrals as the base; one terracotta accent spent sparingly (primary action, focus ring, the "Normal" pool color, selection).
-- Inter Tight for UI text, Fraunces (serif) for display numerals and names: the focused month title, day numbers in the grid, the day-editor date, the summary headline, upcoming-break names and counts.
+- Inter Tight for UI text, Fraunces (serif) for display numerals and names: the month names, the day-editor date, the summary headline, upcoming-break names and counts.
 - Fully rounded geometry; pills for buttons and segmented controls.
 - No red anywhere. Errors, overdraw and expiry use the ochre `--warn`.
 - Desktop first (planning container up to 1536px); mobile is a deliberate adaptation, not an afterthought.
@@ -100,7 +100,7 @@ Day cells carry their state through classes built in `src/lib/day-labels.ts` (`c
 ## Typography
 
 - **Sans: Inter Tight** (`--font-sans`), body weight **500** (the app's body default), tabular figures for counts, dates and stats.
-- **Serif: Fraunces** (`--font-serif`, optical-size axis, normal and italic), light to regular weights. Used for display moments only: the summary headline (`~34px`, light), the focused month title (`~44px`, light, tight tracking), the day-editor date (`~28px`), grid day numbers (`17px`, lining and tabular figures) and the upcoming-break list.
+- **Serif: Fraunces** (`--font-serif`, optical-size axis, normal and italic), light to regular weights. Used for display moments only: the summary headline (`~34px`, light), the month names in the year grid (`15px`), the day-editor date (`~28px`) and the upcoming-break list.
 - **Labels** are small, semibold and wide-tracked; the smallest step is `--text-micro` (10.5px), used only where the container cannot fit 12px.
 - Landing hero headline uses `text-balance`.
 
@@ -108,10 +108,12 @@ Day cells carry their state through classes built in `src/lib/day-labels.ts` (`c
 
 ## Layout
 
-- **Planning page** (`/planning`): container `max-w-[1536px]`, `px-6`. A summary band sits on top (headline, days left, planned, expiry notice, holiday warning, Planera semester action), then two panes: the **year overview** (12 mini-months, year arrows, Semesterår/Kalenderår toggle only when the accrual start is not 1 January) and the **focused month** (large day cells at a fixed 54px height, month title with prev/next). A one-line legend sits under the grid (Normal, Sparade, Extra, Helgdag, Halvdag, Idag). Fixed cell height keeps the layout from shifting when content changes.
+- **Planning page** (`/planning`): container `max-w-[1536px]`, `px-6`. A full-width summary band sits on top: headline and days left, the lede, the **year timeline** (the viewed year as one bar with each break as a named, pool-coloured segment, month marks, an "Idag" marker with the elapsed part faded; display only, hover shows dates), pool chips, expiry notice and holiday warning. Below it, the **year grid**: a toolbar ("Hela året", Semesterår/Kalenderår toggle only when the accrual start is not 1 January, year arrows), the 12 months as dense blocks of 20px digit-less day cells (3px gap, months 22px apart, rows 18px apart) with weekday initials and a planned-days count per month, and a one-line legend. The date and state of a day appear in a tooltip (hover and keyboard focus) and as the day editor's title. The break list sits in a rail beside the grid from `lg`, below it otherwise. There is no focused-month section.
+- **Columns**: 2 months per row below `sm`, 3 from `sm`, 4 from `md`, 6 from the `wide` breakpoint (1400px, defined in `globals.css`).
 - **Day editor** is a popover anchored to the selected cell on desktop (so it never pushes the layout) and a bottom drawer on mobile. Each day cell is one persistent button, so keyboard focus survives opening and closing.
-- **Below `lg`** the year overview is not mounted; `MobileMonthNav` provides month pills, a year sheet, year arrows and the view toggle. Day cells become fluid squares below `sm`.
-- **Navigation motion**: year and month changes slide, with controls (arrows, toggle) staying static; the data swap waits for the slide to finish (with a fallback timer). `prefers-reduced-motion` disables animation globally.
+- **Keyboard**: the grid is one tab stop (today, else the next plannable day); arrow keys move between plannable days (left/right by day, up/down by week), Enter/Space opens the editor, Escape closes it and returns focus to the day. Plain weekends are not focusable; a planned weekday that is no longer a working day is.
+- **Target size**: day cells are 20px, below the 24px WCAG 2.2 minimum. This is an owner decision; the size is the single `--cell-size` variable on `.year-grid`.
+- **Navigation motion**: year changes slide, with controls (arrows, toggle) staying static; the data swap waits for the slide to finish (with a fallback timer). `prefers-reduced-motion` disables animation globally.
 - **Landing**: single screen, container `max-w-[1100px]`, headline, one button, a demo heatmap built from the same `mini-cell` classes. Footer: © current year Emil Carlsson, linking to emilcarlsson.se.
 - **Feedback toast**: failed mutations show a small dark `PlannerNotice` at the bottom; it is a floating surface and the one place `bg-ink` is used as a fill.
 
@@ -125,7 +127,7 @@ Inline content never uses `sh-pop`. There is no card shadow tier.
 
 ## Shapes
 
-Radius tokens: `xs 6`, `sm 8`, `md 12`, `lg 16`, `xl 22`, `pill 999`. Month-grid cells use 9px, mini-cells 2.5px, buttons `rounded-lg` or pill, inputs `10px`. Borders are 1px hairline on inputs and dividers only; filled surfaces (pool cells, primary button) carry no border. The half-day cell is a two-tone 135° split.
+Radius tokens: `xs 6`, `sm 8`, `md 12`, `lg 16`, `xl 22`, `pill 999`. Day cells use a radius of 17% of their size, buttons `rounded-lg` or pill, inputs `10px`. Borders are 1px hairline on inputs and dividers only; filled surfaces (pool cells, primary button) carry no border. The half-day cell is a two-tone 135° split.
 
 ## Components
 

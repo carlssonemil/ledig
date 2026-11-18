@@ -37,7 +37,7 @@ export function dayTooltipLines(date: string, info: DayInfo | undefined): string
 
 export type CellFlags = { today: boolean; selected?: boolean; past: boolean }
 
-export function cellClassName(base: "mf-cell" | "mini-cell", visual: CellVisual, flags: CellFlags): string {
+export function cellClassName(base: "mini-cell", visual: CellVisual, flags: CellFlags): string {
   const classes = [base, `${base}--${visual.kind}`]
   if (flags.today) classes.push(`${base}--today`)
   if (flags.selected) classes.push(`${base}--selected`)

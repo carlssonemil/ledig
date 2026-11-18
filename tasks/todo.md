@@ -34,3 +34,151 @@ Do NOT run anything that writes to the live database (no scripts that mutate dat
 - Not verified in a browser: all dashboard/settings/plan-modal UI, popover focus, mobile nav, switch-thumb colors.
 - Not run against the live DB: db/schema.sql and db/migrations/2026-11-16-hardening.sql (must be applied manually; migration dedupes normal pools and adds CHECKs).
 - Build logs a harmless neon-auth cookie warning for /sign-in and /sign-up (dynamic routes during prerender).
+
+---
+
+# Planning page: year-only overview — Implementation Plan (2026-11-18)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Replace the focused-month section of `/planning` with a dense year grid (20 px digit-less cells, date in tooltip) and a year timeline in the summary band.
+
+**Architecture:** Pure geometry/navigation helpers in a new client-safe `src/lib/year-grid.ts` (tested), a `YearGrid` and a `YearTimeline` component built on them, and `DashboardClient` rewired to render them; month-focus state, month stepping and the mobile month nav are deleted. Data flow (`usePlanner`, `useYearWindow` fetch/slide/URL, `DayEditor`, `HeatmapContext`) is unchanged.
+
+**Tech Stack:** Next.js 16 App Router, React 19, TypeScript, Tailwind v4, `@base-ui/react` (Popover/Tooltip/Drawer wrappers in `src/components/ui`), motion/react, vitest (`renderToString` smoke tests).
+
+**Spec:** `docs/superpowers/specs/2026-11-18-planning-year-overview-design.md` (approved by the owner 2026-11-18). Mockup reference: `.superpowers/brainstorm/*/content/planning-dense.html` (option B).
+
+**Commits:** do not commit or push unless the owner asks (project rule). Each task ends with a verification step instead.
+
+## Global Constraints
+
+- Swedish UI copy only; "today" is Europe/Stockholm (`todayKey` prop from `useTodayKey`), never `new Date()` for today.
+- Tokens only (`bg-ink`, `var(--cell-*)`), no `bg-white`/`#fff`/red; warnings via `--warn`. Both themes must work.
+- Day cells 20 px, 3 px gap; month columns 22 px apart, rows 18 px apart; past cells opacity 0.7 in the planning grid only (the landing page keeps its 0.5).
+- Columns: 2 below `sm`, 3 `sm`–`md`, 4 `md`–~1400 px, 6 from ~1400 px; rail beside the grid from `lg`, below it under `lg`.
+- Client components must not import `db.ts`-touching modules (`day-calendar`, `holidays`, `pool-balance`, `year-view`).
+- Lint stays clean; fix React-compiler-era rule hits rather than disabling them. Honour `prefers-reduced-motion`.
+- Do not write to the live database. Verification gate for every task: `npx tsc --noEmit && npm test`; final: also `npm run lint && npm run build`.
+
+## Review Focus
+
+- A break that crosses the window edge (e.g. 28 Dec–3 Jan in Kalenderår 2026): segment clipped at the edge, name/dates intact (Task 1 test).
+- No planned days at all: timeline shows only the empty axis, no `NaN` widths, no labels (Task 1 + Task 4 tests).
+- Semesterår window starting mid-year (accrual month April): month order, tick positions and the "Idag" marker follow the window, not the calendar year (Task 1 test).
+- Viewing a year that does not contain today: no "Idag" marker/dim, and the grid's tab stop falls back to the first plannable day (Tasks 1 and 3 tests).
+- Two breaks close together (e.g. Sportlov then a single day a week later): one label is hidden, none overlap or run off the edge (Task 1 test).
+- A planned weekend/non-working day stays a focusable, clickable button and is part of arrow navigation (Task 3 test).
+- Year loading: skeleton cells at the same size, no interactive buttons, no layout shift (Task 3 test).
+
+## File Structure
+
+- Create `src/lib/year-grid.ts` (+ `year-grid.test.ts`): ribbon geometry, label placement, tab stop, arrow navigation. Pure, no React.
+- Create `src/app/planning/_components/year-grid.tsx`: the 12 months, `DayButton`, tooltip, roving tabindex, editor popover anchor. Replaces `year-overview.tsx` and the day-button/popover parts of `month-focus.tsx`.
+- Create `src/app/planning/_components/year-timeline.tsx`: the ribbon.
+- Create `src/app/planning/_components/year-toolbar.tsx`: "Hela året" label + `ViewToggle` + `YearNav` (moved out of `year-overview.tsx`).
+- Modify `summary-panel.tsx` (progress bar → timeline), `dashboard-client.tsx`, `use-year-window.ts`, `upcoming-list.tsx` (rail fit only), `day-labels.ts`, `globals.css`, `planning-view.ts`, `keyboard.ts`, `components.smoke.test.tsx`, plus the doc files in Task 6.
+- Delete `year-overview.tsx`, `month-focus.tsx`, `mobile-month-nav.tsx`, `use-month-keys.ts`.
+
+### Task 1: Pure year-grid logic
+
+**Files:**
+- Create: `src/lib/year-grid.ts`
+- Test: `src/lib/year-grid.test.ts`
+
+**Interfaces:**
+- Consumes: `Period`, `windowBounds` from `@/lib/planning-view`; `MonthRange` from `@/lib/day-map`; `buildMonths` from `@/lib/planning-utils`.
+- Produces (all exported from `@/lib/year-grid`):
+  - `type RibbonSegment = { id: string; name: string; pool: PoolType; start: string; end: string; days: number; leftPct: number; widthPct: number }` — `start`/`end`/`days` are the period's full values (tooltip), `leftPct`/`widthPct` are clipped to the window.
+  - `ribbonSegments(periods: Period[], months: MonthRange[]): RibbonSegment[]` — positions are proportional to calendar days between `windowBounds(months)` start and end inclusive; periods wholly outside the window are dropped.
+  - `ribbonMonthMarks(months: MonthRange[]): Array<{ key: string; month: number; leftPct: number; centerPct: number }>`
+  - `todayPct(months: MonthRange[], todayKey: string): number | null` — null when today is outside the window; otherwise the centre of today's day.
+  - `type LabelPlacement = { id: string; anchor: "center" | "end" }`
+  - `labelPlacements(segments: RibbonSegment[], widthPx: number, charPx = 6.5): LabelPlacement[]` — estimated label width is `name.length * charPx`; a label is omitted if it would overlap the previous kept label (with 8 px gap) or cross the left edge; a label that would cross the right edge gets `anchor: "end"` (right-aligned to the segment's end), otherwise `"center"`.
+  - `type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown"`
+  - `nextGridDate(plannable: string[], from: string, key: ArrowKey): string` — `plannable` is every interactive date key in the window, sorted ascending. Left/Right: previous/next plannable date (stays put at the ends). Up/Down: step ±7 calendar days repeatedly until a plannable date is found; stay put if none.
+  - `initialTabStop(plannable: string[], todayKey: string): string | null` — `todayKey` if plannable, else the first plannable date at or after today in the window, else the first plannable date, else null.
+
+- [ ] **Step 1: Write the failing tests** in `src/lib/year-grid.test.ts` with these cases (use the real `buildMonths(2026, "calendar", 1)` / `buildMonths(2026, "accrual", 4)` and hand-built `Period` objects):
+  - `ribbonSegments` for a 2026 calendar window: a period 2026-07-06..2026-07-24 has `leftPct ≈ 100 * 186/365` and `widthPct ≈ 100 * 19/365` (toBeCloseTo); a period 2026-12-28..2027-01-03 is clipped (`leftPct + widthPct` ≈ 100) and keeps `end === "2027-01-03"`; a 2025-only period is dropped; `[]` periods → `[]`.
+  - `ribbonMonthMarks` for the April-accrual window: first mark `month === 3`, last `month === 2`, all `leftPct` strictly increasing from 0, `centerPct` between neighbours' `leftPct`.
+  - `todayPct`: `null` for `"2027-06-01"` in the 2026 calendar window; for `"2026-01-01"` equals `100 * 0.5/365` (toBeCloseTo); in the April window, `"2026-04-01"` is near 0 and `"2026-03-31"` is null.
+  - `labelPlacements`: two periods 6 days apart named "Sportlov" and "Ledig" at width 1000 → only the first kept; a long name at `leftPct` 97 → `anchor: "end"`; a segment at `leftPct` 0 with a long name at width 300 is omitted when it would cross the left edge; empty input → `[]`.
+  - `nextGridDate`: Right from the last plannable date returns itself; Down from 2026-07-06 (Mon) with 2026-07-13 plannable returns 2026-07-13; Down when +7 is not plannable but +14 is returns +14; Up with none returns `from`; Left/Right skip weekends because they are absent from `plannable`; a planned weekend date present in `plannable` is reachable.
+  - `initialTabStop`: today plannable → today; today a weekend (absent) → next plannable after it; viewing a past year (`todayKey` after the window) → first plannable; `[]` → null.
+- [ ] **Step 2: Run** `npx vitest run src/lib/year-grid.test.ts` — expect FAIL (module not found).
+- [ ] **Step 3: Implement `src/lib/year-grid.ts`** to the signatures above. Use a day-index helper (UTC date arithmetic on `YYYY-MM-DD` keys, not local-time `Date` diffs, to stay DST-safe).
+- [ ] **Step 4: Run** `npx vitest run src/lib/year-grid.test.ts` — expect PASS; then `npx tsc --noEmit`.
+
+### Task 2: Day-cell styles for the year grid
+
+**Files:**
+- Modify: `src/app/globals.css` (day-cell section), `src/lib/day-labels.ts`, `src/lib/day-labels.test.ts`
+- Modify (callers): `src/app/_components/landing/app-mockup.tsx` only if its `cellClassName` call needs the narrowed type.
+
+**Interfaces:**
+- Consumes: existing `cellClassName`, `cellStyle`, `cellVisual`, `dayTooltipLines` (unchanged behaviour).
+- Produces: `cellClassName(base: "mini-cell", visual, flags)` — the `"mf-cell"` base is removed; CSS class `.year-grid` that makes `.mini-cell` fixed-size and interactive (see Step 2).
+
+- [ ] **Step 1: Update `day-labels.test.ts`** so its `mf-cell` expectations use `mini-cell`; run `npx vitest run src/lib/day-labels.test.ts` and confirm it fails only where the type/base changed.
+- [ ] **Step 2: In `globals.css`** add a `.year-grid` scope (a CSS variable `--cell-size: 20px`, `--cell-gap: 3px`) under which `.mini-cell` is `width/height: var(--cell-size)`, `aspect-ratio: auto`, radius `calc(var(--cell-size) * 0.17)`, holiday hatch at 3px, `.mini-cell--past { opacity: 0.7 }`, today ring 2px/3.5px as in the mockup, and for `button.mini-cell`: `cursor: pointer`, hover `transform: scale(1.18)` with a 1.5px ink outline, `:focus-visible` ring using `--ring` (3 px `--bg` gap), `.mini-cell--selected` accent ring. Weekend cells stay non-interactive (`pointer-events: none`) unless they are buttons. Keep the landing page's existing `.mini-cell` rules untouched outside `.year-grid`. Do not delete `.mf-cell*` yet (Task 5 does, after its last user is gone).
+- [ ] **Step 3: Narrow `cellClassName`'s `base` type** and fix any callers; run `npx tsc --noEmit && npm test` — expect green (the month-focus code still passes `"mf-cell"` until Task 5, so keep the `"mf-cell"` member in the type until then and remove it in Task 5).
+
+### Task 3: `YearGrid` component and toolbar
+
+**Files:**
+- Create: `src/app/planning/_components/year-grid.tsx`, `src/app/planning/_components/year-toolbar.tsx`
+- Test: extend `src/app/planning/_components/components.smoke.test.tsx` (new cases; old `YearOverview`/`MonthFocus` cases stay until Task 5)
+
+**Interfaces:**
+- Consumes: `nextGridDate`, `initialTabStop` (Task 1); `cellClassName`/`cellStyle`/`cellVisual`/`dayTooltipLines` (existing); `Tooltip*` and `Popover*` from `@/components/ui`; `useLastDefined` from `../_hooks/use-last-defined`; `ViewToggle`, `YearNav` (existing).
+- Produces:
+  - `YearGrid(props: { months: MonthRange[]; dayMap: DayMap; plannedByMonth: Record<string, number>; todayKey: string; selectedDate: string | null; loading?: boolean; onSelectDate: (date: string) => void; onClose: () => void; editor?: ReactNode; year: number; slideDir: 1 | -1; onSlideComplete: () => void })` — root element carries the `year-grid` class.
+  - `YearToolbar(props: { rangeLabel: string; onPrevYear: () => void; onNextYear: () => void; view: ViewMode; showViewToggle: boolean; onViewChange: (v: ViewMode) => void; loading?: boolean })` — renders the "Hela året" label, toggle (only when `showViewToggle`) and year arrows.
+
+- [ ] **Step 1: Write failing smoke tests** (`renderToString` + `TooltipProvider`, existing `dayMap()` fixture, `months = buildMonths(2026, "calendar", 1)`): 12 month blocks with the Swedish month names; each plannable day is a `<button>` whose `aria-label` starts with the `dayTooltipLines` text (e.g. contains "tis 17 november" and "Höstlov"); exactly one button has `tabindex="0"` (today, `2026-11-18` in the fixture) and the rest `tabindex="-1"`; with `todayKey` in another year the first plannable button gets `tabindex="0"`; weekend cells without a plan are not buttons while a planned weekend day (add one to the fixture) is; `selectedDate` sets `aria-expanded="true"` on that button only; each month shows its `formatDays(...) d` count when > 0; `loading` renders no `<button>` inside the grid; `YearToolbar` hides the toggle when `showViewToggle` is false.
+- [ ] **Step 2: Run** `npx vitest run src/app/planning/_components/components.smoke.test.tsx` — expect the new cases FAIL.
+- [ ] **Step 3: Implement `year-grid.tsx`.** Month block = serif month name + planned count, weekday initials row (`WEEKDAY_HEADINGS` first letters), 7-column grid of cells at `--cell-size`. Port from `month-focus.tsx`: the persistent-button `DayButton` (tooltip disabled while selected, `aria-haspopup="dialog"`, `aria-expanded`), the focus-return-on-close logic (`closeReason`/`previousSelected`), and the anchored `Popover` (`anchor` = the selected button, `side="bottom"`). Add roving tabindex (state = the date holding the tab stop, initialised/reset with `initialTabStop` when the window's dates change) and a single `onKeyDown` on the grid root that maps the four arrow keys through `nextGridDate`, focuses the target button, prevents default, and ignores events from inside the editor popover. Keep the year slide `AnimatePresence`/`motion.div` from `year-overview.tsx`; cells are real buttons so the grid's own `key={year}` swap behaves as before. Column classes: `grid-cols-2 sm:grid-cols-3 md:grid-cols-4 min-[1400px]:grid-cols-6`, `gap-x-[22px] gap-y-[18px]`, `justify-start`. `YearToolbar` is the toolbar half of `year-overview.tsx` unchanged in behaviour.
+- [ ] **Step 4: Run** the smoke tests — expect PASS; then `npx tsc --noEmit && npm run lint`.
+
+### Task 4: Timeline in the summary band
+
+**Files:**
+- Create: `src/app/planning/_components/year-timeline.tsx`
+- Modify: `src/app/planning/_components/summary-panel.tsx`
+- Test: `components.smoke.test.tsx`
+
+**Interfaces:**
+- Consumes: `ribbonSegments`, `ribbonMonthMarks`, `todayPct`, `labelPlacements` (Task 1); `Tooltip*`; `MONTH_ABBR` from `@/lib/calendar-names`; `formatShortDate`, `formatDays`, `dayWord`.
+- Produces:
+  - `YearTimeline(props: { periods: Period[]; months: MonthRange[]; todayKey: string })` — decorative (`aria-hidden="true"`; the break list is the accessible equivalent). Axis in `--cell-empty`, segments in `var(--cell-<pool>)`, month ticks + abbreviations, "Idag" marker with the elapsed part of the axis dimmed only when `todayPct` is non-null. Label width for `labelPlacements` comes from a `ResizeObserver`-free approach: measure with a `ref` in an effect-free callback ref + `useSyncExternalStore`-style subscription, or fall back to rendering labels at CSS breakpoints (builder's choice; must hide all labels below `sm`). Hover on a segment shows a tooltip: line 1 `formatShortDate(start) – formatShortDate(end)` (single date when equal), line 2 `${formatDays(days)} ${dayWord(days)} · ${POOL_LABELS[pool]}`.
+  - `SummaryPanel` props gain `periods: Period[]`, `months: MonthRange[]`, `todayKey: string`; the progress bar, its `aria-valuetext`, and the "x planerade / y kvar" caption are removed; the timeline is rendered in their place. Lede, pool chips, balance note, expiry and holiday warning unchanged.
+
+- [ ] **Step 1: Update/write failing tests:** replace the two `SummaryPanel` assertions on `aria-valuetext` with assertions that the markup contains the timeline's "Idag" marker for `todayKey` in the window and the period name when a period is passed; add `YearTimeline` cases: no periods → no `NaN`, no segment elements, month abbreviations present; a window not containing `todayKey` → no "Idag"; a period spanning the window end renders one segment.
+- [ ] **Step 2: Run** the smoke tests — expect FAIL.
+- [ ] **Step 3: Implement** `year-timeline.tsx` and the `SummaryPanel` change per the interfaces above. Colours via tokens; the axis is 10 px high with 5 px radius, month abbreviations 10 px `text-ink-mute`.
+- [ ] **Step 4: Run** `npx tsc --noEmit && npm test` — expect PASS.
+
+### Task 5: Wire the page, remove the month section
+
+**Files:**
+- Modify: `src/app/planning/_components/dashboard-client.tsx`, `src/app/planning/_hooks/use-year-window.ts`, `src/app/planning/_components/upcoming-list.tsx`, `src/lib/planning-view.ts` (+ `planning-view.test.ts`), `src/lib/keyboard.ts` (+ `keyboard.test.ts`), `src/lib/day-labels.ts`, `src/app/globals.css`, `components.smoke.test.tsx`
+- Delete: `year-overview.tsx`, `month-focus.tsx`, `mobile-month-nav.tsx`, `_hooks/use-month-keys.ts`
+
+**Interfaces:**
+- Consumes: `YearGrid`, `YearToolbar` (Task 3); `SummaryPanel` new props (Task 4).
+- Produces: `useYearWindow` loses `focusIndex`, `monthDir`, `focusMonth`, `stepMonth` and the `isCompact` option (the year slide now runs at every width, so `animDone` starts `false`); everything else keeps its signature.
+
+- [ ] **Step 1: Re-point the page.** In `dashboard-client.tsx`: summary band full width (`SummaryPanel` with `periods = windowPeriods`-or-all as before, `months = win.months`, `todayKey`); below it a two-column section on `lg+` (`grid-cols-[max-content_minmax(240px,1fr)] gap-8`): left = `YearToolbar` + `YearGrid` + `LegendBar`, right = `UpcomingList` with a `border-l border-hairline pl-6` rail (under `lg` the list simply follows the grid, no left border). Delete the `MonthFocus`, `MobileMonthNav`, `YearOverview` usages, `useMonthKeys`, `monthTotals` stays (feeds `plannedByMonth`), the `focused` variable, and the `!isCompact` mount guard. `isCompact` remains only to choose popover (`editor` prop to `YearGrid`) vs `Drawer`. Keep `onFocusChange: closeEditor` semantics (the editor closes when the window changes). Confirm Escape still closes the popover/drawer without the deleted hook; if the base-ui popover/drawer do not handle it, add `onKeyDown` Escape handling inside `YearGrid`.
+- [ ] **Step 2: Delete the dead code** listed above, then remove `defaultFocusIndex`, `stepMonth`, `pillRange` from `planning-view.ts` and their tests, `monthStepFromKey`/`KeyEventLike` and `keyboard.test.ts` (delete the file if nothing else uses them), the `"mf-cell"` member of `cellClassName`'s base type, and the `.mf-cell*` rules (check `src` for dynamic uses of `mf-cell` and for `tokens.test.ts`/`contrast-usage.test.ts` expectations before removing tokens; remove no token that is still used). Remove the `YearOverview`/`MonthFocus`/`MobileMonthNav` cases from the smoke tests.
+- [ ] **Step 3: Rail fit.** Adjust `UpcomingList` styling only as needed for a ~240–300 px rail (no logic change; the `compactLimit` "Visa alla" behaviour stays).
+- [ ] **Step 4: Run** `npx tsc --noEmit && npm test && npm run lint && npm run build` — expect all green; also `rg "mf-cell|MonthFocus|MobileMonthNav|useMonthKeys|monthStepFromKey|defaultFocusIndex" src` returns nothing.
+
+### Task 6: Browser verification and docs
+
+**Files:**
+- Modify: `DESIGN.md` (Overview, Layout, Components: year-only layout, 20 px cells, timeline, rail, no month focus/legend position), `PRODUCT.md` (Operating Context: main view description), `CLAUDE.md` (Code map: remove `month-focus`/`mobile-month-nav`/`use-month-keys`, add `year-grid`, `year-timeline`, `year-toolbar`, `src/lib/year-grid.ts`), `tasks/lessons.md` if the owner corrected anything during implementation.
+
+- [ ] **Step 1: Update the three docs** to match the shipped behaviour (they must not describe a focused month or mobile month pills any more); keep the "CSS wins" statement in `DESIGN.md`.
+- [ ] **Step 2: Visual check.** `/planning` needs a signed-in session, which the DevTools browser does not have, and Playwright is not installed: ask the owner to sign in in a DevTools-controlled page (or to check manually) rather than writing to the database. With a session, per project rules open a **new** page (`new_page`), never reuse existing tabs, and `close_page` when done. Check at 1536, 1280 and 390 px wide, light and dark: 6/4/2 columns as specified; no digits in cells; tooltip text on hover and keyboard focus; click opens the popover (desktop) or drawer (mobile) with the correct date title; arrow keys move focus and Tab leaves the grid in one stop; year arrows and Semesterår/Kalenderår toggle slide and reload without layout jump; timeline segments/labels/"Idag" correct; no horizontal page scroll. Report anything not verified.
+- [ ] **Step 3: Final gate:** `npx tsc --noEmit && npm test && npm run lint && npm run build` — all pass; add a short Review section under this plan listing what was and was not verified in a browser.

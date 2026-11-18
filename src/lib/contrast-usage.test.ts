@@ -28,9 +28,4 @@ describe("palette usage guards", () => {
       .map((s) => s.file)
     expect(hits).toEqual([])
   })
-  it("keeps weekend numerals off --ink-soft in globals.css", () => {
-    const css = readFileSync(path.join(SRC, "app/globals.css"), "utf8")
-    const block = css.match(/\.mf-cell--weekend\s*{([^}]*)}/)?.[1] ?? ""
-    expect(block).not.toContain("--ink-soft")
-  })
 })

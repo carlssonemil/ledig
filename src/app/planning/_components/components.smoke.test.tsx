@@ -4,11 +4,11 @@ import type { DayInfo, DayMap } from "@/lib/day-map"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { buildMonths } from "@/lib/planning-utils"
 import { derivePeriods, plannedByMonth } from "@/lib/planning-view"
-import { MobileMonthNav } from "./mobile-month-nav"
-import { MonthFocus } from "./month-focus"
 import { SummaryPanel } from "./summary-panel"
 import { UpcomingList } from "./upcoming-list"
-import { YearOverview } from "./year-overview"
+import { YearGrid } from "./year-grid"
+import { YearTimeline } from "./year-timeline"
+import { YearToolbar } from "./year-toolbar"
 
 const noop = () => {}
 /** React inserts <!-- --> between adjacent text nodes; drop them so text assertions read naturally. */
@@ -30,55 +30,34 @@ function dayMap(): DayMap {
 
 describe("planning components render", () => {
   const map = dayMap()
-  const months = buildMonths(2026, "accrual", 4)
-
-  it("MonthFocus renders month, weekdays and planned days", () => {
-    const html = renderToString(
-      <TooltipProvider>
-        <MonthFocus year={2026} month={10} dayMap={map} todayKey="2026-11-16" selectedDate="2026-11-17" onSelectDate={noop} onClose={noop} onPrev={noop} onNext={noop} />
-      </TooltipProvider>,
-    )
-    expect(html).toContain("November")
-    expect(html).toContain("Mån")
-    expect(html).toContain("mf-cell--filled")
-    expect(html).toContain("mf-cell--split")
-    expect(html).toContain("mf-cell--selected")
-    expect(html).toContain("mf-cell--today")
-  })
-
-  it("YearOverview renders 12 months with the focused one marked", () => {
-    const html = renderToString(
-      <YearOverview months={months} dayMap={map} plannedByMonth={plannedByMonth(map)} todayKey="2026-11-16" focusIndex={7} onFocus={noop} rangeLabel="apr 2026 – mar 2027" onPrevYear={noop} onNextYear={noop} view="accrual" showViewToggle onViewChange={noop} year={2026} slideDir={1} onSlideComplete={noop} />,
-    )
-    expect(html.match(/aria-current="true"/g)).toHaveLength(1)
-    expect(html).toContain("Semesterår")
-    expect(html).toContain("2,5 d") // 2 full + one half day in november
-  })
+  const tl = { periods: derivePeriods(map), months: buildMonths(2026, "calendar", 1), todayKey: "2026-11-16" }
 
   it("SummaryPanel renders greeting, lede, pools and expiry", () => {
     const html = renderToString(
-      <SummaryPanel remaining={2} planned={27} poolBreakdown={{ normal: 2, stored: 0, extra: 0 }} next={{ kind: "upcoming", name: "Jul", startKey: "2026-12-28", daysTo: 42 }} expiringWithin30Days="2026-12-12" />,
+      <SummaryPanel {...tl} remaining={2} planned={27} poolBreakdown={{ normal: 2, stored: 0, extra: 0 }} next={{ kind: "upcoming", name: "Jul", startKey: "2026-12-28", daysTo: 42 }} expiringWithin30Days="2026-12-12" />,
     )
     expect(html).toContain("två")
     expect(html).toContain("27 av 29")
     expect(html).toContain("om 42 dagar")
     expect(html).toContain("12 dec")
-    expect(html).toContain('aria-valuetext="27 av 29 dagar planerade"')
+    expect(html).toContain("Idag") // the timeline's marker: today is inside the window
+    expect(html).toContain("data-period") // the break is drawn (its name is hidden: it sits under the Idag marker)
+    expect(html).not.toContain("aria-valuetext") // the progress bar is gone
   })
 
   it("SummaryPanel names the accrual year and shows the holiday warning", () => {
     const html = renderToString(
-      <SummaryPanel remaining={3} planned={2} poolBreakdown={{ normal: 3, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} balanceLabel="Semesterår 2026/27" holidayWarning="Kunde inte hämta röda dagar för 2027." />,
+      <SummaryPanel {...tl} remaining={3} planned={2} poolBreakdown={{ normal: 3, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} balanceLabel="Semesterår 2026/27" holidayWarning="Kunde inte hämta röda dagar för 2027." />,
     )
     expect(html).toContain("Saldot gäller semesterår 2026/27.")
     expect(html).toContain("Kunde inte hämta röda dagar för 2027.")
   })
 
   it("SummaryPanel handles an empty plan and negative remaining without NaN", () => {
-    const empty = renderToString(<SummaryPanel remaining={0} planned={0} poolBreakdown={{ normal: 0, stored: 0, extra: 0 }} next={{ kind: "none" }} expiringWithin30Days={null} />)
+    const empty = renderToString(<SummaryPanel {...tl} periods={[]} remaining={0} planned={0} poolBreakdown={{ normal: 0, stored: 0, extra: 0 }} next={{ kind: "none" }} expiringWithin30Days={null} />)
     expect(empty).toContain("Inget planerat än")
     expect(empty).not.toContain("NaN")
-    const over = renderToString(<SummaryPanel remaining={-2} planned={5} poolBreakdown={{ normal: -2, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} />)
+    const over = renderToString(<SummaryPanel {...tl} remaining={-2} planned={5} poolBreakdown={{ normal: -2, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} />)
     expect(over).toContain("dagar för mycket")
     expect(over).not.toContain("NaN")
   })
@@ -91,20 +70,94 @@ describe("planning components render", () => {
     const none = renderToString(<UpcomingList periods={[]} todayKey="2026-11-16" mode="all" />)
     expect(none).toContain("Inget planerat det här året.")
   })
+})
 
-  it("MobileMonthNav renders five pills around the focus plus the year button", () => {
-    const html = renderToString(<MobileMonthNav months={months} dayMap={map} plannedByMonth={plannedByMonth(map)} todayKey="2026-11-16" focusIndex={7} onFocus={noop} rangeLabel="apr 2026 – mar 2027" onPrevYear={noop} onNextYear={noop} view="accrual" showViewToggle onViewChange={noop} />)
-    expect(html).toContain("Hela året")
-    expect(html.match(/aria-pressed="(true|false)"/g)).toHaveLength(7) // five month pills + the two view-toggle buttons
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(2)
-    expect(html).toContain("nov")
-    expect(html).toContain("Föregående år")
-    expect(html).toContain("Kalenderår")
+describe("YearGrid", () => {
+  const months = buildMonths(2026, "calendar", 1)
+  const base = dayMap()
+  const withSaturdayPlan: DayMap = {
+    ...base,
+    "2026-11-21": { state: "normal", plannedId: "w", plannedPoolType: "normal", plannedLabel: null, plannedIsHalfDay: false },
+  }
+  const grid = (props: Partial<Parameters<typeof YearGrid>[0]> = {}) =>
+    renderToString(
+      <TooltipProvider>
+        <YearGrid months={months} dayMap={withSaturdayPlan} plannedByMonth={plannedByMonth(withSaturdayPlan)} todayKey="2026-11-18" selectedDate={null} onSelectDate={noop} onClose={noop} year={2026} slideDir={1} onSlideComplete={noop} {...props} />
+      </TooltipProvider>,
+    )
+
+  it("renders 12 months with Swedish names, weekday initials and planned counts", () => {
+    const html = grid()
+    for (const name of ["Januari", "Februari", "Juli", "November", "December"]) expect(html).toContain(name)
+    expect(html.match(/role="group"/g)).toHaveLength(12)
+    expect(html).toContain("3,5 d") // 2 full + half + the Saturday plan in november
+    expect(html).toContain("year-grid")
   })
 
-  it("MobileMonthNav shows ribbons as skeleton while loading and hides the toggle for January accrual", () => {
-    const html = renderToString(<MobileMonthNav months={months} dayMap={map} plannedByMonth={plannedByMonth(map)} todayKey="2026-11-16" focusIndex={7} onFocus={noop} loading rangeLabel="x" onPrevYear={noop} onNextYear={noop} view="calendar" showViewToggle={false} onViewChange={noop} />)
-    expect(html).not.toContain("Kalenderår")
-    expect(html).toContain("disabled")
+  it("makes every plannable day a labelled button and leaves plain weekend days out", () => {
+    const html = grid()
+    expect(html).toContain('aria-label="tis 17 november, Normal, Höstlov"')
+    expect(html).toContain('aria-label="ons 18 november, Normal, Höstlov, idag"')
+    expect(html).toContain('data-date="2026-11-21"') // planned Saturday stays a button
+    expect(html).not.toContain('data-date="2026-11-22"') // plain Sunday is not
+    expect(html).not.toMatch(/>\s*\d{1,2}\s*<\/button>/) // no digits in the cells
+  })
+
+  it("has exactly one tab stop: today, else the first plannable day", () => {
+    const today = grid()
+    expect(today.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(today.match(/<button[^>]*tabindex="0"[^>]*>/)?.[0]).toContain('data-date="2026-11-18"')
+    const otherYear = grid({ todayKey: "2027-06-01" })
+    expect(otherYear.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(otherYear.match(/<button[^>]*tabindex="0"[^>]*>/)?.[0]).toContain('data-date="2026-01-01"')
+  })
+
+  it("marks only the selected day as expanded", () => {
+    const html = grid({ selectedDate: "2026-11-17" })
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1)
+    expect(html).toContain("mini-cell--selected")
+  })
+
+  it("renders skeleton cells and no buttons while loading", () => {
+    const html = grid({ loading: true })
+    expect(html).not.toContain("<button")
+    expect(html).toContain("animate-pulse")
+  })
+})
+
+describe("YearToolbar", () => {
+  const props = { rangeLabel: "jan 2026 – dec 2026", onPrevYear: noop, onNextYear: noop, onViewChange: noop }
+  it("shows the view toggle only when asked and always the year arrows", () => {
+    const withToggle = renderToString(<YearToolbar {...props} view="calendar" showViewToggle />)
+    expect(withToggle).toContain("Kalenderår")
+    expect(withToggle).toContain("Föregående år")
+    expect(withToggle).toContain("jan 2026 – dec 2026")
+    const without = renderToString(<YearToolbar {...props} view="calendar" showViewToggle={false} />)
+    expect(without).not.toContain("Kalenderår")
+    expect(without).toContain("Nästa år")
+  })
+})
+
+describe("YearTimeline", () => {
+  const calendar = buildMonths(2026, "calendar", 1)
+  const period = (start: string, end: string, name: string) => ({ id: start, name, start, end, days: 5, pool: "normal" as const, dates: [start, end] })
+
+  it("draws only the empty axis and month marks without periods", () => {
+    const html = renderToString(<YearTimeline periods={[]} months={calendar} todayKey="2026-11-16" />)
+    expect(html).not.toContain("NaN")
+    expect(html).not.toContain("data-period")
+    for (const abbr of ["jan", "jul", "dec"]) expect(html).toContain(abbr)
+  })
+
+  it("omits the Idag marker when today is outside the window", () => {
+    const html = renderToString(<YearTimeline periods={[period("2026-07-06", "2026-07-10", "Sommar")]} months={calendar} todayKey="2027-06-01" />)
+    expect(html).not.toContain("Idag")
+    expect(html).toContain("Sommar")
+  })
+
+  it("renders one clipped segment for a period crossing the window end", () => {
+    const html = renderToString(<YearTimeline periods={[period("2026-12-28", "2027-01-03", "Jul")]} months={calendar} todayKey="2026-11-16" />)
+    expect(html.match(/data-period=/g)).toHaveLength(1)
+    expect(html).not.toContain("NaN")
   })
 })

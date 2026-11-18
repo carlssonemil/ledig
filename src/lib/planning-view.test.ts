@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import type { DayInfo, DayMap, PoolType } from "@/lib/day-map"
 import { buildMonths, formatShortDate } from "@/lib/planning-utils"
 import {
-  defaultFocusIndex,
   derivePeriods,
   dayWord,
   formatDays,
@@ -10,9 +9,7 @@ import {
   balanceWindowLabel,
   plannedByMonth,
   nextBreak,
-  pillRange,
   plannedValue,
-  stepMonth,
   windowBounds,
 } from "@/lib/planning-view"
 
@@ -203,28 +200,10 @@ describe("formatting helpers", () => {
 
 describe("window helpers", () => {
   const months = buildMonths(2026, "accrual", 4)
-  it("defaults focus to today's month, else the first month", () => {
-    expect(defaultFocusIndex(months, "2026-11-16")).toBe(7)
-    expect(defaultFocusIndex(months, "2025-01-05")).toBe(0)
-  })
   it("derives window bounds", () => {
     expect(windowBounds(months)).toEqual({ startKey: "2026-04-01", endKey: "2027-03-31" })
   })
-  it("steps months and signals crossing the window edge", () => {
-    expect(stepMonth(11, 1)).toEqual({ index: 0, yearDelta: 1 })
-    expect(stepMonth(0, -1)).toEqual({ index: 11, yearDelta: -1 })
-    expect(stepMonth(5, 1)).toEqual({ index: 6, yearDelta: 0 })
-  })
 })
-
-describe("pillRange", () => {
-  it("shows five consecutive months around the focus, clamped to the window", () => {
-    expect(pillRange(0)).toEqual([0, 1, 2, 3, 4])
-    expect(pillRange(7)).toEqual([5, 6, 7, 8, 9])
-    expect(pillRange(11)).toEqual([7, 8, 9, 10, 11])
-  })
-})
-
 describe("balanceWindowLabel", () => {
   it("labels accrual years that start on the 1st", () => {
     expect(balanceWindowLabel({ start: "2026-04-01", end: "2027-03-31" })).toBe("Semesterår 2026/27")

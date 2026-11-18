@@ -4,6 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Wide screens: six months per row fit beside the break list (see year-grid.tsx). */
+  --breakpoint-wide: 87.5rem;
+
   /* Colors */
   --color-bg: var(--bg);
   --color-bg-sunk: var(--bg-sunk);
@@ -159,51 +162,8 @@
   }
 }
 
-/* === Day cells (month focus + year overview); class names are built in lib/day-labels.ts === */
+/* === Day cells (planning year grid + landing demo); class names are built in lib/day-labels.ts === */
 @layer components {
-  /* Big month-grid cell */
-  .mf-cell {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 54px;
-    padding: 6px 9px;
-    border-radius: 9px;
-    background: var(--cell-empty);
-    color: var(--ink);
-    font-family: var(--font-serif);
-    font-size: 17px;
-    font-weight: 400;
-    letter-spacing: -0.02em;
-    font-feature-settings: "lnum", "tnum";
-    text-align: left;
-    line-height: 1;
-    cursor: pointer;
-    outline: none;
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, opacity 0.15s ease;
-  }
-  .mf-cell:hover { transform: translateY(-2px) scale(1.03); }
-  .mf-cell:active { transform: scale(0.97); }
-  .mf-cell:focus-visible { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ring); }
-  .mf-cell--filled { background: var(--pool); color: var(--on); }
-  .mf-cell--split {
-    background: linear-gradient(135deg, var(--cell-empty) 50%, var(--pool) 50%);
-    color: var(--ink);
-  }
-  .mf-cell--holiday {
-    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 3px, var(--cell-holiday-b) 3px 6px);
-    box-shadow: inset 0 0 0 1px var(--cell-holiday-border);
-  }
-  .mf-cell--weekend {
-    background: none;
-    color: var(--ink-mute);
-    cursor: default;
-    pointer-events: none;
-  }
-  .mf-cell--today { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
-  .mf-cell--selected { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); transform: scale(1.04); }
-  .mf-cell--past { opacity: 0.5; }
-
   /* Mini-month cell */
   .mini-cell {
     position: relative;
@@ -233,7 +193,46 @@
   .mini-cell--today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 2.5px var(--ink); }
   .mini-cell--past { opacity: 0.5; }
 
+  /* Planning year grid: fixed-size, interactive cells. Everything outside `.year-grid` (landing page) keeps the fluid mini-cell. */
+  .year-grid {
+    --cell-size: 20px;
+    --cell-gap: 3px;
+  }
+  /* Below `sm` two months share the width (page gutter 24px x2, 22px between months): shrink the cell on phones narrower than ~390px. */
   @media (max-width: 639px) {
-    .mf-cell { height: auto; aspect-ratio: 1; padding: 5px 6px; border-radius: 9px; font-size: 14px; }
+    .year-grid { --cell-size: min(20px, calc((100vw - 106px) / 14)); }
+  }
+  .year-grid .mini-cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--cell-size) * 0.17);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+  }
+  .year-grid .mini-cell--holiday {
+    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 3px, var(--cell-holiday-b) 3px 6px);
+  }
+  .year-grid .mini-cell--weekend::after { width: 3px; height: 3px; margin: -1.5px; }
+  .year-grid .mini-cell--today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+  .year-grid .mini-cell--selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+  .year-grid .mini-cell--past { opacity: 0.7; }
+  .year-grid button.mini-cell {
+    cursor: pointer;
+    outline: none;
+  }
+  .year-grid button.mini-cell:hover {
+    position: relative;
+    z-index: 2;
+    transform: scale(1.18);
+    outline: 1.5px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .year-grid button.mini-cell:focus-visible {
+    position: relative;
+    z-index: 2;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }

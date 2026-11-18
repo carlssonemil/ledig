@@ -154,24 +154,6 @@ export function windowBounds(months: MonthRange[]): { startKey: string; endKey: 
   }
 }
 
-export function defaultFocusIndex(months: MonthRange[], todayKey: string): number {
-  const i = months.findIndex((m) => todayKey.startsWith(`${m.year}-${pad2(m.month + 1)}-`))
-  return i === -1 ? 0 : i
-}
-
-export function stepMonth(index: number, delta: -1 | 1): { index: number; yearDelta: -1 | 0 | 1 } {
-  const next = index + delta
-  if (next > 11) return { index: 0, yearDelta: 1 }
-  if (next < 0) return { index: 11, yearDelta: -1 }
-  return { index: next, yearDelta: 0 }
-}
-
-/** Indices of the five month pills shown around the focused month (always five, clamped to 0–11). */
-export function pillRange(focusIndex: number): number[] {
-  const start = Math.min(7, Math.max(0, focusIndex - 2))
-  return Array.from({ length: 5 }, (_, i) => start + i)
-}
-
 /**
  * Which accrual year ("semesterår") the normal-pool balance refers to, e.g. "Semesterår 2026/27".
  * A window that does not start on the 1st reads "Semesterår från 15 april 2026"; a calendar-year window "Semesterår 2026".

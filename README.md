@@ -1,6 +1,6 @@
 # Semester
 
-Vacation planner for Swedish employees. Set up your leave entitlement once, then plan days on a year overview and a focused month grid that know about Swedish red days, half-day eves and your working week. The UI is in Swedish, and light and dark themes are included.
+Vacation planner for Swedish employees. Set up your leave entitlement once, then plan days on a year grid and timeline that know about Swedish red days, half-day eves and your working week. The UI is in Swedish, and light and dark themes are included.
 
 ## Features
 

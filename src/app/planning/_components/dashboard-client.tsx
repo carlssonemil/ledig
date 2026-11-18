@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Header } from "./header"
-import { MonthFocus } from "./month-focus"
-import { YearOverview } from "./year-overview"
+import { YearGrid } from "./year-grid"
+import { YearToolbar } from "./year-toolbar"
 import { SummaryPanel } from "./summary-panel"
 import { UpcomingList } from "./upcoming-list"
 import { DayEditor } from "./day-editor"
-import { MobileMonthNav } from "./mobile-month-nav"
 import { PlannerNotice } from "./planner-notice"
 import { PlanVacationModal } from "./plan-vacation-modal"
 import { weekdayCostFn } from "./plan-preview"
 import { SettingsModal, type SettingsSnapshot } from "./settings-modal"
 import { HeatmapContext, type HeatmapContextValue, type PoolBreakdown, type PoolType } from "./heatmap-context"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
+import { LegendBar } from "@/components/legend-bar"
 import type { PoolEntry } from "@/actions/settings"
 import type { DayMap } from "@/lib/day-map"
 import { classifierFromDayMap, plannedDatesOf } from "@/lib/planner-state"
@@ -31,7 +31,6 @@ import { useTodayKey } from "@/lib/use-today-key"
 import type { AccrualWindow } from "@/lib/pool-balance"
 import type { ViewMode } from "@/lib/year-window"
 import { useLastDefined } from "../_hooks/use-last-defined"
-import { useMonthKeys } from "../_hooks/use-month-keys"
 import { usePlanner, type YearWindow } from "../_hooks/use-planner"
 import { useYearWindow } from "../_hooks/use-year-window"
 
@@ -98,7 +97,6 @@ export function DashboardClient({
     accrualMonth,
     accrualDay,
     todayKey,
-    isCompact,
     planner,
     onFocusChange: closeEditor,
   })
@@ -136,8 +134,6 @@ export function DashboardClient({
     [poolTypesAvailable, balance, balanceWindow, manualHalfDays, savePlanned, removePlanned, notify],
   )
 
-  useMonthKeys(win.stepMonth, closeEditor)
-
   // Inputs of the plan-range preview: it charges days exactly like the server by reading the classified day map.
   const classify = useMemo(
     () => classifierFromDayMap(dayMap, weekdayCostFn(workingDays, planner.holidayDates)),
@@ -145,7 +141,6 @@ export function DashboardClient({
   )
   const plannedDates = useMemo(() => plannedDatesOf(dayMap), [dayMap])
 
-  const focused = win.months[win.focusIndex]
   // The editor keeps its date while the popover / drawer animates out.
   const editorDate = useLastDefined(selectedDate)
   const editor = editorDate ? <DayEditor key={editorDate} date={editorDate} info={dayMap[editorDate]} onClose={closeEditor} /> : null
@@ -160,86 +155,56 @@ export function DashboardClient({
       />
 
       <div className="flex flex-col gap-8">
-        {/* Top band (desktop): summary + upcoming/day editor. `contents` on small screens so children can be ordered. */}
-        <div className="contents lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-14 lg:border-b lg:border-hairline lg:pb-8">
-          <div className="order-1 lg:order-none">
-            <SummaryPanel
-              remaining={planner.available}
-              planned={plannedNow}
-              poolBreakdown={balance}
-              next={next}
-              expiringWithin30Days={expiringWithin30Days}
-              balanceLabel={balanceWindowLabel(balanceWindow)}
-              holidayWarning={planner.holidayWarning}
-            />
-          </div>
-          <div className="order-4 lg:order-none">
-            <UpcomingList
-              periods={isCurrentWindow ? periods : windowPeriods}
-              todayKey={todayKey}
-              mode={isCurrentWindow ? "upcoming" : "all"}
-            />
-          </div>
+        <div className="border-b border-hairline pb-8">
+          <SummaryPanel
+            remaining={planner.available}
+            planned={plannedNow}
+            poolBreakdown={balance}
+            next={next}
+            expiringWithin30Days={expiringWithin30Days}
+            balanceLabel={balanceWindowLabel(balanceWindow)}
+            holidayWarning={planner.holidayWarning}
+            periods={periods}
+            months={win.months}
+            todayKey={todayKey}
+          />
         </div>
 
-        <div className="contents lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10">
-          {/* Left: whole year as mini-months (desktop). Not mounted on small screens, where it is hidden anyway. */}
-          <div className="hidden lg:block lg:border-r lg:border-hairline lg:py-1 lg:pr-8">
-            {!isCompact && (
-              <YearOverview
-                months={win.months}
-                dayMap={dayMap}
-                plannedByMonth={monthTotals}
-                todayKey={todayKey}
-                focusIndex={win.focusIndex}
-                onFocus={win.focusMonth}
-                rangeLabel={win.rangeLabel}
-                onPrevYear={() => win.goToYear(-1)}
-                onNextYear={() => win.goToYear(1)}
-                view={win.view}
-                showViewToggle={accrualMonth !== 1}
-                onViewChange={win.changeView}
-                loading={win.loading}
-                year={win.year}
-                slideDir={win.slideDir}
-                onSlideComplete={win.onSlideComplete}
-              />
-            )}
-          </div>
-
-          {/* Small screens: year navigation, view switch, month pills and the "Hela året" sheet instead of the left pane */}
-          <MobileMonthNav
-            months={win.months}
-            dayMap={dayMap}
-            plannedByMonth={monthTotals}
-            todayKey={todayKey}
-            focusIndex={win.focusIndex}
-            onFocus={win.focusMonth}
-            loading={win.loading}
-            rangeLabel={win.rangeLabel}
-            onPrevYear={() => win.goToYear(-1)}
-            onNextYear={() => win.goToYear(1)}
-            view={win.view}
-            showViewToggle={accrualMonth !== 1}
-            onViewChange={win.changeView}
-          />
-
-          {/* Focused month */}
-          <div className="order-3 lg:order-none">
-            <MonthFocus
-              year={focused.year}
-              month={focused.month}
+        {/* The year: toolbar, month grid and legend; the break list is a rail beside it from `lg`, below it otherwise. */}
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[max-content_minmax(240px,1fr)] lg:items-start lg:gap-8">
+          <div>
+            <YearToolbar
+              rangeLabel={win.rangeLabel}
+              onPrevYear={() => win.goToYear(-1)}
+              onNextYear={() => win.goToYear(1)}
+              view={win.view}
+              showViewToggle={accrualMonth !== 1}
+              onViewChange={win.changeView}
+              loading={win.loading}
+            />
+            <YearGrid
+              months={win.months}
               dayMap={dayMap}
+              plannedByMonth={monthTotals}
               todayKey={todayKey}
               selectedDate={selectedDate}
               loading={win.loading}
               onSelectDate={setSelectedDate}
               onClose={closeEditor}
               editor={isCompact ? undefined : editor}
-              onPrev={() => win.stepMonth(-1)}
-              onNext={() => win.stepMonth(1)}
-              dir={win.monthDir}
-              instant={win.loading}
+              year={win.year}
+              slideDir={win.slideDir}
+              onSlideComplete={win.onSlideComplete}
+            />
+            <div className="mt-4">
+              <LegendBar />
+            </div>
+          </div>
+          <div className="lg:border-l lg:border-hairline lg:pl-6">
+            <UpcomingList
+              periods={isCurrentWindow ? periods : windowPeriods}
+              todayKey={todayKey}
+              mode={isCurrentWindow ? "upcoming" : "all"}
             />
           </div>
         </div>

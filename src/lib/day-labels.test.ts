@@ -48,15 +48,15 @@ describe("dayTooltipLines", () => {
 
 describe("cellClassName", () => {
   it("combines base, kind, and flags", () => {
-    expect(cellClassName("mf-cell", { kind: "filled", pool: "extra" }, { today: false, selected: false, past: false }))
-      .toBe("mf-cell mf-cell--filled")
+    expect(cellClassName("mini-cell", { kind: "filled", pool: "extra" }, { today: false, selected: false, past: false }))
+      .toBe("mini-cell mini-cell--filled")
     expect(cellClassName("mini-cell", { kind: "empty" }, { today: true, selected: true, past: false }))
       .toBe("mini-cell mini-cell--empty mini-cell--today mini-cell--selected")
     expect(cellClassName("mini-cell", { kind: "holiday" }, { today: false, selected: false, past: true }))
       .toBe("mini-cell mini-cell--holiday mini-cell--past")
   })
   it("does not dim today even when flagged past", () => {
-    expect(cellClassName("mf-cell", { kind: "empty" }, { today: true, selected: false, past: true })).not.toContain("--past")
+    expect(cellClassName("mini-cell", { kind: "empty" }, { today: true, selected: false, past: true })).not.toContain("--past")
   })
   it("exposes the pool colour as a CSS variable for filled and split cells only", () => {
     expect(cellStyle({ kind: "split", pool: "stored" })).toEqual({ "--pool": "var(--cell-stored)" })

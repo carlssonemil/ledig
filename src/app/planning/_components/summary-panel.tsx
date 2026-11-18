@@ -2,8 +2,10 @@
 
 import { AlertTriangle } from "lucide-react"
 import { POOL_LABELS, formatShortDate } from "@/lib/planning-utils"
-import { dayWord, formatDays, greeting, type NextBreak } from "@/lib/planning-view"
+import { dayWord, formatDays, greeting, type NextBreak, type Period } from "@/lib/planning-view"
+import type { MonthRange } from "@/lib/day-map"
 import type { PoolBreakdown } from "./heatmap-context"
+import { YearTimeline } from "./year-timeline"
 
 const POOLS = ["normal", "stored", "extra"] as const
 
@@ -20,6 +22,10 @@ export interface SummaryPanelProps {
   balanceLabel?: string
   /** Set when some holidays could not be loaded, so days may be shown wrongly. */
   holidayWarning?: string | null
+  /** The breaks drawn on the year timeline, the months it spans and today (for its "Idag" marker). */
+  periods: Period[]
+  months: MonthRange[]
+  todayKey: string
 }
 
 function Lede({ planned, total, next }: { planned: number; total: number; next: NextBreak | null }) {
@@ -51,10 +57,9 @@ function Lede({ planned, total, next }: { planned: number; total: number; next: 
   )
 }
 
-export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiringWithin30Days, balanceLabel, holidayWarning }: SummaryPanelProps) {
+export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiringWithin30Days, balanceLabel, holidayWarning, periods, months, todayKey }: SummaryPanelProps) {
   const g = greeting(remaining)
   const total = planned + Math.max(0, remaining)
-  const pct = total > 0 ? Math.min(100, Math.max(0, (planned / total) * 100)) : 0
 
   return (
     <div>
@@ -67,21 +72,7 @@ export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiring
         <Lede planned={planned} total={total} next={next} />
       </p>
 
-      <div
-        className="mt-4 h-2 overflow-hidden rounded-pill bg-hairline"
-        role="progressbar"
-        aria-label="Planerade dagar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pct)}
-        aria-valuetext={`${formatDays(planned)} av ${formatDays(total)} dagar planerade`}
-      >
-        <div className="h-full rounded-pill bg-accent" style={{ width: `${pct}%` }} />
-      </div>
-      <div className="mt-2 flex justify-between text-xs text-ink-mute">
-        <span>{formatDays(planned)} planerade</span>
-        <span>{formatDays(Math.max(0, remaining))} kvar</span>
-      </div>
+      <YearTimeline periods={periods} months={months} todayKey={todayKey} />
 
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Dagar kvar per pool">
         {POOLS.map((pool) => (
