@@ -46,7 +46,7 @@ interface DashboardClientProps {
   initialHolidayDates: string[]
   settingsSnapshot: SettingsSnapshot
   settingsPools: PoolEntry[]
-  expiries: PoolExpiry[]
+  initialExpiries: PoolExpiry[]
   poolTypesAvailable: PoolType[]
   /** Today (Stockholm) as the server saw it; the client keeps it current afterwards. */
   todayKey: string
@@ -66,7 +66,7 @@ export function DashboardClient({
   initialHolidayDates,
   settingsSnapshot,
   settingsPools,
-  expiries,
+  initialExpiries,
   poolTypesAvailable,
   todayKey: serverToday,
   balanceWindow: initialBalanceWindow,
@@ -87,6 +87,7 @@ export function DashboardClient({
       dayMap: initialDayMap,
       balance: initialPoolBreakdown,
       balanceWindow: initialBalanceWindow,
+      expiries: initialExpiries,
       holidayDates: initialHolidayDates,
       holidayWarning: initialHolidayWarning,
     },
@@ -162,7 +163,7 @@ export function DashboardClient({
             planned={plannedNow}
             poolBreakdown={balance}
             next={next}
-            expiries={expiries}
+            expiries={planner.expiries}
             holidayWarning={planner.holidayWarning}
             periods={periods}
             months={win.months}
@@ -230,7 +231,7 @@ export function DashboardClient({
         classify={classify}
         plannedDates={plannedDates}
         balanceWindow={balanceWindow}
-        expiries={expiries}
+        expiries={planner.expiries}
         balanceLabel={balanceWindowLabel(balanceWindow)}
       />
 

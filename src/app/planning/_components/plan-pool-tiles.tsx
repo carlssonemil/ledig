@@ -33,8 +33,12 @@ export function PlanPoolTiles({ selected, usable, available, breakdown, onToggle
         const isLastSelected = isSelected && selected.length === 1
         const hint = unavailable ? (!available.includes(pool) ? "Finns inte" : "Inga dagar kvar") : null
         const expiry = pool === "normal" || breakdown[pool] <= 0 ? undefined : expiries.find((e) => e.pool === pool)
-        const note = hint ?? (expiry ? `utgår ${formatDateList([expiry.date])}` : pool === "normal" ? (normalNote ?? "dagar kvar") : null)
+        const expiryNote = expiry ? `utgår ${formatDateList([expiry.date])}` : null
+        const detail = expiryNote ?? (pool === "normal" ? (normalNote ?? null) : null)
+        const note = hint ?? detail ?? (pool === "normal" ? "dagar kvar" : null)
+        const spokenDetail = detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : null
         const lastHint = isLastSelected && usable.length > 1 ? "Minst en pool måste vara vald" : undefined
+        const spoken = [hint ?? lastHint, spokenDetail].filter(Boolean).join(". ")
         return (
           <button
             key={pool}
@@ -42,7 +46,7 @@ export function PlanPoolTiles({ selected, usable, available, breakdown, onToggle
             role="checkbox"
             aria-checked={isSelected}
             aria-disabled={isLastSelected || undefined}
-            aria-label={`${POOL_LABELS[pool]}, ${formatDays(breakdown[pool])} ${dayWord(breakdown[pool])} kvar${hint || lastHint ? `. ${hint ?? lastHint}` : ""}`}
+            aria-label={`${POOL_LABELS[pool]}, ${formatDays(breakdown[pool])} ${dayWord(breakdown[pool])} kvar${spoken ? `. ${spoken}` : ""}`}
             disabled={unavailable}
             title={lastHint}
             onClick={() => !isLastSelected && onToggle(pool)}

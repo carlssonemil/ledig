@@ -57,7 +57,7 @@ describe("summarizeBalance", () => {
       pool({ id: "s", poolType: "stored", total: 5, used: 1 }),
       pool({ id: "e", poolType: "extra", total: 2, used: 0.5 }),
     ]
-    expect(summarizeBalance(rows, window, "2026-11-16")).toEqual({
+    expect(summarizeBalance(rows, window, "2026-11-16")).toMatchObject({
       available: 27,
       poolBreakdown: { normal: 21.5, stored: 4, extra: 1.5 },
     })
@@ -69,6 +69,13 @@ describe("summarizeBalance", () => {
       pool({ id: "live", expiryDate: "2026-11-16", total: 3 }),
     ]
     expect(summarizeBalance(rows, window, "2026-11-16").poolBreakdown.stored).toBe(3)
+  })
+  it("reports expiries per pool, so a used-up pool hands the flag to the next one of the same type", () => {
+    const rows = [
+      pool({ id: "a", total: 2, used: 2, expiryDate: "2026-12-12" }),
+      pool({ id: "b", total: 3, used: 0, expiryDate: "2027-03-31" }),
+    ]
+    expect(summarizeBalance(rows, window, "2026-11-16").expiries).toEqual([{ pool: "stored", date: "2027-03-31" }])
   })
   it("a future window is not cut off by today's date", () => {
     const rows = [pool({ expiryDate: "2027-05-01", total: 4 })]

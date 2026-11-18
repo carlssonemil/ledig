@@ -92,6 +92,11 @@ describe("PlanPoolTiles pool colours", () => {
     expect(render()).toContain("utgår 31 mar 2030")
     expect(render({ breakdown: { normal: 25, stored: 0, extra: 0 } })).not.toContain("utgår")
   })
+  it("announces the expiry and the accrual year to screen readers too", () => {
+    const html = render({ selected: ["stored", "normal"] })
+    expect(html).toContain('aria-label="Sparade, 5 dagar kvar. Utgår 31 mar 2030"')
+    expect(html).toContain('aria-label="Normal, 25 dagar kvar. Semesterår 2026/27"')
+  })
   it("names the accrual year on the Normal tile, falling back to 'dagar kvar'", () => {
     expect(render()).toContain("Semesterår 2026/27")
     expect(render({ normalNote: undefined })).toContain("dagar kvar")

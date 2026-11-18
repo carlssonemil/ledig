@@ -13,6 +13,7 @@ import {
   type Balance,
 } from "@/lib/planner-state"
 import type { AccrualWindow } from "@/lib/pool-balance"
+import type { PoolExpiry } from "@/lib/pool-expiry"
 import type { ViewMode } from "@/lib/year-window"
 
 export type YearWindow = { year: number; view: ViewMode }
@@ -21,6 +22,7 @@ export interface PlannerSeed {
   dayMap: DayMap
   balance: Balance
   balanceWindow: AccrualWindow
+  expiries: PoolExpiry[]
   holidayDates: string[]
   holidayWarning?: string
 }
@@ -36,10 +38,11 @@ export type SavedRangeEntry = { date: string; poolId: string } & Partial<{ id: s
 
 const NETWORK_ERROR = "Något gick fel. Kontrollera anslutningen och försök igen."
 
-type Meta = Pick<PlannerSeed, "balanceWindow" | "holidayDates" | "holidayWarning"> & { balance: Balance }
+type Meta = Pick<PlannerSeed, "balanceWindow" | "expiries" | "holidayDates" | "holidayWarning"> & { balance: Balance }
 const metaOf = (s: PlannerSeed): Meta => ({
   balance: s.balance,
   balanceWindow: s.balanceWindow,
+  expiries: s.expiries,
   holidayDates: s.holidayDates,
   holidayWarning: s.holidayWarning,
 })
@@ -84,7 +87,7 @@ export function usePlanner(seed: PlannerSeed, windowRef: RefObject<YearWindow>) 
         notify("Kunde inte uppdatera antalet dagar kvar. Siffrorna kan vara inaktuella.")
         return
       }
-      setMeta((m) => ({ ...m, balance: result.poolBreakdown, balanceWindow: result.balanceWindow }))
+      setMeta((m) => ({ ...m, balance: result.poolBreakdown, balanceWindow: result.balanceWindow, expiries: result.expiries }))
     },
     [windowRef, notify],
   )
@@ -183,6 +186,7 @@ export function usePlanner(seed: PlannerSeed, windowRef: RefObject<YearWindow>) 
     setMeta({
       balance: data.balance.poolBreakdown,
       balanceWindow: data.balanceWindow,
+      expiries: data.balance.expiries,
       holidayDates: data.holidayDates,
       holidayWarning: data.holidayWarning,
     })
@@ -196,6 +200,7 @@ export function usePlanner(seed: PlannerSeed, windowRef: RefObject<YearWindow>) 
     balance: meta.balance,
     available: availableOf(meta.balance),
     balanceWindow: meta.balanceWindow,
+    expiries: meta.expiries,
     holidayDates: meta.holidayDates,
     holidayWarning: meta.holidayWarning,
     busy: busyCount > 0,

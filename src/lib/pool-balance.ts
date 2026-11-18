@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db"
 import type { PoolType } from "@/lib/day-map"
+import { upcomingExpiries, type PoolExpiry } from "@/lib/pool-expiry"
 import { todayStockholm } from "@/lib/stockholm"
 
 export type { PoolType }
@@ -7,6 +8,8 @@ export type PoolBreakdown = Record<PoolType, number>
 export interface PoolBalance {
   available: number
   poolBreakdown: PoolBreakdown
+  /** When stored/extra pools that still have days left expire (see upcomingExpiries). Read together with the balance, so it never lags behind it. */
+  expiries: PoolExpiry[]
 }
 
 export type AccrualWindow = { start: string; end: string }
@@ -71,7 +74,11 @@ export function summarizeBalance(rows: PoolRow[], window: AccrualWindow, todayKe
     }
     poolBreakdown[p.poolType] = round1(poolBreakdown[p.poolType] + p.total - p.used)
   }
-  return { available: round1(poolBreakdown.normal + poolBreakdown.stored + poolBreakdown.extra), poolBreakdown }
+  return {
+    available: round1(poolBreakdown.normal + poolBreakdown.stored + poolBreakdown.extra),
+    poolBreakdown,
+    expiries: upcomingExpiries(rows, todayKey),
+  }
 }
 
 /** All of a user's pools with usage: the normal pool's inside `window`, stored/extra over all time. */
