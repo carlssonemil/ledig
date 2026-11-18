@@ -1,6 +1,6 @@
 import { renderToString as rts } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { PlanPoolTiles } from "./plan-pool-tiles"
+import { DeductionNote, PlanPoolTiles } from "./plan-pool-tiles"
 import { RangeResult } from "./range-result"
 
 /** React inserts <!-- --> between adjacent text nodes; drop them so text assertions read naturally. */
@@ -66,5 +66,49 @@ describe("PlanPoolTiles", () => {
   it("says when a pool does not exist for the user", () => {
     const html = renderToString(<PlanPoolTiles {...common} available={["normal"]} usable={["normal"]} selected={["normal"]} />)
     expect(html).toContain("Finns inte")
+  })
+})
+
+describe("PlanPoolTiles pool colours", () => {
+  const base = { available: ["normal", "stored", "extra"] as ("normal" | "stored" | "extra")[], usable: ["stored", "normal"] as ("normal" | "stored" | "extra")[], onToggle: () => {} }
+  const render = (over: Partial<Parameters<typeof PlanPoolTiles>[0]> = {}) =>
+    renderToString(
+      <PlanPoolTiles {...base} selected={["stored"]} breakdown={{ normal: 25, stored: 5, extra: 0 }} expiries={[{ pool: "stored", date: "2030-03-31" }]} normalNote="Semesterår 2026/27" {...over} />,
+    )
+
+  it("tints a selected tile with its own pool colour and leaves the others plain", () => {
+    const html = render()
+    expect(html).toContain("bg-[var(--cell-stored-soft)]")
+    expect(html).toContain("border-[var(--cell-stored)]")
+    expect(html).not.toContain("--cell-normal-soft")
+    expect(html).not.toContain("--cell-extra-soft")
+  })
+  it("uses the shared swatch instead of a round dot", () => {
+    const html = render()
+    expect(html.match(/data-pool-swatch=/g)).toHaveLength(3)
+    expect(html).not.toContain("rounded-full")
+  })
+  it("shows when stored days expire, but only while the pool has days left", () => {
+    expect(render()).toContain("utgår 31 mar 2030")
+    expect(render({ breakdown: { normal: 25, stored: 0, extra: 0 } })).not.toContain("utgår")
+  })
+  it("names the accrual year on the Normal tile, falling back to 'dagar kvar'", () => {
+    expect(render()).toContain("Semesterår 2026/27")
+    expect(render({ normalNote: undefined })).toContain("dagar kvar")
+  })
+})
+
+describe("DeductionNote", () => {
+  it("shows the order as tags with the full sentence for screen readers", () => {
+    const html = renderToString(<DeductionNote selected={["normal", "stored"]} />)
+    expect(html.indexOf("Sparade")).toBeLessThan(html.indexOf("Normal"))
+    expect(html).toContain("→")
+    expect(html).toContain("Dras i ordning: Sparade, sedan Normal.")
+    expect(html).toContain("sr-only")
+  })
+  it("stays a plain sentence for a single pool", () => {
+    const html = renderToString(<DeductionNote selected={["normal"]} />)
+    expect(html).toContain("Dras från Normal.")
+    expect(html).not.toContain("→")
   })
 })

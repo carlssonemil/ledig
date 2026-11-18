@@ -9,12 +9,13 @@ import { DateRangePicker } from "@/components/ui/date-picker"
 import { planRangeAction } from "@/actions/planned-days"
 import type { DayClassifier } from "@/lib/day-calendar"
 import { formatDateList } from "@/lib/blocked-pools"
+import type { PoolExpiry } from "@/lib/pool-expiry"
 import { dayWord } from "@/lib/planning-view"
 import { Alert } from "@/components/ui/alert"
 import type { PoolBreakdown, PoolType } from "./heatmap-context"
 import { MAX_RANGE_DAYS, previewRange, rangeInsideWindow, weekdayCostFn } from "./plan-preview"
-import { PlanPoolTiles } from "./plan-pool-tiles"
-import { deductionNote, overdrawText, planButtonLabel } from "./plan-summary"
+import { DeductionNote, PlanPoolTiles } from "./plan-pool-tiles"
+import { overdrawText, planButtonLabel } from "./plan-summary"
 import { RangeResult, type RangeResultProps } from "./range-result"
 
 interface PlanVacationModalProps {
@@ -38,6 +39,10 @@ interface PlanVacationModalProps {
    * (the server decides); inside it, too few days blocks saving.
    */
   balanceWindow?: { start: string; end: string }
+  /** When stored and extra days expire, shown on their tiles. */
+  expiries?: PoolExpiry[]
+  /** Names the accrual year the Normal figure counts, e.g. "Semesterår 2026/27". */
+  balanceLabel?: string
 }
 
 // Deduction priority order: stored → normal → extra
@@ -55,6 +60,8 @@ export function PlanVacationModal({
   classify,
   plannedDates,
   balanceWindow,
+  expiries,
+  balanceLabel,
 }: PlanVacationModalProps) {
   const [isPending, startTransition] = useTransition()
 
@@ -191,8 +198,10 @@ export function PlanVacationModal({
               available={poolTypesAvailable}
               breakdown={poolBreakdown}
               onToggle={togglePool}
+              expiries={expiries}
+              normalNote={balanceLabel}
             />
-            <p className="mt-2 text-xs text-ink-mute">{deductionNote(selectedPools)}</p>
+            <DeductionNote selected={selectedPools} />
           </div>
 
           <Field>

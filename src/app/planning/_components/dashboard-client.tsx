@@ -230,6 +230,8 @@ export function DashboardClient({
         classify={classify}
         plannedDates={plannedDates}
         balanceWindow={balanceWindow}
+        expiries={expiries}
+        balanceLabel={balanceWindowLabel(balanceWindow)}
       />
 
       <SettingsModal

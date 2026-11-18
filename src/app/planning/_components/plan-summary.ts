@@ -7,6 +7,9 @@ const ORDER: PoolType[] = ["stored", "normal", "extra"]
 
 const inOrder = (selected: PoolType[]) => ORDER.filter((p) => selected.includes(p))
 
+/** The selected pools in the order the server draws from them. */
+export const deductionOrder = inOrder
+
 /** "13 dagar", "1 dag", "2,5 dagar". */
 export function countLabel(n: number): string {
   return `${formatDays(n)} ${dayWord(n)}`
