@@ -148,12 +148,10 @@ export function PlanVacationModal({
       <DialogContent
         title="Lägg till ett datumintervall"
         subtitle="Planera semester"
-        description={`Helger och röda dagar räknas inte. Högst ${MAX_RANGE_DAYS} dagar.`}
-        descriptionClassName="max-[400px]:hidden"
         className="w-[520px]"
       >
         <div className="space-y-4">
-          <Field>
+          <Field className="w-full">
             <FieldLabel>Datum</FieldLabel>
             <DateRangePicker
               label="Datumintervall"
@@ -204,7 +202,7 @@ export function PlanVacationModal({
             <DeductionNote selected={selectedPools} />
           </div>
 
-          <Field>
+          <Field className="w-full">
             <FieldLabel>Etikett (valfritt)</FieldLabel>
             <Input
               type="text"

@@ -85,10 +85,10 @@ const TAG: Record<PoolType, string> = {
   extra: "bg-[var(--cell-extra-soft)]",
 }
 
-/** Which pools a range is drawn from: a plain sentence for one pool, tinted tags in drawing order for several. */
+/** Which pools a range is drawn from: nothing for one pool, tinted tags in drawing order for several. */
 export function DeductionNote({ selected }: { selected: PoolType[] }) {
   const order = deductionOrder(selected)
-  if (order.length <= 1) return <p className="mt-2 text-xs text-ink-mute">{deductionNote(selected)}</p>
+  if (order.length <= 1) return null
   return (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-mute">
       <span className="sr-only">{deductionNote(selected)}</span>

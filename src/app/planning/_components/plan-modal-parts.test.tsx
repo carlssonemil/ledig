@@ -111,9 +111,8 @@ describe("DeductionNote", () => {
     expect(html).toContain("Dras i ordning: Sparade, sedan Normal.")
     expect(html).toContain("sr-only")
   })
-  it("stays a plain sentence for a single pool", () => {
+  it("renders nothing for a single pool", () => {
     const html = renderToString(<DeductionNote selected={["normal"]} />)
-    expect(html).toContain("Dras från Normal.")
-    expect(html).not.toContain("→")
+    expect(html).toBe("")
   })
 })
