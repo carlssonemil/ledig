@@ -201,10 +201,12 @@ Review: visuals are not verified in a browser (no signed-in session). To check b
 ## Pool visuals (2026-11-18)
 
 Spec: `docs/superpowers/specs/2026-11-18-pool-visuals-design.md`. Plan: `docs/superpowers/plans/2026-11-18-pool-visuals.md`.
-- [ ] Task 1 tint tokens + PoolSwatch
-- [ ] Task 2 upcomingExpiries
-- [ ] Task 3 datePct + flagPlacements
-- [ ] Task 4 clean summary panel + expiry flags
-- [ ] Task 5 tinted "Dra från" tiles
-- [ ] Task 6 swatch in popover + settings
-- [ ] Task 7 docs + verification
+- [x] Task 1 tint tokens + PoolSwatch
+- [x] Task 2 upcomingExpiries
+- [x] Task 3 datePct + flagPlacements
+- [x] Task 4 clean summary panel + expiry flags
+- [x] Task 5 tinted "Dra från" tiles
+- [x] Task 6 swatch in popover + settings
+- [x] Task 7 docs + verification
+
+Review: see final message of the session; verified with `npx tsc --noEmit && npm test && npm run lint && npm run build`. Browser check pending the owner.
