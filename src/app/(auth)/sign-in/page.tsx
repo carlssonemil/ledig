@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation"
-import { auth } from "@/lib/auth/server"
+import { hasActiveSession } from "@/lib/auth/server"
 import { SunLogo } from "@/components/auth/sun-logo"
 import { SignInForm } from "./sign-in-form"
 
 export default async function SignInPage() {
-  const { data: session } = await auth.getSession()
-  if (session?.user) redirect("/planning")
+  if (await hasActiveSession()) redirect("/planning")
   return (
     <div className="w-full max-w-[340px]">
       <SunLogo />

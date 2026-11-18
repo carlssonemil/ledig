@@ -19,3 +19,19 @@ function getAuth(): Auth {
 export const auth: Auth = new Proxy({} as Auth, {
   get: (_t, prop) => Reflect.get(getAuth(), prop),
 })
+
+/**
+ * Session check for pages the proxy does not cover (/sign-in, /sign-up).
+ * When the session cache cookie has expired, `getSession` refreshes it and
+ * Next throws because cookies can't be written while rendering. The proxy
+ * re-mints the cookie on /planning, so treating that case as "signed out"
+ * here is safe: the user just sees the form.
+ */
+export async function hasActiveSession(): Promise<boolean> {
+  try {
+    const { data } = await auth.getSession()
+    return Boolean(data?.user)
+  } catch {
+    return false
+  }
+}
