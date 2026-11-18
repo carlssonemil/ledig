@@ -32,32 +32,61 @@ describe("planning components render", () => {
   const map = dayMap()
   const tl = { periods: derivePeriods(map), months: buildMonths(2026, "calendar", 1), todayKey: "2026-11-16" }
 
-  it("SummaryPanel renders greeting, lede, pools and expiry", () => {
+  it("SummaryPanel renders greeting, lede and timeline", () => {
     const html = renderToString(
-      <SummaryPanel {...tl} remaining={2} planned={27} poolBreakdown={{ normal: 2, stored: 0, extra: 0 }} next={{ kind: "upcoming", name: "Jul", startKey: "2026-12-28", daysTo: 42 }} expiringWithin30Days="2026-12-12" />,
+      <SummaryPanel {...tl} remaining={2} planned={27} poolBreakdown={{ normal: 2, stored: 0, extra: 0 }} next={{ kind: "upcoming", name: "Jul", startKey: "2026-12-28", daysTo: 42 }} expiries={[]} />,
     )
     expect(html).toContain("två")
     expect(html).toContain("27 av 29")
     expect(html).toContain("om 42 dagar")
-    expect(html).toContain("12 dec")
+    expect(html).not.toContain("Dagar kvar per pool") // the pool pills are gone
+    expect(html).not.toContain("Saldot gäller")
     expect(html).toContain("Idag") // the timeline's marker: today is inside the window
     expect(html).toContain("data-period") // the break is drawn (its name is hidden: it sits under the Idag marker)
     expect(html).not.toContain("aria-valuetext") // the progress bar is gone
   })
 
-  it("SummaryPanel names the accrual year and shows the holiday warning", () => {
+  it("SummaryPanel shows the holiday warning", () => {
     const html = renderToString(
-      <SummaryPanel {...tl} remaining={3} planned={2} poolBreakdown={{ normal: 3, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} balanceLabel="Semesterår 2026/27" holidayWarning="Kunde inte hämta röda dagar för 2027." />,
+      <SummaryPanel {...tl} remaining={3} planned={2} poolBreakdown={{ normal: 3, stored: 0, extra: 0 }} next={null} expiries={[]} holidayWarning="Kunde inte hämta röda dagar för 2027." />,
     )
-    expect(html).toContain("Saldot gäller semesterår 2026/27.")
     expect(html).toContain("Kunde inte hämta röda dagar för 2027.")
   })
 
+  describe("SummaryPanel expiry flags", () => {
+    const base = { ...tl, remaining: 2, planned: 3, next: null, holidayWarning: null }
+    const stored = [{ pool: "stored" as const, date: "2026-12-12" }]
+
+    it("draws a flag and a screen-reader copy for stored days that expire inside the window", () => {
+      const html = renderToString(<SummaryPanel {...base} poolBreakdown={{ normal: 0, stored: 2, extra: 0 }} expiries={stored} />)
+      expect(html).toContain("Sparade dagar utgår 12 dec")
+      expect(html).toContain("sr-only")
+      expect(html).toContain("data-pool-swatch=\"stored\"")
+    })
+
+    it("hides the flag once the live balance for that pool is used up", () => {
+      const html = renderToString(<SummaryPanel {...base} poolBreakdown={{ normal: 2, stored: 0, extra: 0 }} expiries={stored} />)
+      expect(html).not.toContain("utgår")
+    })
+
+    it("hides the flag when the date is outside the viewed window", () => {
+      const html = renderToString(
+        <SummaryPanel {...base} poolBreakdown={{ normal: 0, stored: 2, extra: 0 }} expiries={[{ pool: "stored", date: "2027-03-31" }]} />,
+      )
+      expect(html).not.toContain("utgår")
+    })
+
+    it("labels extra days as Extra", () => {
+      const html = renderToString(<SummaryPanel {...base} poolBreakdown={{ normal: 0, stored: 0, extra: 1 }} expiries={[{ pool: "extra", date: "2026-12-12" }]} />)
+      expect(html).toContain("Extra dagar utgår 12 dec")
+    })
+  })
+
   it("SummaryPanel handles an empty plan and negative remaining without NaN", () => {
-    const empty = renderToString(<SummaryPanel {...tl} periods={[]} remaining={0} planned={0} poolBreakdown={{ normal: 0, stored: 0, extra: 0 }} next={{ kind: "none" }} expiringWithin30Days={null} />)
+    const empty = renderToString(<SummaryPanel {...tl} periods={[]} remaining={0} planned={0} poolBreakdown={{ normal: 0, stored: 0, extra: 0 }} next={{ kind: "none" }} expiries={[]} />)
     expect(empty).toContain("Inget planerat än")
     expect(empty).not.toContain("NaN")
-    const over = renderToString(<SummaryPanel {...tl} remaining={-2} planned={5} poolBreakdown={{ normal: -2, stored: 0, extra: 0 }} next={null} expiringWithin30Days={null} />)
+    const over = renderToString(<SummaryPanel {...tl} remaining={-2} planned={5} poolBreakdown={{ normal: -2, stored: 0, extra: 0 }} next={null} expiries={[]} />)
     expect(over).toContain("dagar för mycket")
     expect(over).not.toContain("NaN")
   })

@@ -1,25 +1,25 @@
 "use client"
 
 import { AlertTriangle } from "lucide-react"
-import { POOL_LABELS, formatShortDate } from "@/lib/planning-utils"
+import { formatShortDate } from "@/lib/planning-utils"
 import { dayWord, formatDays, greeting, type NextBreak, type Period } from "@/lib/planning-view"
 import type { MonthRange } from "@/lib/day-map"
+import { expiryText, type PoolExpiry } from "@/lib/pool-expiry"
+import { datePct } from "@/lib/year-grid"
 import type { PoolBreakdown } from "./heatmap-context"
 import { YearTimeline } from "./year-timeline"
-
-const POOLS = ["normal", "stored", "extra"] as const
 
 export interface SummaryPanelProps {
   /** Days left across all pools (may be negative after a settings change). */
   remaining: number
   /** Planned day value (halves counted as 0.5) in the viewed window. */
   planned: number
+  /** Live balance per pool; an expiry flag is only drawn for a pool that still has days left. */
   poolBreakdown: PoolBreakdown
   /** null = hide the "next break" sentence (viewing a window that is not the current one). */
   next: NextBreak | null
-  expiringWithin30Days: string | null
-  /** Which accrual year the normal-pool figure counts, e.g. "Semesterår 2026/27". */
-  balanceLabel?: string
+  /** When stored and extra days expire; drawn as flags on the timeline when inside the viewed window. */
+  expiries: PoolExpiry[]
   /** Set when some holidays could not be loaded, so days may be shown wrongly. */
   holidayWarning?: string | null
   /** The breaks drawn on the year timeline, the months it spans and today (for its "Idag" marker). */
@@ -57,9 +57,10 @@ function Lede({ planned, total, next }: { planned: number; total: number; next: 
   )
 }
 
-export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiringWithin30Days, balanceLabel, holidayWarning, periods, months, todayKey }: SummaryPanelProps) {
+export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiries, holidayWarning, periods, months, todayKey }: SummaryPanelProps) {
   const g = greeting(remaining)
   const total = planned + Math.max(0, remaining)
+  const flags = expiries.filter((e) => poolBreakdown[e.pool] > 0 && datePct(months, e.date) !== null)
 
   return (
     <div>
@@ -72,32 +73,14 @@ export function SummaryPanel({ remaining, planned, poolBreakdown, next, expiring
         <Lede planned={planned} total={total} next={next} />
       </p>
 
-      <YearTimeline periods={periods} months={months} todayKey={todayKey} />
+      <YearTimeline periods={periods} months={months} todayKey={todayKey} expiries={flags} />
 
-      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Dagar kvar per pool">
-        {POOLS.map((pool) => (
-          <li
-            key={pool}
-            className="flex items-center gap-1.5 rounded-pill border border-hairline px-2.5 py-1 text-xs text-ink"
-            style={{ opacity: poolBreakdown[pool] > 0 ? 1 : 0.55 }}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: `var(--cell-${pool})` }} aria-hidden="true" />
-            {POOL_LABELS[pool]}
-            <span className="font-medium tabular-nums">{formatDays(poolBreakdown[pool])}</span>
-          </li>
-        ))}
-      </ul>
-
-      {balanceLabel && <p className="mt-2 text-xs text-ink-mute">Saldot gäller {balanceLabel.toLowerCase()}.</p>}
-
-      {expiringWithin30Days && (
-        <p
-          className="mt-3 flex w-fit items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-medium text-warn"
-          style={{ backgroundColor: "color-mix(in srgb, var(--warn) 12%, transparent)" }}
-        >
-          <AlertTriangle className="size-3 flex-shrink-0" />
-          Dagar går ut {formatShortDate(expiringWithin30Days)}
-        </p>
+      {flags.length > 0 && (
+        <ul className="sr-only">
+          {flags.map((e) => (
+            <li key={`${e.pool}-${e.date}`}>{expiryText(e)}</li>
+          ))}
+        </ul>
       )}
 
       {holidayWarning && (

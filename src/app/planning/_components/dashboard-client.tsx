@@ -29,6 +29,7 @@ import {
 import { useIsMobile } from "@/lib/use-is-mobile"
 import { useTodayKey } from "@/lib/use-today-key"
 import type { AccrualWindow } from "@/lib/pool-balance"
+import type { PoolExpiry } from "@/lib/pool-expiry"
 import type { ViewMode } from "@/lib/year-window"
 import { useLastDefined } from "../_hooks/use-last-defined"
 import { usePlanner, type YearWindow } from "../_hooks/use-planner"
@@ -45,7 +46,7 @@ interface DashboardClientProps {
   initialHolidayDates: string[]
   settingsSnapshot: SettingsSnapshot
   settingsPools: PoolEntry[]
-  expiringWithin30Days: string | null
+  expiries: PoolExpiry[]
   poolTypesAvailable: PoolType[]
   /** Today (Stockholm) as the server saw it; the client keeps it current afterwards. */
   todayKey: string
@@ -65,7 +66,7 @@ export function DashboardClient({
   initialHolidayDates,
   settingsSnapshot,
   settingsPools,
-  expiringWithin30Days,
+  expiries,
   poolTypesAvailable,
   todayKey: serverToday,
   balanceWindow: initialBalanceWindow,
@@ -161,8 +162,7 @@ export function DashboardClient({
             planned={plannedNow}
             poolBreakdown={balance}
             next={next}
-            expiringWithin30Days={expiringWithin30Days}
-            balanceLabel={balanceWindowLabel(balanceWindow)}
+            expiries={expiries}
             holidayWarning={planner.holidayWarning}
             periods={periods}
             months={win.months}

@@ -1,5 +1,4 @@
 import { sql } from "@/lib/db"
-import { addDays } from "@/lib/date-key"
 import { buildDayMap, monthUnionBounds, type PlannedEntry } from "@/lib/day-calendar"
 import type { DayMap, PoolType } from "@/lib/day-map"
 import { getHolidaysForRange, type HalfDayRule } from "@/lib/holidays"
@@ -80,18 +79,6 @@ export async function loadYearData(
         : undefined,
     poolRows,
   }
-}
-
-/** Earliest expiry of a pool that still has days left and expires within 30 days of `todayKey`. */
-export function expiringWithin30Days(rows: PoolRow[], todayKey: string): string | null {
-  const limit = addDays(todayKey, 30)
-  let earliest: string | null = null
-  for (const p of rows) {
-    const e = p.expiryDate
-    if (!e || e < todayKey || e > limit || p.total - p.used <= 0) continue
-    if (!earliest || e < earliest) earliest = e
-  }
-  return earliest
 }
 
 /** Pool types that have at least one pool not yet expired as of `todayKey`. */

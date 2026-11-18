@@ -3,7 +3,8 @@ import { auth } from "@/lib/auth/server"
 import { sql } from "@/lib/db"
 import type { HalfDayRule } from "@/lib/holidays"
 import { todayStockholm } from "@/lib/stockholm"
-import { expiringWithin30Days, loadYearData, usablePools } from "@/lib/year-data-loader"
+import { upcomingExpiries } from "@/lib/pool-expiry"
+import { loadYearData, usablePools } from "@/lib/year-data-loader"
 import { defaultYear, parseView, parseYearParam } from "@/lib/year-view"
 import { Header } from "./_components/header"
 import { DashboardClient } from "./_components/dashboard-client"
@@ -97,7 +98,7 @@ export default async function Page({
           initialView={view}
           workingDays={workingDays}
           initialHolidayDates={data.holidayDates}
-          expiringWithin30Days={expiringWithin30Days(data.poolRows, todayKey)}
+          expiries={upcomingExpiries(data.poolRows, todayKey)}
           todayKey={todayKey}
           balanceWindow={data.balanceWindow}
           holidayWarning={data.holidayWarning}
