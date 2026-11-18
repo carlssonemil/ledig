@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
-import { fetchYearDataAction, type YearData } from "@/actions/year-data"
+import { fetchYearDataAction } from "@/actions/year-data"
+import type { YearData } from "@/lib/year-data-loader"
 import { buildMonths, buildMonthRangeLabel } from "@/lib/planning-utils"
 import { defaultYear, parseView, parseYearParam, yearAfterViewSwitch } from "@/lib/year-window"
 import type { Planner, YearWindow } from "./use-planner"

@@ -10,7 +10,6 @@ import { balanceWindowFor } from "@/lib/year-view"
 import { fetchPoolBalance } from "@/lib/pool-balance"
 import { parseOneOf, parseYear } from "@/lib/validation"
 
-export type { YearData }
 
 type View = "calendar" | "accrual"
 const VIEWS = ["calendar", "accrual"] as const

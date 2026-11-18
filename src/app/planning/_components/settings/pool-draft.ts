@@ -1,4 +1,5 @@
-import type { PoolEntry, NewExtraBatch, PoolUpdate, BlockedPool } from "@/actions/settings"
+import type { PoolEntry, NewExtraBatch, PoolUpdate } from "@/actions/settings"
+import type { BlockedPool } from "@/lib/blocked-pools"
 import { addDays } from "@/lib/date-key"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
 

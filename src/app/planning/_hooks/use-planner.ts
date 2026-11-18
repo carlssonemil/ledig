@@ -2,7 +2,8 @@
 
 import { useCallback, useReducer, useRef, useState, type RefObject } from "react"
 import { planDayAction, removePlannedDayAction } from "@/actions/planned-days"
-import { fetchBalanceAction, type YearData } from "@/actions/year-data"
+import { fetchBalanceAction } from "@/actions/year-data"
+import type { YearData } from "@/lib/year-data-loader"
 import type { DayMap, PoolType } from "@/lib/day-map"
 import {
   availableOf,

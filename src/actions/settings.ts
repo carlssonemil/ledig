@@ -15,7 +15,6 @@ import {
 } from "@/lib/validation"
 import { blockedPoolsMessage, type BlockedPool } from "@/lib/blocked-pools"
 
-export type { BlockedPool }
 
 export interface PoolEntry {
   id: string
