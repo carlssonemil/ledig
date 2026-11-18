@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useTransition } from "react"
-import { ArrowLeft, ArrowRight, Sun } from "lucide-react"
+import { ArrowLeft, ArrowRight, TreePalm } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { saveOnboardingAction, type OnboardingData } from "@/actions/onboarding"
@@ -124,7 +124,7 @@ export function OnboardingWizard() {
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="flex items-center justify-between px-6 py-5 sm:px-9">
         <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Sun aria-hidden className="size-5 text-accent" strokeWidth={2} />
+          <TreePalm aria-hidden className="size-5 text-accent" strokeWidth={2} />
           Semester
         </div>
         <ProgressDots current={step} />

@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, Settings, Sun } from "lucide-react"
+import { Plus, Settings, TreePalm } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { UserMenu } from "./user-menu"
 
@@ -15,7 +15,7 @@ export function Header({ name, email, onSettingsClick, onPlanClick }: HeaderProp
   return (
     <header className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Sun aria-hidden className="size-[22px] text-accent" strokeWidth={2} />
+        <TreePalm aria-hidden className="size-[22px] text-accent" strokeWidth={2} />
         <span className="font-serif text-[21px] leading-none tracking-[-0.02em] text-ink">Semester</span>
       </div>
       <div className="flex items-center gap-1.5">
