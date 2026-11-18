@@ -64,7 +64,7 @@ export function ribbonMonthMarks(months: MonthRange[]): RibbonMonthMark[] {
   }))
 }
 
-/** The centre of today's day on the bar, or null when today is outside the window. */
+/** The centre of a day on the bar as a percentage, or null when the date is outside the window. */
 export function datePct(months: MonthRange[], dateKey: string): number | null {
   if (months.length === 0) return null
   const { startKey, endKey, startIdx, total } = windowSpan(months)
