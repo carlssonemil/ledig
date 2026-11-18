@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Docs and task notes quote class names as examples; keep them out of Tailwind's automatic source scan. */
+@source not "../../docs";
+@source not "../../tasks";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

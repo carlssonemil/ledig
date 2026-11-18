@@ -197,3 +197,14 @@ Spec `docs/superpowers/specs/2026-11-18-plan-and-settings-modals-design.md`, pla
 - [x] tsc, lint, vitest (265) and build green
 
 Review: visuals are not verified in a browser (no signed-in session). To check by eye: plan modal and settings modal at 360px and desktop, dark theme (Alert, half-day example cells, FormCard), the date-range popover dots.
+
+## Pool visuals (2026-11-18)
+
+Spec: `docs/superpowers/specs/2026-11-18-pool-visuals-design.md`. Plan: `docs/superpowers/plans/2026-11-18-pool-visuals.md`.
+- [ ] Task 1 tint tokens + PoolSwatch
+- [ ] Task 2 upcomingExpiries
+- [ ] Task 3 datePct + flagPlacements
+- [ ] Task 4 clean summary panel + expiry flags
+- [ ] Task 5 tinted "Dra från" tiles
+- [ ] Task 6 swatch in popover + settings
+- [ ] Task 7 docs + verification

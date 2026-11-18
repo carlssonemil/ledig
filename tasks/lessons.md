@@ -26,3 +26,9 @@ Patterns from corrections, with the rule that prevents repeating them.
 - **Mistake:** the settings panel used `overflow-y-auto` with only 4px of right padding. `Switch` pads its click target 12px outside itself (`after:-inset-x-3`), and a switch at the right edge of a row pushed 12px past the panel, so a horizontal scrollbar appeared. A setting `overflow-y` other than `visible` makes `overflow-x` compute to `auto` as well.
 - **Rule:** any panel that scrolls vertically gets `overflow-x-hidden` and right padding at least as large as the biggest outward click-target padding inside it (12px for `Switch`).
 - **Check:** switches, checkboxes and chips at the right edge of a scrolling panel; look for a horizontal scrollbar at the bottom.
+
+## Tailwind v4 scans every file in the repo, including markdown
+
+- **Mistake:** the plan doc quoted `data-[pressed]:bg-[var(--cell-<pool>-soft)]` as an example. Tailwind v4's automatic source detection treated it as a class candidate and emitted invalid CSS (`var(--cell-<pool>-soft)`), so the dev server failed with "Parsing CSS source failed".
+- **Rule:** `globals.css` excludes `docs/` and `tasks/` with `@source not`. Still, never write placeholder-style class names (`<pool>`, `{x}`) inside arbitrary-value brackets in any markdown or non-source file.
+- **Check:** when a CSS parse error points at a class name that appears nowhere in `src/`, grep the whole repo (`grep -rn "<the string>" .`) for the origin.
