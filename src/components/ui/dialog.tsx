@@ -40,7 +40,7 @@ function DialogPopup({ className, ...props }: DialogPrimitive.Popup.Props) {
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-[26px] font-semibold leading-tight text-ink", className)}
+      className={cn("font-serif text-[30px] leading-[1.1] font-normal tracking-[-0.025em] text-ink", className)}
       {...props}
     />
   )
@@ -72,9 +72,25 @@ interface DialogContentProps extends DialogPrimitive.Popup.Props {
   subtitle?: string
   /** Optional help text under the title; wired up as the dialog's accessible description. */
   description?: string
+  /** No header and no padding: the children lay out the whole dialog and render their own DialogTitle. */
+  bare?: boolean
+  descriptionClassName?: string
 }
 
-function DialogContent({ title, subtitle, description, className, children, ...props }: DialogContentProps) {
+function DialogContent({ title, subtitle, description, descriptionClassName, bare, className, children, ...props }: DialogContentProps) {
+  if (bare) {
+    return (
+      <DialogPortal>
+        <DialogBackdrop />
+        <DialogPopup className={cn("p-0", className)} {...props}>
+          <DialogClose aria-label="Stäng">
+            <X className="size-4" />
+          </DialogClose>
+          {children}
+        </DialogPopup>
+      </DialogPortal>
+    )
+  }
   return (
     <DialogPortal>
       <DialogBackdrop />
@@ -86,7 +102,7 @@ function DialogContent({ title, subtitle, description, className, children, ...p
             </p>
           )}
           <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          {description && <DialogDescription className={descriptionClassName}>{description}</DialogDescription>}
         </div>
         <DialogClose aria-label="Stäng">
           <X className="size-4" />
@@ -97,4 +113,4 @@ function DialogContent({ title, subtitle, description, className, children, ...p
   )
 }
 
-export { Dialog, DialogContent }
+export { Dialog, DialogContent, DialogDescription, DialogTitle }

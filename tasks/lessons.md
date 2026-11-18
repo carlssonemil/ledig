@@ -14,3 +14,15 @@ Patterns from corrections, with the rule that prevents repeating them.
 - **Cause:** server actions are POSTs to the page URL, so `src/proxy.ts` runs on them. The Neon middleware only uses its session cache for GET and forwards the POST (with the action body) to upstream `get-session`, which answers 405/415, so it sees "no session" and redirects.
 - **Rule:** keep `missing: [{ type: "header", key: "next-action" }]` on every matcher in `src/proxy.ts`. Actions authenticate through `auth.getSession()` themselves. The matcher must be a static literal (a shared constant is silently ignored).
 - **Debugging:** a 307 with no server log entry means the proxy, not the action. Reproduce with `curl -X POST -H 'Next-Action: x' /planning`, and test matcher changes on a fresh dev server (copy of the repo, other port), not the running one. Don't conclude "not the proxy" from one fixed cause when the symptom persists.
+
+## Tailwind radius classes are remapped to the project's tokens
+
+- **Mistake:** matched a mockup's `12px` radius with `rounded-xl`; in this theme `--radius-xl` is `--r-xl` = 22px, so the pool tiles came out pill-like.
+- **Rule:** `rounded-{xs,sm,md,lg,xl}` are 6/8/12/16/22px here, not Tailwind's defaults. Pick the class from the px value in the design (12px = `rounded-md`), or use `rounded-[Npx]`.
+- **Check:** after matching a mockup, compare the computed `border-radius` in devtools, not the class name.
+
+## A scrolling container also scrolls sideways when something pads outside its box
+
+- **Mistake:** the settings panel used `overflow-y-auto` with only 4px of right padding. `Switch` pads its click target 12px outside itself (`after:-inset-x-3`), and a switch at the right edge of a row pushed 12px past the panel, so a horizontal scrollbar appeared. A setting `overflow-y` other than `visible` makes `overflow-x` compute to `auto` as well.
+- **Rule:** any panel that scrolls vertically gets `overflow-x-hidden` and right padding at least as large as the biggest outward click-target padding inside it (12px for `Switch`).
+- **Check:** switches, checkboxes and chips at the right edge of a scrolling panel; look for a horizontal scrollbar at the bottom.

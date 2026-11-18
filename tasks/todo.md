@@ -182,3 +182,18 @@ Do NOT run anything that writes to the live database (no scripts that mutate dat
 - [ ] **Step 1: Update the three docs** to match the shipped behaviour (they must not describe a focused month or mobile month pills any more); keep the "CSS wins" statement in `DESIGN.md`.
 - [ ] **Step 2: Visual check.** `/planning` needs a signed-in session, which the DevTools browser does not have, and Playwright is not installed: ask the owner to sign in in a DevTools-controlled page (or to check manually) rather than writing to the database. With a session, per project rules open a **new** page (`new_page`), never reuse existing tabs, and `close_page` when done. Check at 1536, 1280 and 390 px wide, light and dark: 6/4/2 columns as specified; no digits in cells; tooltip text on hover and keyboard focus; click opens the popover (desktop) or drawer (mobile) with the correct date title; arrow keys move focus and Tab leaves the grid in one stop; year arrows and Semesterår/Kalenderår toggle slide and reload without layout jump; timeline segments/labels/"Idag" correct; no horizontal page scroll. Report anything not verified.
 - [ ] **Step 3: Final gate:** `npx tsc --noEmit && npm test && npm run lint && npm run build` — all pass; add a short Review section under this plan listing what was and was not verified in a browser.
+
+
+---
+
+## Plan and settings modals redesign (2026-11-18)
+
+Spec `docs/superpowers/specs/2026-11-18-plan-and-settings-modals-design.md`, plan `docs/superpowers/plans/2026-11-18-plan-and-settings-modals.md`. Built after the day popover redesign (option A) on branch `modals-redesign`, uncommitted.
+
+- [x] Shared: serif dialog title, `bare` dialog, `Alert`, `FormCard`
+- [x] Pure helpers with tests: `plan-summary`, `settings-state`, `range-label`
+- [x] Plan modal (result strip, alert, tiles, dynamic button); `DateRangePicker` field size, hint, planned-day dots
+- [x] Settings modal: sidebar tabs, footer with dirty note, error dots, half-day rule cards, weekday chips, neutral pool forms
+- [x] tsc, lint, vitest (265) and build green
+
+Review: visuals are not verified in a browser (no signed-in session). To check by eye: plan modal and settings modal at 360px and desktop, dark theme (Alert, half-day example cells, FormCard), the date-range popover dots.

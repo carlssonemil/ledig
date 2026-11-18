@@ -1,20 +1,21 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
-import { Check } from "lucide-react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { DateRangePicker } from "@/components/ui/date-picker"
-import { cn } from "@/lib/utils"
 import { planRangeAction } from "@/actions/planned-days"
 import type { DayClassifier } from "@/lib/day-calendar"
 import { formatDateList } from "@/lib/blocked-pools"
-import { POOL_LABELS } from "@/lib/planning-utils"
-import { formatDays } from "@/lib/planning-view"
+import { dayWord } from "@/lib/planning-view"
+import { Alert } from "@/components/ui/alert"
 import type { PoolBreakdown, PoolType } from "./heatmap-context"
 import { MAX_RANGE_DAYS, previewRange, rangeInsideWindow, weekdayCostFn } from "./plan-preview"
+import { PlanPoolTiles } from "./plan-pool-tiles"
+import { deductionNote, overdrawText, planButtonLabel } from "./plan-summary"
+import { RangeResult, type RangeResultProps } from "./range-result"
 
 interface PlanVacationModalProps {
   open: boolean
@@ -128,32 +129,32 @@ export function PlanVacationModal({
     })
   }
 
-  const summary = preview.tooLong
-    ? null
-    : [
-        `${formatDays(preview.chargeableDays)} arbetsdagar${
-          preview.alreadyPlanned > 0 ? ` (${preview.alreadyPlanned} redan planerade)` : ""
-        }`,
-        checkable ? `${formatDays(remainingAfter)} kvar efter` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
+  const validRange = preview.calendarDays > 0 && !preview.tooLong
+  const status: RangeResultProps["status"] = !validRange ? "empty" : outsideWindow ? "outside" : isOverdraw ? "overdraw" : "ok"
+  const extraHint = poolTypesAvailable.includes("extra") && !selectedPools.includes("extra") && poolBreakdown.extra > 0
+  const windowText = balanceWindow
+    ? `Saldot gäller ${formatDateList([balanceWindow.start])} – ${formatDateList([balanceWindow.end])}. Kontrolleras när du sparar.`
+    : undefined
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         title="Lägg till ett datumintervall"
         subtitle="Planera semester"
-        description={`Välj ett intervall på högst ${MAX_RANGE_DAYS} dagar. Helger och röda dagar räknas inte.`}
+        description={`Helger och röda dagar räknas inte. Högst ${MAX_RANGE_DAYS} dagar.`}
+        descriptionClassName="max-[400px]:hidden"
         className="w-[520px]"
       >
         <div className="space-y-4">
           <Field>
-            <FieldLabel>Datumintervall</FieldLabel>
+            <FieldLabel>Datum</FieldLabel>
             <DateRangePicker
               label="Datumintervall"
+              size="field"
               from={from || null}
               to={to || null}
+              markedDates={plannedDates}
+              hint={validRange ? `${preview.calendarDays} ${dayWord(preview.calendarDays)}` : undefined}
               onChange={(f, t) => {
                 setFrom(f ?? "")
                 setTo(t ?? "")
@@ -161,109 +162,64 @@ export function PlanVacationModal({
             />
           </Field>
 
+          <RangeResult
+            status={status}
+            newCost={preview.newCost}
+            alreadyPlanned={preview.alreadyPlanned}
+            remainingAfter={checkable && validRange ? remainingAfter : null}
+            windowText={windowText}
+          />
+
+          {preview.tooLong && (
+            <Alert title="Intervallet är för långt">
+              Intervallet är {preview.calendarDays} dagar. Det får vara högst {MAX_RANGE_DAYS} dagar.
+            </Alert>
+          )}
+          {isOverdraw && (
+            <Alert title="Inte tillräckligt med dagar">
+              {overdrawText(preview.newCost, totalSelectedRemaining, selectedPools, extraHint)}
+            </Alert>
+          )}
+
+          <div>
+            <p id="plan-deduct-from" className="mb-1.5 text-xs font-medium text-ink-mute">
+              Dra från
+            </p>
+            <PlanPoolTiles
+              selected={selectedPools}
+              usable={usable}
+              available={poolTypesAvailable}
+              breakdown={poolBreakdown}
+              onToggle={togglePool}
+            />
+            <p className="mt-2 text-xs text-ink-mute">{deductionNote(selectedPools)}</p>
+          </div>
+
           <Field>
-            <FieldLabel>Etikett</FieldLabel>
+            <FieldLabel>Etikett (valfritt)</FieldLabel>
             <Input
               type="text"
               placeholder="t.ex. Sommarsemester"
               value={label}
               maxLength={60}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full"
+              className="h-10 w-full text-sm"
             />
           </Field>
-
-          <div role="group" aria-labelledby="plan-deduct-from">
-            <p id="plan-deduct-from" className="mb-2 text-sm font-medium text-ink-mute">
-              Dra från
-            </p>
-            <div className="flex flex-col gap-2">
-              {PRIORITY_ORDER.map((pool) => {
-                const isSelected = selectedPools.includes(pool)
-                const unavailable = !usable.includes(pool)
-                const isLastSelected = isSelected && selectedPools.length === 1
-                const hint = unavailable
-                  ? !poolTypesAvailable.includes(pool)
-                    ? "Finns inte"
-                    : "Inga dagar kvar"
-                  : isLastSelected && usable.length > 1
-                    ? "Minst en pool måste vara vald"
-                    : null
-                return (
-                  <button
-                    key={pool}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isSelected}
-                    aria-disabled={unavailable || isLastSelected || undefined}
-                    disabled={unavailable}
-                    title={hint ?? undefined}
-                    onClick={() => !isLastSelected && togglePool(pool)}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
-                      isSelected ? "border-accent/40 bg-accent-soft" : "border-hairline bg-surface hover:border-hairline-strong",
-                      unavailable && "cursor-not-allowed opacity-40",
-                      isLastSelected && "cursor-default",
-                    )}
-                  >
-                    <span className="text-sm font-medium whitespace-nowrap text-ink">
-                      {POOL_LABELS[pool]}
-                      <span className="ml-2 text-xs font-normal tabular-nums text-ink-mute">
-                        {formatDays(poolBreakdown[pool])} kvar
-                      </span>
-                      {hint && <span className="ml-2 text-xs font-normal text-ink-mute">· {hint}</span>}
-                    </span>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "ml-4 flex size-5 flex-shrink-0 items-center justify-center rounded border transition-colors",
-                        isSelected ? "border-accent bg-accent" : "border-hairline-strong bg-surface",
-                      )}
-                    >
-                      {isSelected && <Check className="size-3 stroke-[3] text-on" />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-
-            {preview.tooLong && (
-              <p role="alert" className="mt-2 text-xs font-medium text-warn">
-                Intervallet är {preview.calendarDays} dagar. Det får vara högst {MAX_RANGE_DAYS} dagar.
-              </p>
-            )}
-            {isOverdraw && (
-              <p role="alert" className="mt-2 text-xs font-medium text-warn">
-                Inte tillräckligt med dagar. Du behöver {formatDays(preview.newCost)} men det finns bara{" "}
-                {formatDays(totalSelectedRemaining)} kvar i valda pooler.
-              </p>
-            )}
-            {outsideWindow && balanceWindow && (
-              <p className="mt-2 text-xs text-ink-mute">
-                Saldot gäller semesteråret {formatDateList([balanceWindow.start])} till {formatDateList([balanceWindow.end])}.
-                För den här perioden kontrolleras det när du sparar.
-              </p>
-            )}
-            {serverError && (
-              <p role="alert" className="mt-2 text-xs font-medium text-warn">
-                {serverError}
-              </p>
-            )}
-          </div>
-
-          {summary && (
-            <p className={cn("text-sm tabular-nums", isOverdraw ? "text-warn" : "text-ink-mute")} aria-live="polite">
-              {summary}
-            </p>
-          )}
         </div>
 
+        {serverError && (
+          <p role="alert" className="mt-4 text-xs font-semibold text-warn">
+            {serverError}
+          </p>
+        )}
+
         <div className="mt-6 flex items-center justify-end gap-3">
-          <Button variant="ghost" onClick={() => handleOpenChange(false)}>
+          <Button variant="ghost" size="lg" onClick={() => handleOpenChange(false)}>
             Avbryt
           </Button>
-          <Button rounded="pill" onClick={handleConfirm} disabled={!canConfirm} className="shadow-sh-1">
-            {isPending ? "Sparar…" : "Spara"}
+          <Button size="lg" rounded="pill" onClick={handleConfirm} disabled={!canConfirm} className="px-5">
+            {isPending ? "Sparar…" : planButtonLabel(preview.newCost, preview.chargeableDays > 0)}
           </Button>
         </div>
       </DialogContent>

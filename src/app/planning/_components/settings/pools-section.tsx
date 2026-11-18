@@ -4,12 +4,14 @@ import { useState } from "react"
 import { Plus } from "lucide-react"
 import type { PoolEntry } from "@/actions/settings"
 import { Button } from "@/components/ui/button"
+import { FormCard } from "@/components/ui/form-card"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Stepper } from "@/components/ui/stepper"
 import { NewBatchRow, PoolEditRow } from "./pool-edit-row"
 import { validatePoolFields, type PoolsDraft } from "./pool-draft"
+import { PanelHeading } from "./settings-layout"
 
 interface PoolsSectionProps {
   original: PoolEntry[]
@@ -64,81 +66,78 @@ export function PoolsSection({ original, draft, onDraftChange }: PoolsSectionPro
 
   return (
     <section aria-labelledby="settings-pools">
-      <h2 id="settings-pools" className="font-semibold text-ink">Sparade och extra dagar</h2>
-      <p className="mt-0.5 text-sm text-ink-mute">Dagar från tidigare år och extra dagar från din arbetsgivare</p>
+      <PanelHeading
+        id="settings-pools"
+        title="Sparade och extra dagar"
+        description="Dagar från tidigare år och extra dagar från din arbetsgivare."
+      />
 
-      <div className="mt-4">
-        <h3 className="mb-2 text-sm tracking-wide text-ink-mute">Sparade dagar</h3>
-        <div className="space-y-2">
-          {stored.map((pool) => (
-            <div key={pool.id} className="overflow-hidden rounded-lg border border-hairline">
-              <PoolEditRow {...rowProps(pool)} />
-            </div>
-          ))}
-          {stored.length === 0 && <p className="py-1 text-xs text-ink-mute/60">Inga sparade dagar</p>}
-        </div>
+      <h3 className="mb-1.5 text-xs font-medium text-ink-mute">Sparade</h3>
+      <div className="space-y-1.5">
+        {stored.map((pool) => (
+          <PoolEditRow key={pool.id} {...rowProps(pool)} />
+        ))}
+        {stored.length === 0 && <p className="py-1 text-xs text-ink-mute">Inga sparade dagar</p>}
       </div>
 
-      <div className="mt-4">
-        <h3 className="mb-2 text-sm tracking-wide text-ink-mute">Extra dagar</h3>
-        <div className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline">
-          {extra.map((pool) => (
-            <PoolEditRow key={pool.id} {...rowProps(pool)} />
-          ))}
-          {draft.newBatches.map((b, idx) => (
-            <NewBatchRow
-              key={`new-${idx}`}
-              {...b}
-              onDelete={() => onDraftChange({ ...draft, newBatches: draft.newBatches.filter((_, i) => i !== idx) })}
-            />
-          ))}
+      <h3 className="mt-5 mb-1.5 text-xs font-medium text-ink-mute">Extra</h3>
+      <div className="space-y-1.5">
+        {extra.map((pool) => (
+          <PoolEditRow key={pool.id} {...rowProps(pool)} />
+        ))}
+        {draft.newBatches.map((b, idx) => (
+          <NewBatchRow
+            key={`new-${idx}`}
+            {...b}
+            onDelete={() => onDraftChange({ ...draft, newBatches: draft.newBatches.filter((_, i) => i !== idx) })}
+          />
+        ))}
 
-          {adding ? (
-            <div className="space-y-2.5 bg-bg p-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Field>
-                  <FieldLabel>Etikett</FieldLabel>
-                  <Input
-                    type="text"
-                    placeholder="t.ex. Övertidskomp"
-                    value={label}
-                    maxLength={60}
-                    aria-label="Etikett för nya extra dagar"
-                    onChange={(e) => setLabel(e.target.value)}
-                    className="h-8 text-xs"
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Dagar</FieldLabel>
-                  <Stepper value={days} min={0.5} step={0.5} max={365} label="Antal nya extra dagar" onChange={setDays} />
-                </Field>
-              </div>
+        {adding ? (
+          <FormCard title="Nya extra dagar">
+            <div className="grid grid-cols-2 gap-3">
               <Field>
-                <FieldLabel className="text-xs">
-                  Utgår <span className="text-ink-mute/60">(valfritt)</span>
-                </FieldLabel>
-                <DatePicker value={expiry} label="Utgångsdatum för nya extra dagar" onChange={setExpiry} />
+                <FieldLabel>Etikett</FieldLabel>
+                <Input
+                  type="text"
+                  placeholder="t.ex. Övertidskomp"
+                  value={label}
+                  maxLength={60}
+                  aria-label="Etikett för nya extra dagar"
+                  onChange={(e) => setLabel(e.target.value)}
+                  className="h-9 text-sm"
+                />
               </Field>
-              <div className="flex items-center justify-end gap-2">
-                <Button variant="ghost" size="xs" onClick={resetAdd}>
-                  Avbryt
-                </Button>
-                <Button size="xs" rounded="pill" onClick={addBatch} disabled={!!addProblem}>
-                  Lägg till
-                </Button>
-              </div>
+              <Field>
+                <FieldLabel>Dagar</FieldLabel>
+                <Stepper value={days} min={0.5} step={0.5} max={365} label="Antal nya extra dagar" onChange={setDays} />
+              </Field>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className="flex w-full cursor-pointer items-center justify-center gap-1.5 bg-bg-sunk py-2.5 text-xs font-medium text-accent outline-none transition-colors hover:text-accent/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-            >
-              <Plus aria-hidden className="size-3.5" />
-              Lägg till extra dagar
-            </button>
-          )}
-        </div>
+            <Field className="mt-3">
+              <FieldLabel>
+                Utgår <span className="text-ink-mute">(valfritt)</span>
+              </FieldLabel>
+              <DatePicker value={expiry} label="Utgångsdatum för nya extra dagar" onChange={setExpiry} />
+            </Field>
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={resetAdd}>
+                Avbryt
+              </Button>
+              <Button size="sm" rounded="pill" onClick={addBatch} disabled={!!addProblem}>
+                Lägg till
+              </Button>
+            </div>
+          </FormCard>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-hairline-strong text-[13px] font-semibold text-accent-ink outline-none transition-colors hover:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Plus aria-hidden className="size-3.5" />
+            Lägg till extra dagar
+          </button>
+        )}
       </div>
     </section>
   )

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { format, parseISO } from "date-fns"
+import { formatRangeLabel } from "@/lib/range-label"
 import { sv } from "date-fns/locale"
 import type { DateRange } from "react-day-picker"
 import { CalendarIcon } from "lucide-react"
@@ -31,7 +32,16 @@ interface DateRangePickerProps {
   placeholder?: string
   className?: string
   disabled?: boolean
+  /** ISO dates that get a small dot under the day number (e.g. days that are already planned). */
+  markedDates?: readonly string[]
+  /** Muted text at the right end of the trigger, e.g. "19 dagar". */
+  hint?: string
+  /** "field" is the taller, larger form-field look. */
+  size?: "default" | "field"
 }
+
+const MARKED_DOT =
+  "after:pointer-events-none after:absolute after:bottom-0.5 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-ink/60"
 
 export function DateRangePicker({
   from,
@@ -41,6 +51,9 @@ export function DateRangePicker({
   className,
   disabled,
   label: fieldLabel,
+  markedDates,
+  hint,
+  size = "default",
 }: DateRangePickerProps) {
   const range: DateRange = {
     from: from ? parseISO(from) : undefined,
@@ -54,12 +67,7 @@ export function DateRangePicker({
     )
   }
 
-  const label =
-    from && to
-      ? `${format(parseISO(from), "d MMM yyyy", { locale: sv })} – ${format(parseISO(to), "d MMM yyyy", { locale: sv })}`
-      : from
-        ? `${format(parseISO(from), "d MMM yyyy", { locale: sv })} – …`
-        : null
+  const label = from ? formatRangeLabel(from, to) : null
 
   return (
     <Popover>
@@ -68,12 +76,14 @@ export function DateRangePicker({
         aria-label={fieldLabel ? `${fieldLabel}: ${label ?? placeholder}` : undefined}
         className={cn(
           TRIGGER_CLASS,
+          size === "field" && "h-11 text-[15px]",
           !label && "text-ink-mute",
           className,
         )}
       >
         <CalendarIcon aria-hidden className="size-4 shrink-0 text-ink-mute" />
-        {label ?? placeholder}
+        <span className="flex-1 text-left">{label ?? placeholder}</span>
+        {hint && <span className="text-xs text-ink-mute tabular-nums">{hint}</span>}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar
@@ -81,6 +91,8 @@ export function DateRangePicker({
           selected={range}
           onSelect={handleSelect}
           numberOfMonths={2}
+          modifiers={markedDates?.length ? { marked: markedDates.map((d) => parseISO(d)) } : undefined}
+          modifiersClassNames={{ marked: MARKED_DOT }}
         />
       </PopoverContent>
     </Popover>
