@@ -40,6 +40,24 @@ describe("PoolEditRow", () => {
   })
 })
 
+describe("pool swatch in settings rows", () => {
+  it("uses the shared swatch, aligned with the title line, instead of a round dot", () => {
+    for (const pool of [stored, extra]) {
+      const html = renderToString(row(pool, false))
+      expect(html).toContain(`data-pool-swatch="${pool.poolType}"`)
+      expect(html).not.toContain("size-2 ") // the old 8px dot (the badge pill is rounded-full on purpose)
+      expect(html).toContain("items-start")
+      expect(html).toMatch(/data-pool-swatch="[a-z]+"[^>]*class="[^"]*\bmt-1\b/)
+      expect(html).toContain("self-center") // edit/delete stay centred on the row
+    }
+  })
+  it("does the same for an unsaved batch", () => {
+    const html = renderToString(<NewBatchRow label="Bonus" dayCount={3} expiryDate={null} onDelete={noop} />)
+    expect(html).toContain('data-pool-swatch="extra"')
+    expect(html).not.toContain("size-2 ")
+  })
+})
+
 describe("NewBatchRow", () => {
   it("marks an unsaved batch as new and lets it be removed", () => {
     const html = renderToString(<NewBatchRow label="Bonus" dayCount={3} expiryDate={null} onDelete={noop} />)

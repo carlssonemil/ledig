@@ -3,6 +3,7 @@
 import { Pencil, Trash2 } from "lucide-react"
 import type { PoolEntry } from "@/actions/settings"
 import { Button } from "@/components/ui/button"
+import { PoolSwatch } from "@/components/pool-swatch"
 import { FormCard } from "@/components/ui/form-card"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -25,8 +26,6 @@ interface PoolEditRowProps {
   onChange: (changes: Changes) => void
   onDelete: () => void
 }
-
-const POOL_DOT = { stored: "bg-[var(--cell-stored)]", extra: "bg-[var(--cell-extra)]" } as const
 
 /** One stored or extra pool: a bordered summary row with edit/delete, or the inline editor as a neutral form card. */
 export function PoolEditRow({ pool, editing, onEdit, onDone, onCancel, onChange, onDelete }: PoolEditRowProps) {
@@ -79,15 +78,15 @@ export function PoolEditRow({ pool, editing, onEdit, onDone, onCancel, onChange,
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-md border border-hairline px-3 py-2.5">
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", POOL_DOT[pool.poolType])} />
+    <div className="flex items-start gap-3 rounded-md border border-hairline px-3 py-2.5">
+      <PoolSwatch pool={pool.poolType} className="mt-1" />
       <PoolSummary
         name={isExtra ? name : `${formatDays(pool.dayCount)} dagar`}
         dayCount={isExtra ? pool.dayCount : null}
         badge={isExtra ? null : `från ${pool.accrualDate.slice(0, 4)}`}
         expiryDate={pool.expiryDate}
       />
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 self-center">
         <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={`Redigera ${name}`}>
           <Pencil className="size-4" />
         </Button>
@@ -100,10 +99,12 @@ export function PoolEditRow({ pool, editing, onEdit, onDone, onCancel, onChange,
 /** A batch added in this session and not saved yet (read-only, can only be removed). */
 export function NewBatchRow({ label, dayCount, expiryDate, onDelete }: { label: string; dayCount: number; expiryDate: string | null; onDelete: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-md border border-hairline px-3 py-2.5">
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", POOL_DOT.extra)} />
+    <div className="flex items-start gap-3 rounded-md border border-hairline px-3 py-2.5">
+      <PoolSwatch pool="extra" className="mt-1" />
       <PoolSummary name={label} dayCount={dayCount} badge="ny" expiryDate={expiryDate} />
-      <DeleteButton name={label} onClick={onDelete} />
+      <div className="self-center">
+        <DeleteButton name={label} onClick={onDelete} />
+      </div>
     </div>
   )
 }
