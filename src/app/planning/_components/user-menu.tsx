@@ -10,6 +10,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { useThemePreference } from "@/lib/use-theme-preference"
 import type { ThemePreference } from "@/lib/theme"
+import { InlineError } from "@/components/ui/inline-error"
 
 const THEME_OPTIONS = [
   { value: "system", label: "System", icon: Monitor },
@@ -91,9 +92,9 @@ export function UserMenu({ name, email }: UserMenuProps) {
         </div>
         <div className="border-t border-hairline bg-bg-sunk p-1.5">
           {error && (
-            <p role="alert" className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-warn">
+            <InlineError className="px-2.5 pt-1 pb-1.5 text-xs">
               {error}
-            </p>
+            </InlineError>
           )}
           <button
             type="button"

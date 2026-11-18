@@ -14,6 +14,7 @@ import { formatDays } from "@/lib/planning-view"
 import { todayStockholm } from "@/lib/stockholm"
 import { cn } from "@/lib/utils"
 import { expiresSoon, poolDisplayName, validatePoolFields } from "./pool-draft"
+import { InlineError } from "@/components/ui/inline-error"
 
 type Changes = Partial<Pick<PoolEntry, "dayCount" | "label" | "expiryDate">>
 
@@ -61,9 +62,9 @@ export function PoolEditRow({ pool, editing, onEdit, onDone, onCancel, onChange,
           </Field>
         </div>
         {problem && (
-          <p role="alert" className="mt-3 text-xs font-semibold text-warn">
+          <InlineError className="mt-3 text-xs">
             {problem}
-          </p>
+          </InlineError>
         )}
         <div className="mt-4 flex items-center justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onCancel} aria-label={`Avbryt redigering av ${name}`}>

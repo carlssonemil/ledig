@@ -9,6 +9,7 @@ import { DOW_FULL, monthNameLower } from "@/lib/calendar-names"
 import type { DayInfo } from "@/lib/day-map"
 import { PoolPicker } from "./pool-picker"
 import { useHeatmap, type PoolBreakdown, type PoolType } from "./heatmap-context"
+import { InlineError } from "@/components/ui/inline-error"
 
 const POOL_TYPES: PoolType[] = ["normal", "stored", "extra"]
 
@@ -193,9 +194,9 @@ export function DayEditor({ date, info, onClose }: DayEditorProps) {
           )}
 
           {(error || (overdrawn && !isPlanned)) && (
-            <p className="mb-3 text-xs font-semibold text-warn" role="alert">
+            <InlineError className="mb-3 text-xs">
               {error ?? "Inte tillräckligt med dagar i den här poolen"}
-            </p>
+            </InlineError>
           )}
 
           {isPlanned ? (

@@ -9,6 +9,7 @@ import { DEFAULT_WORKING_DAYS } from "@/lib/planner-constants"
 import { StepBasics } from "./step-basics"
 import { StepRules } from "./step-rules"
 import { StepCarryover, type CarryoverHandle } from "./step-carryover"
+import { InlineError } from "@/components/ui/inline-error"
 
 /** A carry-over batch as edited in the wizard: the server shape plus a client-only list key. */
 export type WizardBatch = OnboardingData["storedBatches"][number] & { id: string }
@@ -135,9 +136,9 @@ export function OnboardingWizard() {
           {step === 2 && <StepRules data={data} onUpdate={update} />}
           {step === 3 && <StepCarryover ref={carryoverRef} data={data} onUpdate={update} />}
           {error && (
-            <p role="alert" className="mt-6 text-sm font-medium text-warn">
+            <InlineError className="mt-6 text-sm">
               {error}
-            </p>
+            </InlineError>
           )}
         </div>
       </main>

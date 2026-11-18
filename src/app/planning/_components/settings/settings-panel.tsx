@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import type { SettingsProblem, SettingsTab } from "./settings-state"
+import { InlineError } from "@/components/ui/inline-error"
 
 /**
  * Holds every tab's panel in ONE grid cell, so it is as tall as the tallest panel and the modal does not jump
@@ -26,9 +27,9 @@ export function SettingsPanel({ id, active, problem, children }: { id: SettingsT
       className={cn("col-start-1 row-start-1 min-w-0 outline-none", active !== id && "invisible")}
     >
       {problem?.tab === id && (
-        <p role="alert" className="mb-4 text-sm font-semibold text-warn">
+        <InlineError className="mb-4 text-sm">
           {problem.message}
-        </p>
+        </InlineError>
       )}
       {children}
     </div>

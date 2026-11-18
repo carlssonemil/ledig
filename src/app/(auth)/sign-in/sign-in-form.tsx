@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AuthInput } from "@/components/auth/auth-input"
 import { Button } from "@/components/ui/button"
 import { signInAction } from "@/actions/auth"
+import { InlineError } from "@/components/ui/inline-error"
 
 export function SignInForm() {
   const [state, formAction, isPending] = useActionState(signInAction, null)
@@ -28,7 +29,7 @@ export function SignInForm() {
       />
 
       {state?.error && (
-        <p role="alert" className="text-sm font-medium text-warn">{state.error}</p>
+        <InlineError className="text-sm">{state.error}</InlineError>
       )}
 
       <Button

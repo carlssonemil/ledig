@@ -17,6 +17,7 @@ import { MAX_RANGE_DAYS, previewRange, rangeInsideWindow, weekdayCostFn } from "
 import { DeductionNote, PlanPoolTiles } from "./plan-pool-tiles"
 import { overdrawText, planButtonLabel } from "./plan-summary"
 import { RangeResult, type RangeResultProps } from "./range-result"
+import { InlineError } from "@/components/ui/inline-error"
 
 interface PlanVacationModalProps {
   open: boolean
@@ -216,9 +217,9 @@ export function PlanVacationModal({
         </div>
 
         {serverError && (
-          <p role="alert" className="mt-4 text-xs font-semibold text-warn">
+          <InlineError className="mt-4 text-xs">
             {serverError}
-          </p>
+          </InlineError>
         )}
 
         <div className="mt-6 flex items-center justify-end gap-3">

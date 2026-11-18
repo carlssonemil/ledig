@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { saveSettingsAction, type PoolEntry } from "@/actions/settings"
 import type { BlockedPool } from "@/lib/blocked-pools"
@@ -178,12 +179,11 @@ function SettingsForm({ snapshot, pools, onClose }: { snapshot: SettingsSnapshot
 
 function BlockedPoolsNotice({ blocked }: { blocked: BlockedPool[] }) {
   return (
-    <div role="alert" className="mb-5 rounded-md border border-warn/40 bg-bg-sunk p-3 text-sm text-warn">
-      <p className="font-medium">
-        {blocked.length === 1 ? "Poolen" : "Poolerna"} kan inte tas bort eftersom {blocked.length === 1 ? "den" : "de"} har
-        planerade dagar. Ingenting har sparats.
-      </p>
-      <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-ink">
+    <Alert
+      className="mb-5"
+      title={`${blocked.length === 1 ? "Poolen" : "Poolerna"} kan inte tas bort eftersom ${blocked.length === 1 ? "den" : "de"} har planerade dagar. Ingenting har sparats.`}
+    >
+      <ul className="list-disc space-y-0.5 pl-4">
         {blocked.map((b) => (
           <li key={b.poolId}>
             <span className="font-medium">{b.label}</span>: {formatDateList(b.dates)}
@@ -193,6 +193,6 @@ function BlockedPoolsNotice({ blocked }: { blocked: BlockedPool[] }) {
       <p className="mt-1.5 text-ink-mute">
         Ta bort eller flytta de planerade dagarna först. Poolerna har lagts tillbaka i listan.
       </p>
-    </div>
+    </Alert>
   )
 }

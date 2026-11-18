@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DEFAULT_WORKING_DAYS, WEEKDAYS } from "@/lib/planner-constants"
 import type { StepProps } from "./wizard"
+import { InlineError } from "@/components/ui/inline-error"
 
 export function WorkingDaysSection({ data, onUpdate }: StepProps) {
   const toggleDay = (val: number) => {
@@ -47,9 +48,9 @@ export function WorkingDaysSection({ data, onUpdate }: StepProps) {
         ))}
       </div>
       {data.workingDays.length === 0 && (
-        <p role="alert" className="mt-3 text-sm font-medium text-warn">
+        <InlineError className="mt-3 text-sm">
           Välj minst en arbetsdag för att fortsätta.
-        </p>
+        </InlineError>
       )}
     </div>
   )
