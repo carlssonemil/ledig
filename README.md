@@ -1,6 +1,8 @@
 # Ledig
 
-Vacation planner for Swedish employees. Set up your vacation once, then see and plan the whole year in one calendar that knows Swedish red days, eves, half-days and your working week. The UI is in Swedish, with light and dark themes.
+Know how many vacation days you have left, and when you're off next.
+
+A vacation planner for Swedish employees. Set up your vacation once, then see and plan the whole year in one calendar that knows Swedish red days, eves, half-days and your working week. The UI is in Swedish, with light and dark themes.
 
 Live at [ledig.emca.app](https://ledig.emca.app). The app was called Semester until December 2026.
 
