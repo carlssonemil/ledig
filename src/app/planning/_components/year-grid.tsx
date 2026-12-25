@@ -46,7 +46,7 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ta
               aria-label={dayLabel(date, info, todayKey)}
               aria-current={today ? "date" : undefined}
               aria-haspopup="dialog"
-              className={cn(dayClassName(dayLook(info), { today, past: date < todayKey, dimmed: false }), hits.includes(date) && "day--hit")}
+              className={cn(dayClassName(dayLook(info), { today, past: date < todayKey }), hits.includes(date) && "day--hit")}
               onClick={() => onPick(date)}
               onFocus={() => onFocusDate(date)}
               onKeyUp={(e) => movedByKey(e.key) && onPoint(date)}

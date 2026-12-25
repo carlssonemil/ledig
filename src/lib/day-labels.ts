@@ -27,12 +27,11 @@ export function dayLines(date: string, info: DayInfo | undefined): string[] {
 export const dayLabel = (date: string, info: DayInfo | undefined, todayKey: string): string =>
   [...dayLines(date, info), ...(date === todayKey ? ["idag"] : [])].join(", ")
 
-export type DayFlags = { today: boolean; past: boolean; dimmed: boolean }
+export type DayFlags = { today: boolean; past: boolean }
 
 export function dayClassName(look: DayLook, flags: DayFlags): string {
   const classes = ["day", `day--${look}`]
   if (flags.today) classes.push("day--today")
   if (flags.past) classes.push("day--past")
-  if (flags.dimmed) classes.push("day--dimmed")
   return classes.join(" ")
 }

@@ -133,7 +133,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
               .filter((date) => weekdays.includes(dayOfWeek(date)))
               .map((date, i) => {
                 const info = infoOf(date)
-                const className = dayClassName(dayLook(info), { today: false, past: false, dimmed: false })
+                const className = dayClassName(dayLook(info), { today: false, past: false })
                 const style = i === 0 ? { gridColumnStart: weekdays.indexOf(dayOfWeek(date)) + 1 } : undefined
                 const text = dayLabel(date, info, todayKey)
                 return kindOn.has(date) ? (

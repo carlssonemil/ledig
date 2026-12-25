@@ -71,13 +71,6 @@ export function createDayClassifier(
   }
 }
 
-/** Sorted, de-duplicated union of month lists. */
-export function monthUnion(...lists: MonthRange[][]): MonthRange[] {
-  const map = new Map<string, MonthRange>()
-  for (const m of lists.flat()) map.set(`${m.year}-${m.month}`, m)
-  return [...map.values()].sort((a, b) => a.year - b.year || a.month - b.month)
-}
-
 export type BuildDayMapInput = {
   months: MonthRange[]
   settings: DaySettings

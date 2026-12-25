@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { buildDayMap, createDayClassifier, monthUnion, type DaySettings, type PlannedEntry } from "./day-calendar"
+import { buildDayMap, createDayClassifier, type DaySettings, type PlannedEntry } from "./day-calendar"
 import type { DayMark } from "./day-map"
-import { buildMonths } from "./planning-utils"
 
 const settings = (o: Partial<DaySettings> = {}): DaySettings => ({
   workingDays: [1, 2, 3, 4, 5], halfDayRule: "before_all", evesAreFullDaysOff: true, ...o,
@@ -67,14 +66,6 @@ describe("createDayClassifier", () => {
     expect(c("2026-05-13")).toMatchObject({ baseState: "default", ruleState: "half", cost: 1 })
     expect(c("2026-12-23").baseState).toBe("half")
     expect(c("2026-12-25").baseState).toBe("holiday")
-  })
-})
-
-describe("monthUnion", () => {
-  it("dedupes and sorts across views", () => {
-    const u = monthUnion(buildMonths(2026, "calendar", 4), buildMonths(2026, "accrual", 4))
-    expect(u).toHaveLength(15)
-    expect(u[14]).toEqual({ year: 2027, month: 2 })
   })
 })
 

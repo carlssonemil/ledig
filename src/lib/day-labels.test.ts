@@ -35,7 +35,7 @@ describe("dayLook", () => {
     expect(dayLook(info({ state: "weekend", baseState: "weekend" }))).toBe("weekend")
   })
   it("builds the class names", () => {
-    expect(dayClassName("off", { today: false, past: true, dimmed: false })).toBe("day day--off day--past")
-    expect(dayClassName("work", { today: true, past: false, dimmed: true })).toBe("day day--work day--today day--dimmed")
+    expect(dayClassName("off", { today: false, past: true })).toBe("day day--off day--past")
+    expect(dayClassName("work", { today: true, past: false })).toBe("day day--work day--today")
   })
 })

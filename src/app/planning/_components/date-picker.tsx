@@ -86,7 +86,7 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
                     onFocus={() => onFocusDate(date)}
                     onClick={() => onChange(pressDay(range, date))}
                     className={cn(
-                      dayClassName(kind ?? dayLook(info), { today: date === todayKey, past: date < todayKey && !picked, dimmed: false }),
+                      dayClassName(kind ?? dayLook(info), { today: date === todayKey, past: date < todayKey && !picked }),
                       info?.plannedId && "day--planned",
                       picked && "day--picked",
                       missing.has(date) && "day--missing",

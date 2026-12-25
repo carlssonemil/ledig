@@ -169,7 +169,6 @@
   .day--past.day--work { background: none; }
   .day--past:is(.day--normal, .day--stored, .day--extra) { opacity: 0.85; }
   .day--today { outline: 2px solid var(--ink); outline-offset: 1.5px; opacity: 1; z-index: 1; }
-  .day--dimmed { opacity: 0.25; }
 
   button.day:hover { box-shadow: 0 0 0 1.5px var(--ink-mute); z-index: 2; }
   button.day:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 2; }

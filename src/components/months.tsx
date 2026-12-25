@@ -44,7 +44,7 @@ export function StaticMonths({ months, dayMap }: { months: MonthRange[]; dayMap:
           <MonthTitle range={range} titleYear={months[0].year} />
           <MonthDays range={range}>
             {(date) => (
-              <span className={dayClassName(dayLook(dayMap[date]), { today: false, past: false, dimmed: false })}>{Number(date.slice(8))}</span>
+              <span className={dayClassName(dayLook(dayMap[date]), { today: false, past: false })}>{Number(date.slice(8))}</span>
             )}
           </MonthDays>
         </div>
