@@ -74,7 +74,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
 - `Segmented`: a few choices side by side. `NumberField`: − value +, whole steps. `Select` and dates are the browser's own controls.
 - Every text field has a visible label above it. Placeholders are only examples.
-- `Toast` confirms a change and offers "Ångra". It goes away after 6 seconds unless hovered or focused.
+- `Toast` confirms a change and offers "Ångra". It goes away after 6 seconds unless hovered or focused. An undone change is confirmed too.
 
 ## Words
 

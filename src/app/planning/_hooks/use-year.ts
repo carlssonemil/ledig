@@ -113,7 +113,8 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
           return { error: CONNECTION }
         }
         if ("error" in saved) return saved
-        if (!(await load(then ?? target.current))) onError(STALE)
+        // After the caller has said that it's saved, so that this is the message that stays.
+        if (!(await load(then ?? target.current))) setTimeout(() => onError(STALE))
         else if (then) window.history.replaceState(null, "", urlOf(then))
         return saved
       })

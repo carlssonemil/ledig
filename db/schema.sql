@@ -1,9 +1,9 @@
--- Semester DB schema (idempotent: safe to re-run on an empty or existing database).
+-- Ledig DB schema (idempotent: safe to re-run on an empty or existing database).
 -- Requires Neon Auth to be enabled first (creates neon_auth schema and neon_auth.user table).
 --
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
 -- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
--- db/migrations/2026-12-25-ledig.sql and db/migrations/2026-12-25-holidays.sql.
+-- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25).
 
 DO $$ BEGIN
   CREATE TYPE pool_type AS ENUM ('normal', 'stored', 'extra');
@@ -50,7 +50,6 @@ CREATE TABLE IF NOT EXISTS planned_days (
   date        DATE NOT NULL,
   pool_id     UUID NOT NULL REFERENCES vacation_day_pools(id) ON DELETE RESTRICT,
   label       TEXT,
-  is_half_day BOOL NOT NULL DEFAULT FALSE, -- unused since 2026-12-25 (see day_marks); to be dropped
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, date)

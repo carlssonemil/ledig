@@ -113,7 +113,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const undo = (job: () => Promise<{ ok: true } | { error: string }>) => async () => {
     hideToast()
     const result = await run(job)
-    if (!("error" in result)) return
+    if (!("error" in result)) return showToast({ text: "Ändringen är ångrad." })
     onError(result.error)
     await reload()
   }
