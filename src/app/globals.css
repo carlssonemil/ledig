@@ -21,6 +21,9 @@
   --color-on-banner: var(--on-banner);
   --color-banner-btn: var(--banner-btn);
   --color-on-banner-btn: var(--on-banner-btn);
+  --color-error: var(--error);
+  --color-error-fill: var(--error-fill);
+  --color-on-error: var(--on-error);
 
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -60,6 +63,11 @@
     --banner-btn: #3B3000;
     --on-banner-btn: #FFE9A3;
 
+    /* Problems. Cooler and darker than the coral of extra days. */
+    --error: #C4123F;
+    --error-fill: #C4123F;
+    --on-error: #FFFFFF;
+
     --segment-on: var(--bg); /* the chosen one of a few side by side */
 
     color-scheme: light;
@@ -86,6 +94,10 @@
     --on-banner: #FFFFFF;
     --banner-btn: #F0C63C;
     --on-banner-btn: #241D00;
+
+    --error: #FF7D95;
+    --error-fill: #C4123F;
+    --on-error: #FFFFFF;
 
     --segment-on: var(--cell-off);
 
@@ -197,5 +209,5 @@
   .picker .day--picked { background: var(--field); opacity: 1; }
   .picker .day:is(.day--normal, .day--stored, .day--extra) { background: var(--kind); color: var(--on-kind); }
   .picker .day--planned { opacity: 0.4; }
-  .picker .day--missing { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .picker .day--missing { box-shadow: inset 0 0 0 1.5px var(--error); }
 }

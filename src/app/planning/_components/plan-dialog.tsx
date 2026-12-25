@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { PlanRangeInput } from "@/actions/planned-days"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import { InlineError } from "@/components/ui/inline-error"
 import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
@@ -47,7 +48,8 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
 
   const left = leftFor(range, start, pools, planned, accrual)
 
-  const canSave = !!preview && preview.needed > 0 && preview.missing.length === 0
+  const tooFew = !!preview && preview.missing.length > 0
+  const canSave = !!preview && preview.needed > 0 && !tooFew
   const single = range && range.to === null ? dayMap[range.from] : undefined
   const mark = single && !single.plannedId ? markAction(single) : null
 
@@ -98,7 +100,7 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
     >
       <div className="grid gap-[18px]">
         <div aria-live="polite">
-          <p className="text-xl leading-[1.3] font-semibold tracking-[-0.03em]">{title}</p>
+          <p className={cn("text-xl leading-[1.3] font-semibold tracking-[-0.03em]", tooFew && "text-error")}>{title}</p>
           <p className="mt-0.5 text-[15px] text-ink-mute">{detail}</p>
         </div>
         <DatePicker months={months} start={date ?? start} dayMap={dayMap} todayKey={todayKey} range={range} preview={preview} onChange={setRange} />

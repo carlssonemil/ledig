@@ -6,6 +6,8 @@ import { planRangeAction, saveVacationAction } from "@/actions/planned-days"
 import { saveSettingsAction } from "@/actions/settings"
 import { Swatch } from "@/components/ui/swatch"
 import { VacationList } from "@/components/vacation-list"
+import { eachDay } from "@/lib/date-key"
+import { lingering } from "@/lib/lingering"
 import { buildMonths } from "@/lib/planning-utils"
 import { derivePeriods, nextBreak, periodsInRange, windowBounds, type Period } from "@/lib/planning-view"
 import { balanceFor, upcomingExpiries } from "@/lib/pool-rules"
@@ -26,6 +28,9 @@ import { YearGrid } from "./year-grid"
 
 type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" }
 type OpenDialog = DialogRequest & { id: number; open: boolean }
+
+/** How long a vacation stays highlighted after the pointer has left it. */
+const LINGER_MS = 250
 
 const accrualOf = (s: YearData["settings"]) => ({ month: s.accrualMonth, day: s.accrualDay })
 
@@ -71,8 +76,11 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const showsToday = windowContains(year, view, accrual, todayKey)
 
   const [pointed, setPointed] = useState<Period | null>(null)
+  const [pointer] = useState(() => lingering(setPointed, LINGER_MS))
+  // The weekends inside a vacation belong to it here, so crossing one doesn't let go of it.
+  const spanOn = useMemo(() => new Map(periods.flatMap((p) => eachDay(p.start, p.end).map((d) => [d, p]))), [periods])
   const highlight = dialog?.open ? (dialog.kind === "edit" ? dialog.period.dates : null) : (pointed?.dates ?? null)
-  const pointDate = useCallback((date: string | null) => setPointed(date ? (periodOn.get(date) ?? null) : null), [periodOn])
+  const pointDate = useCallback((date: string | null) => pointer.set(date ? (spanOn.get(date) ?? null) : null), [pointer, spanOn])
 
   // Focus goes back to what opened the dialog, or to a button that is always there when that is gone.
   const planButton = useRef<HTMLButtonElement>(null)
@@ -83,10 +91,10 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
     (next: DialogRequest) => {
       opener.current = next.kind === "settings" ? accountButton.current : document.activeElement
       hideToast()
-      setPointed(null)
+      pointer.clear()
       setDialog((d) => ({ ...next, id: (d?.id ?? 0) + 1, open: true }))
     },
-    [hideToast],
+    [hideToast, pointer],
   )
   const finalFocus = useCallback(() => {
     const el = opener.current
@@ -151,7 +159,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         <section aria-labelledby="vacations">
           <h2 id="vacations" className="mb-4 text-[22px] leading-[34px]">Din ledighet</h2>
           {listed.length > 0 ? (
-            <VacationList periods={listed} todayKey={todayKey} onHighlight={setPointed} onOpen={(period) => openDialog({ kind: "edit", period })} />
+            <VacationList periods={listed} todayKey={todayKey} onHighlight={pointer.set} onOpen={(period) => openDialog({ kind: "edit", period })} />
           ) : (
             <p className="text-ink-mute">Tryck på en dag i kalendern för att planera din första ledighet.</p>
           )}

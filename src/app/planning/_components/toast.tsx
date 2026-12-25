@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { TriangleAlert } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 export type ToastMessage = { id: number; text: string; undo?: () => void; error?: boolean }
 
@@ -30,7 +31,10 @@ export function Toast({ message, onHide }: { message: ToastMessage | null; onHid
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className="pointer-events-auto flex items-center gap-4 rounded-[14px] bg-ink px-[18px] py-[11px] text-[15px] font-medium text-bg shadow-pop"
+      className={cn(
+        "pointer-events-auto flex items-center gap-4 rounded-[14px] px-[18px] py-[11px] text-[15px] font-medium shadow-pop",
+        message.error ? "bg-error-fill text-on-error" : "bg-ink text-bg",
+      )}
     >
       {message.error && <TriangleAlert aria-hidden className="size-[18px] shrink-0" />}
       <span>{message.text}</span>

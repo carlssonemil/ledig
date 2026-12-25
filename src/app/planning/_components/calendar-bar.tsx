@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Legend } from "@/components/legend"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/segmented"
 import type { AccrualWindow, Balance } from "@/lib/pool-rules"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
 import { normalDaysNote } from "@/lib/year-copy"
@@ -46,7 +45,19 @@ export function CalendarBar({ title, year, view, ownVacationYear, balance, balan
     <div className="mb-5 grid gap-4 sm:mb-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         {arrows}
-        <div className="w-full sm:w-auto"><Segmented small label="Visa" value={view} options={VIEWS} onChange={onView} /></div>
+        <div role="group" aria-label="Visa" className="flex gap-5 sm:ml-auto">
+          {VIEWS.map((v) => (
+            <button
+              key={v.value}
+              type="button"
+              aria-pressed={v.value === view}
+              onClick={() => onView(v.value)}
+              className="group h-9 text-[15px] font-medium text-ink-mute hover:text-ink aria-pressed:text-ink"
+            >
+              <span className="border-b-2 border-transparent pb-[3px] group-aria-pressed:border-ink">{v.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
       {legend}
       {view === "calendar" && <p className="-mt-1.5 text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}

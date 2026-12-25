@@ -30,13 +30,15 @@ The palette is called "Parasoll". Two themes switch with a `.dark` class on `<ht
 | `cell-stored` | `#5F92E8` | `#6A99E6` | Saved days |
 | `cell-extra` | `#FF8F78` | `#EF8A74` | Extra days |
 | `banner` | `#FFE07A` | `#2A2611` | Banner. White text in dark, `#3B3000` in light |
+| `error` | `#C4123F` | `#FF7D95` | Problems only |
+| `error-fill`, `on-error` | `#C4123F`, `#FFFFFF` | the same | The toast when something went wrong |
 
 Rules:
 - **Yellow is normal, blue is saved, coral is extra, grey is free anyway.** These colours mean nothing else. The primary button is yellow because that's the brand colour.
 - `kind-normal`, `kind-stored` and `kind-extra` set `--kind` and `--on-kind` for anything that shows a kind of day.
 - Colour is never the only signal: the kind is also in the tooltip, the spoken label and the list.
 - Text and text on day colours reach 4.5:1 (`tokens.test.ts`). Past days are deliberately faded and exempt.
-- There is no red and no warning colour. Problems are ordinary text with an icon (`InlineError`).
+- Problems have a colour of their own, a raspberry red kept apart from the coral of extra days: text with an icon (`InlineError`), a filled toast, and the planning dialog when the days don't suffice. Nothing else uses it.
 - Use tokens, never raw colours, `bg-white` or `text-white` (`contrast-usage.test.ts`).
 
 ## Type
@@ -55,13 +57,13 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 
 - Ordinary workdays have a barely visible box, weekends none. Red days and free eves are grey. A half-day has a grey corner. Planned days are filled with their kind.
 - Past ordinary days lose their box. Today has a 2px outline.
-- Pointing at a vacation, in the list or in the calendar, makes all other days step back. With the keyboard this happens when moving with Tab or the arrow keys, not when a dialog gives focus back.
+- Pointing at a vacation, in the list or in the calendar, makes all other days step back. With the keyboard this happens when moving with Tab or the arrow keys, not when a dialog gives focus back. The highlight stays for 250 ms after the pointer leaves and holds over weekends inside the vacation, so it doesn't flicker.
 
 ## Layout
 
 - **Banner:** inset 12px from the window (8px on phone). Logo and account button, then one sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
 - **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
-- When the vacation year doesn't start on 1 January, "Semesterår / Kalenderår" comes after the arrows and the legend moves to its own row.
+- When the vacation year doesn't start on 1 January, "Semesterår / Kalenderår" sits at the right edge of the calendar (below the title on phone) as plain words with a line under the chosen one, and the legend moves to its own row.
 - Nothing scrolls sideways at 390px.
 
 ## Components (`src/components/ui`)

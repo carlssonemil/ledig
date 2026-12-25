@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import { Legend } from "@/components/legend"
 import { VacationList } from "@/components/vacation-list"
 import type { Period } from "@/lib/planning-view"
+import { InlineError } from "./inline-error"
 import { KindTile } from "./kind-tile"
 import { NumberField } from "./number-field"
 import { Segmented } from "./segmented"
@@ -46,6 +47,15 @@ describe("Segmented", () => {
     const options = [{ value: "a", label: "Ljust" }, { value: "b", label: "Mörkt" }, { value: "c", label: "Auto" }]
     const found = buttons(<Segmented label="Utseende" value="b" options={options} onChange={nothing} />)
     expect(found.map((b) => [b.text, b.on])).toEqual([["Ljust", false], ["Mörkt", true], ["Auto", false]])
+  })
+})
+
+describe("InlineError", () => {
+  it("has the error colour, an icon and is read out", () => {
+    const html = renderToStaticMarkup(<InlineError>Det gick inte att spara.</InlineError>)
+    expect(html).toContain("text-error")
+    expect(html).toContain("<svg")
+    expect(html).toContain('role="alert"')
   })
 })
 
