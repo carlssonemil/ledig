@@ -16,7 +16,7 @@ npx tsc --noEmit   # type check
 
 ## Product
 
-**Ledig** (called Semester until 2026-12; the Vercel and Neon projects still are) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, there is no `country_code`, and all UI copy is Swedish (no i18n). Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
+**Ledig** (https://ledig.emca.app; called Semester until 2026-12, and the Neon project and the `semester-theme` storage key still use that name) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, there is no `country_code`, and all UI copy is Swedish (no i18n). Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
 
 ## Stack
 
@@ -58,15 +58,20 @@ There is no holidays API route; holidays are fetched server-side through `src/li
   - `lingering`: keeps a highlighted vacation lit for a moment after the pointer leaves.
   - `redirecting`: a server action that redirects also rejects in the browser; check this in any `catch` around an action.
 - `src/actions/`: `planned-days` (`planRangeAction`, `saveVacationAction`), `day-marks`, `settings`, `onboarding`, `year-data`, `auth`. They validate with `validation.ts`, return `{error}` for expected failures (clients must also handle a thrown error), and write inside `withTransaction` (Neon `Pool` over WebSocket) after `SELECT … FOR UPDATE` on the user's `user_settings` row, which serializes that user's calls. Never re-export types from these files.
-- `src/app/planning/_hooks/use-year.ts`: the year on screen. Every change goes through `run`, one at a time, and the year is then read again from the server; no balance math on the client's own changes. A sequence number drops outdated reads.
+- `src/app/planning/_hooks/use-year.ts`: the year on screen. Every change goes through `run`, one at a time, and the year is then read again from the server; no balance math on the client's own changes. A sequence number drops outdated reads. The warning that a saved change couldn't be read back is shown after the caller's own toast, so that it's the one that stays.
 - `src/app/planning/_components/`: `dashboard-client` (which dialog is open, toasts, undo), `year-banner`, `calendar-bar`, `year-grid`, `plan-dialog` + `date-picker`, `edit-dialog`, `settings-dialog`, `account-menu`, `toast`, `empty-setup`.
-- `src/components/`: `brand`, `banner`, `legend`, `months`, `vacation-list` (shared with the landing page), `settings-fields/` (shared by settings and setup) and `ui/`. Delete rather than keep unused ones. Every control needs an accessible name.
+- `src/components/`: `brand` (`Wordmark`, and `TopBar` for every page inside the app), `banner`, `legend`, `months`, `vacation-list` (shared with the landing page), `settings-fields/` (shared by settings and setup) and `ui/`. Delete rather than keep unused ones. Every control needs an accessible name.
 - `src/app/globals.css`: tokens and day cells. Class names are also built in `day-labels.ts` and as `kind-${pool}`, so check that before removing one.
-- `db/schema.sql` / `db/reset_db.sql` / `db/migrations/`: idempotent schema, reset (drops only; re-run `schema.sql`) and migrations for existing databases. Migrations are applied manually, never from scripts.
+- `db/schema.sql` / `db/reset_db.sql` / `db/migrations/`: idempotent schema, reset (drops only; re-run `schema.sql`) and migrations for existing databases. Migrations are applied manually, never from scripts. Their order is in `README.md`: the three from 2026-12-25 don't sort in the order they must run. The live database still has unused `country_code` columns that `schema.sql` doesn't.
+- `src/app/icon.svg`, `favicon.ico` and `apple-icon.png` are the same palm on its yellow tile. Change them together.
 
 ## Environment
 
 `.env.local` needs `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`.
+
+## Releasing
+
+Vercel releases every merge to `main`. Migrations are run on the live database only when the owner asks for it: additions just before the merge, removals after the live version has stopped using what's removed. Every address the site is used on must be in Neon Auth's trusted domains.
 
 ## Lint status
 
