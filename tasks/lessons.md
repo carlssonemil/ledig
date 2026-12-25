@@ -32,3 +32,9 @@ Patterns from corrections, with the rule that prevents repeating them.
 - **Mistake:** the plan doc quoted `data-[pressed]:bg-[var(--cell-<pool>-soft)]` as an example. Tailwind v4's automatic source detection treated it as a class candidate and emitted invalid CSS (`var(--cell-<pool>-soft)`), so the dev server failed with "Parsing CSS source failed".
 - **Rule:** `globals.css` excludes `docs/` and `tasks/` with `@source not`. Still, never write placeholder-style class names (`<pool>`, `{x}`) inside arbitrary-value brackets in any markdown or non-source file.
 - **Check:** when a CSS parse error points at a class name that appears nowhere in `src/`, grep the whole repo (`grep -rn "<the string>" .`) for the origin.
+
+## Visual feedback like "it doesn't feel right" is a request for options
+
+- **Mistake:** Emil listed what bothered them about the landing page's yellow card, and one solution was built straight into the code.
+- **Rule:** when the feedback leaves the design open, show 3 options as mockups outside the app and wait for a choice. Build directly only when the change itself is spelled out.
+- **Check:** before editing a component for a visual complaint, ask whether there is more than one reasonable way to solve it.
