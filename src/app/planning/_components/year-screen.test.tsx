@@ -77,6 +77,14 @@ describe("YearBanner", () => {
     expect(banner({ left: 9.5, next: null })).toBe("Ledig Du har 9,5 dagar kvar. Planera semester")
     expect(banner({ left: 1, next: null })).toContain("Du har 1 dag kvar.")
   })
+  it("the logo, on its yellow tile, and the account are above the yellow box", () => {
+    const html = renderToStaticMarkup(<YearBanner left={4} next={null} account={<i>konto</i>} onPlan={nothing} />)
+    const [above, box] = html.split("bg-banner ")
+    expect(above).toContain("bg-primary")
+    expect(plain(above)).toMatch(/^Ledig konto/)
+    expect(box).toContain("Du har 4 dagar kvar.")
+    expect(html.match(/<header/g)).toHaveLength(1)
+  })
 })
 
 describe("pressDay", () => {
