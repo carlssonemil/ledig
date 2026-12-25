@@ -210,3 +210,21 @@ Spec: `docs/superpowers/specs/2026-11-18-pool-visuals-design.md`. Plan: `docs/su
 - [x] Task 7 docs + verification
 
 Review: see final message of the session; verified with `npx tsc --noEmit && npm test && npm run lint && npm run build`. Browser check pending the owner.
+
+---
+
+## Ledig redesign (2026-12-25)
+
+Spec: `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`. Plan with all steps: `docs/superpowers/plans/2026-12-25-ledig-redesign.md`. Approved and built the same day.
+- [x] Task 0 baseline
+- [x] Part 1 rules and data (tasks 1–6)
+- [x] Part 2 foundation (tasks 7–8)
+- [x] Part 3 year screen (tasks 9–10)
+- [x] Part 4 planning and editing (tasks 11–12)
+- [x] Part 5 settings and setup (tasks 13–14)
+- [x] Part 6 login, sign-up, landing, name and icon (task 15)
+- [x] Part 7 clean-up and documents (task 16)
+- [ ] Full check on a copy of the database (task 17), then release: the owner runs `db/migrations/2026-12-25-ledig.sql` just before the new version goes out
+- [ ] Later: drop `planned_days.is_half_day`. Google-only login.
+
+Review: every screen was checked in a browser against a local in-memory Postgres with made-up data. Not yet verified: Neon Auth, the Neon connection and the owner's real numbers.

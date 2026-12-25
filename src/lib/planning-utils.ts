@@ -1,38 +1,20 @@
 import { addDays, daysInMonth, pad2 } from "@/lib/date-key"
-import { MONTH_ABBR } from "@/lib/calendar-names"
 
 export type ViewMode = "calendar" | "accrual"
 
-export function buildMonths(year: number, view: ViewMode, accrualMonth: number) {
+/**
+ * The months of a year. A vacation year that starts in the middle of a month also ends in the middle of one, so it
+ * touches thirteen.
+ */
+export function buildMonths(year: number, view: ViewMode, accrual: { month: number; day: number }) {
   if (view === "calendar") {
     return Array.from({ length: 12 }, (_, i) => ({ year, month: i }))
   }
-  const startIdx = accrualMonth - 1
-  return Array.from({ length: 12 }, (_, i) => {
+  const startIdx = accrual.month - 1
+  return Array.from({ length: accrual.day === 1 ? 12 : 13 }, (_, i) => {
     const offset = startIdx + i
     return { year: year + Math.floor(offset / 12), month: offset % 12 }
   })
-}
-
-/** e.g. "apr 2026 – mar 2027" (accrual view) or "jan 2026 – dec 2026" (calendar view). `year` is the view's start year. */
-export function buildMonthRangeLabel(view: ViewMode, accrualMonth: number, year: number): string {
-  const months = buildMonths(year, view, accrualMonth)
-  const first = months[0]
-  const last = months[months.length - 1]
-  return `${MONTH_ABBR[first.month]} ${first.year} \u2013 ${MONTH_ABBR[last.month]} ${last.year}`
-}
-
-/** Swedish pool names used in the legend, tooltips and pool pickers (no "use client": also used by server-rendered pages). */
-export const POOL_LABELS = {
-  normal: "Normal",
-  stored: "Sparade",
-  extra: "Extra",
-} as const
-
-/** "2026-12-12" → "12 dec" */
-export function formatShortDate(dateKey: string): string {
-  const [, m, d] = dateKey.split("-")
-  return `${parseInt(d, 10)} ${MONTH_ABBR[parseInt(m, 10) - 1]}`
 }
 
 function accrualStart(year: number, month: number, day: number): string {

@@ -1,162 +1,84 @@
 ---
-name: Semester
-description: A calm, warm vacation-day planner built around one dense year grid and a year timeline.
-colors:
-  light-bg: "#F4EFE6"
-  light-bg-sunk: "#EDE7DA"
-  light-surface: "#FBF8F2"
-  light-hairline: "#E4DCCB"
-  light-hairline-strong: "#D3C9B3"
-  light-ink: "#2A2520"
-  light-ink-mute: "#6B6356"
-  light-accent: "#CC785C"
-  light-accent-soft: "#F2DDD3"
-  light-accent-ink: "#A8573C"
-  light-warn: "#8A5A00"
-  light-on: "#1F1B17"
-  cell-empty: "#E9E1D0"
-  cell-normal: "#CC785C"
-  cell-stored: "#6A9BCC"
-  cell-extra: "#788C5D"
-  cell-holiday-a: "#E3D4B3"
-  cell-holiday-b: "#EDE2C8"
-  dark-bg: "#1F1B17"
-  dark-surface: "#2A2520"
-  dark-ink: "#F1EADB"
-  dark-accent: "#E58C68"
-  dark-warn: "#E0A94A"
-typography:
-  sans:
-    fontFamily: "Inter Tight, system-ui, sans-serif"
-    fontWeight: 500
-  serif:
-    fontFamily: "Fraunces, Georgia, serif"
-    fontWeight: 300-400
-rounded:
-  xs: "6px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "22px"
-  pill: "999px"
+name: Ledig
+description: A clean, quiet vacation planner. White page, one soft yellow banner, square dated days.
 ---
 
-# Design System: Semester
+# Design system: Ledig
 
-The source of truth for values is `src/app/globals.css` (tokens and the `.mf-cell` / `.mini-cell` classes) and `src/app/layout.tsx` (fonts). This file explains the intent. If they disagree, the CSS wins; fix this file.
+The source of truth for values is `src/app/globals.css` (tokens and day cells) and `src/app/layout.tsx` (font). This file explains the intent. If they disagree, the CSS wins; fix this file. The approved prototype is `docs/superpowers/specs/2026-12-25-ledig-prototype.html`.
 
-## Overview
+## Idea
 
-**Creative North Star: "Lera & papper"** (clay and paper). Semester is a warm, unhurried instrument for one number that matters: days left. The page is paper, the day cells are clay. Structure comes from whitespace and type, not from card chrome: no cards around the summary, month grid or legend. Borders and shadows exist only for floating surfaces (dialogs, popovers, menus, the notice toast).
+One glance at the year answers three questions: how many days are left, when is the next vacation, and what does the year look like. When reporting time, it's obvious which kind of day was used on any date.
 
-Two themes ship, switched by a `.dark` class on `<html>` and stored under `semester-theme` (system / light / dark, set before first paint by `themeInitScript` so there is no flash):
-- **Lera & papper** (light): sand paper background, terracotta accent.
-- **Sommarkväll** (dark): warm near-black, lighter coral accent.
+Clean, minimal and intuitive. Function beats decoration. The only things with colour are the banner, the vacation days and the primary button; everything else is neutral grey. Structure comes from space and type, not from boxes.
 
-Both are warm. There is no pure white, no pure black and no cold gray.
+## Colour
 
-**Key characteristics**
-- Warm sand neutrals as the base; one terracotta accent spent sparingly (primary action, focus ring, the "Normal" pool color, selection).
-- Inter Tight for UI text, Fraunces (serif) for display numerals and names: the month names, the day-editor date, the summary headline, upcoming-break names and counts.
-- Fully rounded geometry; pills for buttons and segmented controls.
-- No red anywhere. Errors, overdraw and expiry use the ochre `--warn`.
-- Desktop first (planning container up to 1536px); mobile is a deliberate adaptation, not an afterthought.
+The palette is called "Parasoll". Two themes switch with a `.dark` class on `<html>`, set before first paint. The choice (Ljust, Mörkt, Auto) is stored under `semester-theme`, a key kept from the app's old name so that nobody's choice is lost.
 
-## Colors
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `bg` | `#FFFFFF` | `#131312` | Page |
+| `surface` | `#FFFFFF` | `#232321` | Dialogs, menus, toast |
+| `field` | `#F0F0EE` | `#32322F` | Inputs, square buttons |
+| `ink`, `ink-mute` | `#262622`, `#66665F` | `#EDEDE8`, `#A3A39B` | Text |
+| `hairline` | `#E4E4E0` | `#33332F` | Lines |
+| `cell-empty` | `#F8F8F6` | `#1E1E1C` | Ordinary workday, grey boxes in dialogs |
+| `cell-off` | `#C6C6C1` | `#55554F` | Red days, free eves, the corner of a half-day |
+| `cell-normal` | `#FFCE2B` | `#F0C63C` | Normal days, also `primary` |
+| `cell-stored` | `#5F92E8` | `#6A99E6` | Saved days |
+| `cell-extra` | `#FF8F78` | `#EF8A74` | Extra days |
+| `banner` | `#FFE07A` | `#2A2611` | Banner. White text in dark, `#3B3000` in light |
+| `error` | `#C4123F` | `#FF7D95` | Problems only |
+| `error-fill`, `on-error` | `#C4123F`, `#FFFFFF` | the same | The toast when something went wrong |
 
-### Neutrals (light / dark)
-- **bg** `#F4EFE6` / `#1F1B17`: page. **bg-sunk** `#EDE7DA` / `#181511`: recesses, hover on flat rows, skeletons.
-- **surface** `#FBF8F2` / `#2A2520`: popovers, dialogs, drawers: content that sits above the page.
-- **hairline** `#E4DCCB` / `#3A332B`: default border and resting toggle track. **hairline-strong** `#D3C9B3` / `#4B4137`.
-- **ink** `#2A2520` / `#F1EADB`: text. **ink-mute** `#6B6356` / `#A89D8B`: all small muted text (kept at ≥ 4.5:1 contrast; there is a test, `tokens.test.ts`, that enforces it). **ink-faint**: weekend dots and disabled marks.
-- **on** `#1F1B17`: text on filled day cells (both themes).
+Rules:
+- **Yellow is normal, blue is saved, coral is extra, grey is free anyway.** These colours mean nothing else. The primary button is yellow because that's the brand colour.
+- `kind-normal`, `kind-stored` and `kind-extra` set `--kind` and `--on-kind` for anything that shows a kind of day.
+- Colour is never the only signal: the kind is also in the tooltip, the spoken label and the list.
+- Text and text on day colours reach 4.5:1 (`tokens.test.ts`). Past days are deliberately faded and exempt.
+- Problems have a colour of their own, a raspberry red kept apart from the coral of extra days: text with an icon (`InlineError`), a filled toast, and the planning dialog when the days don't suffice. Nothing else uses it.
+- Use tokens, never raw colours, `bg-white` or `text-white` (`contrast-usage.test.ts`).
 
-### Accent
-- **accent** `#CC785C` / `#E58C68`, **accent-soft** `#F2DDD3` / `#3D2A22` (selected backgrounds, accent chips), **accent-ink** `#A8573C` / `#E58C68` (text on soft accent).
+## Type
 
-### Feedback
-- **warn** `#8A5A00` / `#E0A94A`: the only warning/error color. Shadcn's `--destructive` is aliased to it. Never introduce red.
+Inter, 400 for text, 500 for labels and buttons, 600 for headings. Headings are tight (`--tracking-heading`, -0.045em). Tabular numerals everywhere.
 
-### Day-cell states
-| State | Token | Notes |
-|---|---|---|
-| Empty working day | `--cell-empty` | `#E9E1D0` / `#2E2822` |
-| Normal pool | `--cell-normal` | terracotta |
-| Stored (sparade) | `--cell-stored` | blue `#6A9BCC` / `#7FA9D6` |
-| Extra | `--cell-extra` | olive green `#788C5D` / `#9DB47B` |
-| Holiday / full-day-off eve | `--cell-holiday-a/b` + `--cell-holiday-border` | diagonal hatch, with `--cell-holiday-ink` text |
-| Half day | `--cell-empty` / pool color | 135° two-tone split (CSS gradient) |
-| Weekend / non-working | none | no fill; faint dot in the mini grid; non-interactive unless a plan exists |
-| Today | `--ink` ring | 2px gap in `--bg` then an ink ring |
-| Past | 50% opacity | |
+Banner sentence 31px (28px on phone), page titles 31–38px, section titles 18–22px, text 15–16px, help text 14–15px, dates in cells 13px (11.5px on phone).
 
-Day cells carry their state through classes built in `src/lib/day-labels.ts` (`cellClassName`, `cellStyle`); check dynamic names before deleting a CSS class.
+## Shape
 
-### Named rules
-**One Accent Rule.** If a new element wants to signal importance it uses the accent or warn, never a new hue.
-**No-Red Rule.** Errors, overdraw, expiry and failed saves all route through warn.
-**Contrast Rule.** Muted text must stay ≥ 4.5:1 on its background in both themes; changes to tokens must keep `tokens.test.ts` green.
+`rounded-md` 12px for buttons and inputs, `lg` 16px for grey boxes, `banner` 20px for the banner and menu, `dialog` 26px. `xs` and `sm` are 6 and 8px: these are not Tailwind's defaults. Day cells have corners of 18% of their size. Shadows are only for things that float (`shadow-pop`).
 
-## Typography
+## Day cells
 
-- **Sans: Inter Tight** (`--font-sans`), body weight **500** (the app's body default), tabular figures for counts, dates and stats.
-- **Serif: Fraunces** (`--font-serif`, optical-size axis, normal and italic), light to regular weights. Used for display moments only: the summary headline (`~34px`, light), the month names in the year grid (`15px`), the day-editor date (`~28px`) and the upcoming-break list.
-- **Labels** are small, semibold and wide-tracked; the smallest step is `--text-micro` (10.5px), used only where the container cannot fit 12px.
-- Landing hero headline, auth and onboarding titles, the empty-setup title and the wordmark are Fraunces too (headline light, with an italic accent); the headline uses `text-balance`.
+Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `globals.css`.
 
-**Tabular-Numerals Rule.** Any digit the user reads as a quantity or date (days left, planned, year, pool remaining, expiry) uses tabular figures. Decimal days are written with a Swedish comma (`2,5`) via `formatDays`.
+- Ordinary workdays have a barely visible box, weekends none. Red days and free eves are grey. A half-day has a grey corner. Planned days are filled with their kind.
+- Past ordinary days lose their box. Today has a 2px outline.
+- Pointing at a vacation, in the list or in the calendar, makes all other days step back. With the keyboard this happens when moving with Tab or the arrow keys, not when a dialog gives focus back. The highlight stays for 250 ms after the pointer leaves and holds over weekends inside the vacation, so it doesn't flicker.
 
 ## Layout
 
-- **Planning page** (`/planning`): container `max-w-[1536px]`, `px-6`. A full-width summary band sits on top: headline and days left, the lede, the **year timeline** (the viewed year as one bar with each break as a named, pool-coloured segment, month marks, an "Idag" marker with the elapsed part faded; display only, hover shows dates; a tick and a short line such as "Sparade dagar utgår 12 dec" mark when stored or extra days that still have days left expire, only inside the viewed window) and the holiday warning. There are no pool chips: the per-pool balance lives in the plan modal and the day popover. Below it, the **year grid**: a toolbar ("Hela året", Semesterår/Kalenderår toggle only when the accrual start is not 1 January, year arrows), the 12 months as dense blocks of 20px digit-less day cells (3px gap, months 22px apart, rows 18px apart) with weekday initials and a planned-days count per month, and a one-line legend. The date and state of a day appear in a tooltip (hover and keyboard focus) and as the day editor's title. The break list sits in a rail beside the grid from `lg`, below it otherwise. There is no focused-month section.
-- **Columns**: 2 months per row below `sm`, 3 from `sm`, 4 from `md`, 6 from the `wide` breakpoint (1400px, defined in `globals.css`).
-- **Day editor** is a popover anchored to the selected cell on desktop (so it never pushes the layout) and a bottom drawer on mobile. Each day cell is one persistent button, so keyboard focus survives opening and closing.
-- **Keyboard**: the grid is one tab stop (today, else the next plannable day); arrow keys move between plannable days (left/right by day, up/down by week), Enter/Space opens the editor, Escape closes it and returns focus to the day. Plain weekends are not focusable; a planned weekday that is no longer a working day is.
-- **Target size**: day cells are 20px, below the 24px WCAG 2.2 minimum. This is an owner decision; the size is the single `--cell-size` variable on `.year-grid`.
-- **Navigation motion**: year changes slide, with controls (arrows, toggle) staying static; the data swap waits for the slide to finish (with a fallback timer). `prefers-reduced-motion` disables animation globally.
-- **Landing**: single screen, container `max-w-[1100px]`, headline, one button, a demo heatmap built from the same `mini-cell` classes. Footer: © current year Emil Carlsson, linking to emilcarlsson.se.
-- **Auth pages** (`src/app/(auth)/layout.tsx`): the form is one floating paper card (`rounded-xl`, hairline, `sh-pop`) over `AuthBackdrop`, a faded, deterministic field of oversized day cells that dissolves toward the centre. Decorative, `aria-hidden`.
-- **Feedback toast**: failed mutations show a small `PlannerNotice` at the bottom; it is a floating paper surface like the popovers.
+- **Banner:** inset 12px from the window (8px on phone). Logo and account button, then one sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
+- **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
+- When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
+- Nothing scrolls sideways at 390px.
 
-## Elevation
+## Components (`src/components/ui`)
 
-Mostly flat. Only two shadow tokens exist:
-- **sh-1**: the sliding indicator in segmented controls and the pressed state of segment buttons.
-- **sh-pop**: anything in a portal (dialogs, popovers, tooltips, menus, the notice toast).
+- `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. Buttons: a quiet destructive or secondary action to the left, "Avbryt" and the primary action to the right.
+- `Button`: `primary`, `quiet`, `square`, `icon`, `banner`.
+- `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
+- `Segmented`: a few choices side by side. `NumberField`: − value +, whole steps. `Select` and dates are the browser's own controls.
+- Every text field has a visible label above it. Placeholders are only examples.
+- `Toast` confirms a change and offers "Ångra". It goes away after 6 seconds unless hovered or focused.
 
-Inline content never uses `sh-pop`. There is no card shadow tier.
+## Words
 
-## Shapes
+Swedish, short, concrete, "du". Say the result rather than the mechanism: "4 semesterdagar ger 9 dagar ledigt." An error says what happened and what to do. Kinds are always "vanliga", "sparade" and "extra".
 
-Radius tokens: `xs 6`, `sm 8`, `md 12`, `lg 16`, `xl 22`, `pill 999`. Day cells use a radius of 17% of their size, buttons `rounded-lg` or pill, inputs `10px`. Borders are 1px hairline on inputs and dividers only; filled surfaces (pool cells, primary button) carry no border. The half-day cell is a two-tone 135° split.
+## Motion
 
-## Components
-
-- **Button** (`src/components/ui/button.tsx`): variants are `default` (accent fill, `--on` text), `outline`, `ghost`, `link`, `toggle` (pill pickers such as working days) and `segment` (segmented controls, active state `bg-surface` with `sh-1`). Sizes `xs/sm/default/icon`; `rounded="pill"` for CTAs and segments. Unused variants were removed; do not reintroduce them without a caller.
-- **Segmented toggle** (`ViewToggle`): two equal segments, CSS-only indicator, so it is correct on first paint and when its container was hidden.
-- **Radio cards** (`radiogroup` with roving tabindex and arrow/Home/End), **Switch**, **Stepper**, **Date pickers**: all need an accessible name (`aria-label`/`label` prop).
-- **Dialog / Drawer / Popover / Tooltip**: base-ui primitives, `sh-pop`. Dialogs accept a `description` for `aria-describedby`; the dialog title is serif (30px). `DialogContent bare` drops the header and padding for dialogs that lay out themselves (settings). Popovers take `arrow` for a caret toward their anchor (day editor).
-- **Alert** (`ui/alert.tsx`): bordered `--warn` block with icon, bold title and an explanation; the loud version of an error (plan modal "Inte tillräckligt med dagar"). **FormCard** (`ui/form-card.tsx`): plain `--surface` card with a hairline border and `sh-1` for forms inside a modal; never tinted, the accent is left to the primary button.
-- **Plan modal**: date field, then a result strip (days charged, days left after; placeholders while empty, ochre when short), the alert, pool tiles (multi-select, grid colors) with a "Dras i ordning" note, optional label, and a button that names what it charges ("Planera 13 dagar").
-- **Settings modal**: 760px, all panels share one grid cell, so the height is that of the tallest tab and does not jump between tabs (it scrolls only when the screen is too short), sidebar tabs (Semesterår, Regler, Sparade & extra; segmented control under the title below 640px). Errors the form finds itself put an ochre dot on the owning tab. Half-day rules are radio cards: the chosen one expands with its explanation and a worked example drawn with the grid's cell looks. Working days are round weekday chips.
-- **Fields**: 1px hairline border, accent focus ring (3px, accent at 50%).
-- **Pool tiles** in the plan modal are `role="checkbox"`; the last selected pool shows a hint rather than looking unavailable. A pool is marked by the shared `PoolSwatch` (12px rounded square in the day-cell colour, `src/components/pool-swatch.tsx`); a selected tile takes that pool's soft tint (`--cell-<pool>-soft`) with its solid colour as border and filled check box. The Normal tile names the accrual year, stored and extra tiles show when they expire, and the drawing order is shown as tinted tags. The day popover's pool picker and the settings rows use the same swatch (in settings it sits level with the title line).
-- **Drawer** pads for the iOS safe area (`pb-[env(safe-area-inset-bottom)]`).
-- **Notice toast** (`PlannerNotice`): paper surface, hairline, `sh-pop`, warn triangle icon; no longer the one dark fill.
-- **Notice, blocked-pool message, errors**: `role="alert"`, warn color, plain Swedish sentences that say what happened and what is affected.
-
-## Do's and Don'ts
-
-**Do**
-- Use tokens (`bg-surface`, `text-ink`, `bg-on`) everywhere; both themes must work.
-- Keep numbers tabular, and Swedish copy concrete and calm.
-- Route every warning or error through `--warn`.
-- Give interactive elements accessible names and visible focus rings; keep `aria-current="date"` on today.
-- Keep hover and save feedback subtle (small lift, ring, brief pulse).
-
-**Don't**
-- Don't use `bg-white`, `text-white`, `#fff`, `#000` or any red.
-- Don't add card chrome around the summary, grid or legend.
-- Don't use `sh-pop` for inline content.
-- Don't rely on color alone for day state: hatch (holiday), split (half day) and the today ring carry meaning too.
-- Don't import db-touching modules into client components.
+Only short fades and the dialog's entrance. Everything is switched off with reduced motion.

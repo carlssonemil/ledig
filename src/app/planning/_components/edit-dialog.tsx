@@ -1,0 +1,169 @@
+"use client"
+
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
+import { InlineError } from "@/components/ui/inline-error"
+import { KindTile } from "@/components/ui/kind-tile"
+import { TextField } from "@/components/ui/text-field"
+import { DOW_SHORT } from "@/lib/calendar-names"
+import { dayOfWeek, eachDay } from "@/lib/date-key"
+import { dayClassName, dayLabel, dayLook } from "@/lib/day-labels"
+import type { DayInfo } from "@/lib/day-map"
+import { formatDays, UNNAMED, type Period } from "@/lib/planning-view"
+import { WEEKDAYS } from "@/lib/planner-constants"
+import { balanceOn } from "@/lib/pool-rules"
+import { useSubmit } from "@/lib/use-submit"
+import { MAX_LABEL_LENGTH } from "@/lib/validation"
+import { cycleKind, moveEdge, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "@/lib/vacation-edit"
+import { countDays, KINDS, shortDate } from "@/lib/year-copy"
+import type { YearData } from "@/lib/year-data-loader"
+
+const dayText = (date: string) => `${DOW_SHORT[dayOfWeek(date)]} ${shortDate(date)}`
+
+export type EditDialogProps = {
+  open: boolean
+  period: Period
+  data: YearData
+  todayKey: string
+  onClose: () => void
+  /** Saves the change (an empty `next` deletes). Resolves to an error text or null. */
+  onSave: (expected: VacationDay[], next: VacationDay[], name: string | null) => Promise<string | null>
+  finalFocus?: FinalFocus
+}
+
+export function EditDialog({ open, period, data: latest, todayKey, onClose, onSave, finalFocus }: EditDialogProps) {
+  // Kept as it was when the dialog opened, so that nothing jumps while it closes after saving.
+  const [data] = useState(latest)
+  const { dayMap, pools, planned, settings } = data
+  const [original] = useState<VacationDay[]>(() => {
+    const own = new Set(period.dates)
+    return planned.filter((p) => own.has(p.date)).map(({ date, poolType, label }) => ({ date, poolType, label }))
+  })
+  const [draft, setDraft] = useState(original)
+  const [name, setName] = useState(period.label ?? "")
+  const { pending, error, submit } = useSubmit()
+
+  const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
+  const ctx: EditContext = { original, dayMap, pools, planned, accrual }
+  const start = draft[0].date
+  const end = draft[draft.length - 1].date
+
+  const edge = (which: "start" | "end", by: 1 | -1, label: string) => {
+    const next = moveEdge(draft, which, by, ctx)
+    return (
+      <Button variant="square" aria-label={label} disabled={!next || pending} onClick={() => next && setDraft(next)}>
+        {by === 1 ? "+" : "−"}
+      </Button>
+    )
+  }
+
+  // Days left with the draft as it is now.
+  const result = resolveVacationEdit({ planned, expected: original, next: draft, pools, accrual })
+  const own = new Set(original.map((d) => d.date))
+  const usage = [...planned.filter((p) => !own.has(p.date)), ...(result.ok ? result.write : [])]
+  const left = balanceOn(pools, usage, start, accrual)
+
+  const tiles = KINDS.map((kind) => ({
+    kind,
+    next: setAllKinds(draft, kind, ctx),
+    checked: draft.every((d) => d.poolType === kind),
+  }))
+  const someTile = tiles.some((t) => t.next)
+
+  const kindOn = new Map(draft.map((d) => [d.date, d.poolType]))
+  const range = eachDay(start, end)
+  const weekdays = WEEKDAYS.filter((w) => settings.workingDays.includes(w) || draft.some((d) => dayOfWeek(d.date) === w))
+  /** The day as it would look with the draft saved. */
+  const infoOf = (date: string): DayInfo => {
+    const base = dayMap[date]
+    const kind = kindOn.get(date)
+    return { ...base, state: kind ?? base.baseState, plannedPoolType: kind, plannedLabel: null }
+  }
+
+  const label = name.trim() || null
+  const save = () => {
+    if (pending) return
+    const same = label === period.label && JSON.stringify(draft) === JSON.stringify(original)
+    if (same) return onClose()
+    void submit(() => onSave(original, draft.map((d) => ({ ...d, label })), label))
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => !pending && onClose()}
+      title={`Ändra ${period.name === UNNAMED ? "ledighet" : period.name}`}
+      hideTitle
+      size="sm"
+      finalFocus={finalFocus}
+      footer={
+        <div className="grid gap-3">
+          {error && <InlineError>{error}</InlineError>}
+          <DialogActions left={<Button variant="quiet" disabled={pending} onClick={() => void submit(() => onSave(original, [], period.label))}>Ta bort</Button>}>
+            <Button variant="quiet" disabled={pending} onClick={onClose}>Avbryt</Button>
+            <Button disabled={pending} onClick={save}>{pending ? "Sparar…" : "Spara"}</Button>
+          </DialogActions>
+        </div>
+      }
+    >
+      <div className="grid gap-[18px]">
+        <TextField
+          label="Namn"
+          placeholder={UNNAMED}
+          autoComplete="off"
+          maxLength={MAX_LABEL_LENGTH}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && save()}
+        />
+        <div className="grid gap-1.5">
+          {([["start", "Från", start, "Börja"], ["end", "Till", end, "Sluta"]] as const).map(([which, heading, date, verb]) => (
+            <div key={which} role="group" aria-label={heading} className="grid min-h-11 grid-cols-[52px_40px_1fr_40px] items-center gap-1.5">
+              <span className="text-ink-mute">{heading}</span>
+              {edge(which, -1, `${verb} en dag tidigare`)}
+              <b aria-live="polite" className="text-center font-semibold tracking-[-0.02em]">{dayText(date)}</b>
+              {edge(which, 1, `${verb} en dag senare`)}
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="day-strip grid gap-1" style={{ gridTemplateColumns: `repeat(${weekdays.length}, 1fr)` }}>
+            {range
+              .filter((date) => weekdays.includes(dayOfWeek(date)))
+              .map((date, i) => {
+                const info = infoOf(date)
+                const className = dayClassName(dayLook(info), { today: false, past: false })
+                const style = i === 0 ? { gridColumnStart: weekdays.indexOf(dayOfWeek(date)) + 1 } : undefined
+                const text = dayLabel(date, info, todayKey)
+                return kindOn.has(date) ? (
+                  <button key={date} type="button" className={className} style={style} aria-label={`${text}, byt typ`} disabled={pending} onClick={() => setDraft(cycleKind(draft, date, ctx))}>
+                    {Number(date.slice(8))}
+                  </button>
+                ) : (
+                  <span key={date} className={className} style={style} title={info.holidayName}>{Number(date.slice(8))}</span>
+                )
+              })}
+          </div>
+          <p className="mt-[9px] text-sm text-ink-mute" aria-live="polite">
+            <b className="font-semibold text-ink">{countDays(draft.length)}.</b> Tryck på en dag för att byta typ{someTile ? ", eller byt alla" : ""}.
+          </p>
+        </div>
+        {someTile && (
+          <div role="group" aria-label="Byt alla dagar" className="grid grid-cols-3 gap-1.5">
+            {tiles.map(({ kind, next, checked }) => (
+              <KindTile
+                key={kind}
+                pool={kind}
+                checked={checked}
+                disabled={!next || pending}
+                detail={`${formatDays(left[kind])} kvar`}
+                onClick={() => next && setDraft(next)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </Dialog>
+  )
+}

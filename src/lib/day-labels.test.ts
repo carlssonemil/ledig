@@ -1,81 +1,41 @@
 import { describe, expect, it } from "vitest"
-import type { DayInfo } from "@/lib/day-map"
-import { cellClassName, cellStyle, cellVisual, dayTooltipCard, dayTooltipLines } from "@/lib/day-labels"
+import type { DayInfo } from "./day-map"
+import { dayClassName, dayLabel, dayLook, dayLines } from "./day-labels"
 
-const info = (o: Partial<DayInfo>): DayInfo => ({ state: "default", ...o })
+const info = (o: Partial<DayInfo> = {}): DayInfo => ({ state: "default", baseState: "default", ruleState: "default", ...o })
+const extra = info({ state: "extra", plannedId: "a", plannedPoolType: "extra", plannedLabel: "Midsommar" })
 
-describe("cellVisual", () => {
-  it("maps plain states", () => {
-    expect(cellVisual(undefined)).toEqual({ kind: "empty" })
-    expect(cellVisual(info({ state: "default" }))).toEqual({ kind: "empty" })
-    expect(cellVisual(info({ state: "weekend" }))).toEqual({ kind: "weekend" })
-    expect(cellVisual(info({ state: "holiday" }))).toEqual({ kind: "holiday" })
+describe("dayLines", () => {
+  it.each<[string, DayInfo | undefined, string[]]>([
+    ["2027-06-24", undefined, ["torsdag 24 juni"]],
+    ["2027-06-24", { ...extra, plannedLabel: null }, ["torsdag 24 juni", "extra semesterdag"]],
+    ["2027-06-24", extra, ["torsdag 24 juni", "extra semesterdag", "Midsommar"]],
+    ["2027-05-06", info({ state: "holiday", baseState: "holiday", holidayName: "Kristi himmelsfärdsdag" }), ["torsdag 6 maj", "Kristi himmelsfärdsdag"]],
+    ["2027-12-24", info({ ruleState: "holiday", mark: "work", holidayName: "Julafton" }), ["fredag 24 december", "Julafton", "arbetsdag"]],
+    ["2027-05-05", info({ state: "half", baseState: "half" }), ["onsdag 5 maj", "halvdag"]],
+    ["2027-05-05", info({ state: "stored", baseState: "half", plannedPoolType: "stored" }), ["onsdag 5 maj", "halvdag", "sparad semesterdag"]],
+  ])("%s", (date, day, lines) => {
+    expect(dayLines(date, day)).toEqual(lines)
   })
-  it("fills a planned day with its pool colour", () => {
-    expect(cellVisual(info({ state: "stored", plannedPoolType: "stored" }))).toEqual({ kind: "filled", pool: "stored" })
-  })
-  it("splits a planned half day on an ordinary day", () => {
-    expect(cellVisual(info({ state: "normal", plannedPoolType: "normal", plannedIsHalfDay: true }))).toEqual({ kind: "split", pool: "normal" })
-  })
-  it("splits an unplanned national half-day eve using the normal pool", () => {
-    expect(cellVisual(info({ state: "half" }))).toEqual({ kind: "split", pool: "normal" })
-  })
-  it("splits a planned national half-day eve with the planned pool", () => {
-    expect(cellVisual(info({ state: "half", plannedPoolType: "extra" }))).toEqual({ kind: "split", pool: "extra" })
+  it("adds today to the spoken label", () => {
+    expect(dayLabel("2027-06-24", undefined, "2027-06-24")).toBe("torsdag 24 juni, idag")
   })
 })
 
-describe("dayTooltipLines", () => {
-  it("lists date, pool and label for a planned day", () => {
-    const lines = dayTooltipLines("2026-11-17", info({ state: "normal", plannedPoolType: "normal", plannedLabel: "Höstlov" }))
-    expect(lines).toEqual(["tis 17 november", "Normal", "Höstlov"])
+describe("dayLook", () => {
+  it("shows the kind of a planned day, whatever is underneath", () => {
+    expect(dayLook(info({ state: "extra", baseState: "half" }))).toBe("extra")
+    expect(dayLook(info({ state: "normal", baseState: "weekend" }))).toBe("normal")
   })
-  it("shows the holiday name", () => {
-    expect(dayTooltipLines("2026-04-03", info({ state: "holiday", holidayName: "Långfredag" }))).toEqual(["fre 3 april", "Långfredag"])
+  it("shows unplanned days as what they are", () => {
+    expect(dayLook(undefined)).toBe("work")
+    expect(dayLook(info())).toBe("work")
+    expect(dayLook(info({ state: "holiday", baseState: "holiday" }))).toBe("off")
+    expect(dayLook(info({ state: "half", baseState: "half" }))).toBe("half")
+    expect(dayLook(info({ state: "weekend", baseState: "weekend" }))).toBe("weekend")
   })
-  it("marks a planned half day with the pool name", () => {
-    const lines = dayTooltipLines("2026-11-20", info({ state: "stored", plannedPoolType: "stored", plannedIsHalfDay: true }))
-    expect(lines).toContain("Sparade · halv dag")
-  })
-  it("shows national half-day eves", () => {
-    const lines = dayTooltipLines("2026-12-23", info({ state: "half", halfDayHolidayName: "Julafton" }))
-    expect(lines).toContain("Halvdag • Julafton")
-  })
-  it("works without any info", () => {
-    expect(dayTooltipLines("2026-11-17", undefined)).toEqual(["tis 17 november"])
-  })
-})
-
-describe("cellClassName", () => {
-  it("combines base, kind, and flags", () => {
-    expect(cellClassName("mini-cell", { kind: "filled", pool: "extra" }, { today: false, selected: false, past: false }))
-      .toBe("mini-cell mini-cell--filled")
-    expect(cellClassName("mini-cell", { kind: "empty" }, { today: true, selected: true, past: false }))
-      .toBe("mini-cell mini-cell--empty mini-cell--today mini-cell--selected")
-    expect(cellClassName("mini-cell", { kind: "holiday" }, { today: false, selected: false, past: true }))
-      .toBe("mini-cell mini-cell--holiday mini-cell--past")
-  })
-  it("does not dim today even when flagged past", () => {
-    expect(cellClassName("mini-cell", { kind: "empty" }, { today: true, selected: false, past: true })).not.toContain("--past")
-  })
-  it("exposes the pool colour as a CSS variable for filled and split cells only", () => {
-    expect(cellStyle({ kind: "split", pool: "stored" })).toEqual({ "--pool": "var(--cell-stored)" })
-    expect(cellStyle({ kind: "empty" })).toBeUndefined()
-  })
-})
-
-describe("dayTooltipCard", () => {
-  it("structures a planned half day with its label", () => {
-    expect(dayTooltipCard("2026-11-20", info({ state: "stored", plannedPoolType: "stored", plannedIsHalfDay: true, plannedLabel: "Höstlov" }))).toEqual({
-      title: "Fre 20 november",
-      subtitle: undefined,
-      pool: { type: "stored", name: "Sparade", note: "halv dag" },
-      footer: "Höstlov",
-    })
-  })
-  it("puts a holiday under the date and has no pool row", () => {
-    const card = dayTooltipCard("2026-04-03", info({ state: "holiday", holidayName: "Långfredag" }))
-    expect(card.subtitle).toBe("Långfredag")
-    expect(card.pool).toBeUndefined()
+  it("builds the class names", () => {
+    expect(dayClassName("off", { today: false, past: true })).toBe("day day--off day--past")
+    expect(dayClassName("work", { today: true, past: false })).toBe("day day--work day--today")
   })
 })

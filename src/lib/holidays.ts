@@ -10,7 +10,8 @@ export interface NationalHoliday {
   name: string
 }
 
-export type HalfDayRule = "before_all" | "before_select" | "manual"
+/** "none": no automatic half-days (single days can still be marked by hand). */
+export type HalfDayRule = "none" | "before_all" | "before_select"
 
 export class HolidayFetchError extends Error {
   constructor(public readonly year: number, message: string) {
@@ -157,42 +158,38 @@ export function halfDayDateForHoliday(holidayDate: string): string | null {
   }
 }
 
-/** Observances such as Julafton/Nyårsafton/Midsommarafton are not red days and never trigger an eve. */
-function isRedDay(h: NationalHoliday): boolean {
+/**
+ * The holiday service lists Midsommarafton, Julafton and Nyårsafton among the public holidays. They are not red
+ * days: whether they are free is the user's setting (see fullDayOffEveName).
+ */
+export function isRedDay(h: NationalHoliday): boolean {
   return !/afton$/i.test(h.name.trim())
 }
 
 /**
- * Half-day dates mapped to the name of the holiday they precede. Empty when half days are disabled or the
- * rule is "manual". Dates that are non-working days or holidays themselves are skipped. A half day that would land on
- * an eve that is a day off (an observance present in `holidays`, or any full-day-off eve when
- * `evesAreFullDaysOff`) moves to the day before it
- * (e.g. Dec 25 on a Friday: Dec 24 is off, so Dec 23 is the half day).
+ * Half-day dates mapped to the name of the red day they precede. Dates that are non-working days or red days
+ * themselves are skipped. A half-day that would land on an eve that is free (`evesAreFullDaysOff`) moves to the
+ * day before it (e.g. Dec 25 on a Friday: Dec 24 is free, so Dec 23 is the half-day).
  */
 export function computeHalfDayHolidayNames(
   holidays: NationalHoliday[],
   workingDays: number[],
-  halfDaysEnabled: boolean,
-  rule: HalfDayRule = "before_all",
-  evesAreFullDaysOff = false,
+  rule: HalfDayRule,
+  evesAreFullDaysOff: boolean,
 ): Map<string, string> {
-  if (!halfDaysEnabled || workingDays.length === 0 || rule === "manual") return new Map()
+  if (rule === "none") return new Map()
 
   const reds = holidays.filter(isRedDay)
   const eligible = rule === "before_select" ? reds.filter(isSelectHoliday) : reds
   const workingSet = new Set(workingDays)
-  const holidayDates = new Set(holidays.map((h) => h.date))
+  const redDates = new Set(reds.map((h) => h.date))
   const midsummerEves = midsummerEveSet(holidays)
-  // Observances in the data (Julafton, Nyårsafton, Midsommarafton) are days off too, whatever the setting.
-  const observanceDates = new Set(holidays.filter((h) => !isRedDay(h)).map((h) => h.date))
   const result = new Map<string, string>()
 
   for (const holiday of eligible) {
     let date = halfDayDateForHoliday(holiday.date)
-    if (date && (observanceDates.has(date) || (evesAreFullDaysOff && fullDayOffEveName(date, midsummerEves)))) {
-      date = addDays(date, -1)
-    }
-    if (!date || holidayDates.has(date) || !workingSet.has(dayOfWeek(date)) || result.has(date)) continue
+    if (date && evesAreFullDaysOff && fullDayOffEveName(date, midsummerEves)) date = addDays(date, -1)
+    if (!date || redDates.has(date) || !workingSet.has(dayOfWeek(date)) || result.has(date)) continue
     result.set(date, holiday.name)
   }
   return result
@@ -204,8 +201,8 @@ export function midsummerEveSet(holidays: NationalHoliday[]): Set<string> {
 }
 
 /**
- * Name of the full-day-off eve on `date` (Dec 24, Dec 31, Midsummer Eve), or undefined.
- * Callers must only honour this when half days AND evesAreFullDaysOff are enabled.
+ * Name of the eve on `date` (Dec 24, Dec 31, Midsummer Eve), or undefined. It is only free when the user's
+ * evesAreFullDaysOff setting is on.
  */
 export function fullDayOffEveName(date: string, midsummerEves: Set<string>): string | undefined {
   const md = date.slice(5)

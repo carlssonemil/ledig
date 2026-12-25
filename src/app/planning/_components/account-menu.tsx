@@ -1,0 +1,104 @@
+"use client"
+
+import { useState, type Ref } from "react"
+import { useRouter } from "next/navigation"
+import { Popover } from "@base-ui/react/popover"
+import { LogOut, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react"
+import { InlineError } from "@/components/ui/inline-error"
+import { Segmented } from "@/components/ui/segmented"
+import { authClient } from "@/lib/auth/client"
+import type { ThemePreference } from "@/lib/theme"
+import { useThemePreference } from "@/lib/use-theme-preference"
+
+const THEMES: Array<{ value: ThemePreference; label: string; icon: React.ReactNode }> = [
+  { value: "light", label: "Ljust", icon: <Sun aria-hidden /> },
+  { value: "dark", label: "Mörkt", icon: <Moon aria-hidden /> },
+  { value: "system", label: "Auto", icon: <Monitor aria-hidden /> },
+]
+
+/** "Elin Ceder" is EC. Without a name, the first letter of the email. */
+export function initials(name: string, email: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? email.trim()).charAt(0)
+  return letters.toUpperCase() || "?"
+}
+
+const ITEM = "flex h-11 w-full items-center gap-[11px] rounded-md px-2.5 font-medium hover:bg-field disabled:opacity-50 [&_svg]:size-[18px] [&_svg]:text-ink-mute"
+
+export function AccountMenu({ name, email, onSettings, buttonRef }: {
+  name: string
+  email: string
+  /** Missing before setup is finished. */
+  onSettings?: () => void
+  buttonRef?: Ref<HTMLButtonElement>
+}) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useThemePreference()
+  const [leaving, setLeaving] = useState(false)
+  const [error, setError] = useState(false)
+
+  async function signOut() {
+    setLeaving(true)
+    setError(false)
+    try {
+      const result = await authClient.signOut()
+      if (result?.error) throw new Error(result.error.message)
+      router.push("/sign-in")
+      router.refresh()
+    } catch {
+      setError(true)
+      setLeaving(false)
+    }
+  }
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        ref={buttonRef}
+        aria-label="Konto"
+        className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_10%,transparent)] text-[13px] font-semibold hover:bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+      >
+        {initials(name, email)}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner align="end" sideOffset={8} collisionPadding={16} className="z-30">
+          <Popover.Popup
+            initialFocus={(how) => how === "keyboard"}
+            aria-label="Konto"
+            className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0"
+          >
+            <div className="min-w-0 text-[15px] text-ink-mute">
+              {name.trim() && <p className="truncate font-semibold tracking-[-0.02em] text-ink">{name}</p>}
+              <p className="truncate">{email}</p>
+            </div>
+            <div className="grid gap-[7px]">
+              <p aria-hidden className="text-[15px] font-medium">Utseende</p>
+              <Segmented label="Utseende" value={theme} options={THEMES} onChange={setTheme} />
+            </div>
+            {error && <InlineError>Det gick inte att logga ut. Försök igen.</InlineError>}
+            <div className="-mx-2 -mb-2 grid">
+              {onSettings && (
+                <button
+                  type="button"
+                  className={ITEM}
+                  onClick={() => {
+                    setOpen(false)
+                    onSettings()
+                  }}
+                >
+                  <SlidersHorizontal aria-hidden />
+                  Inställningar
+                </button>
+              )}
+              <button type="button" className={ITEM} disabled={leaving} onClick={signOut}>
+                <LogOut aria-hidden />
+                {leaving ? "Loggar ut…" : "Logga ut"}
+              </button>
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}

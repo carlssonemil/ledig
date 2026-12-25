@@ -1,19 +1,19 @@
-# Semester
+# Ledig
 
-Vacation planner for Swedish employees. Set up your leave entitlement once, then plan days on a year grid and timeline that know about Swedish red days, half-day eves and your working week. The UI is in Swedish, and light and dark themes are included.
+Vacation planner for Swedish employees. Set up your vacation once, then see and plan the whole year in one calendar that knows Swedish red days, eves, half-days and your working week. The UI is in Swedish, with light and dark themes. (The repo and hosting keep the app's old name, Semester.)
 
 ## Features
 
-- **Three pools, one budget.** Normal (per accrual year), stored (carried over) and extra (labelled, optional expiry) days. You can have several stored and extra pools. The server picks which pool a day is drawn from.
-- **Accrual year.** The allowance resets on your own accrual date, shown as "Semesterår" next to the calendar-year view.
-- **Swedish holidays.** Fetched from Nager.Date and cached in the database. Half-day eves follow your rule and only apply to red days.
-- **Day and range planning.** Plan a day in a popover, or a whole range in a modal. Both are charged by the same rules and blocked if you would overdraw.
-- **Settings.** Allocation, working days, half-day rules and pools can be edited later. A pool that still has planned days cannot be deleted.
-- **Desktop first**, with a mobile layout.
+- **The year at a glance.** Days left, next vacation, twelve months and a list of what's planned.
+- **Three kinds of days.** Normal (per vacation year), saved and extra, each with its own colour. Saved and extra days come in batches with an optional expiry date, and the one that expires first is used first.
+- **Planning and editing in dialogs**, with undo.
+- **Half-days and marks.** Half-days follow your rule or are marked by hand. A vacation day always costs one whole day. Free days can be marked as workdays.
+- **Any vacation year.** It can start on any date, with a calendar-year view beside it.
+- **Swedish holidays** from Nager.Date, cached in the database.
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Base UI with shadcn-style components, Neon Postgres (raw SQL) and Neon Auth, Vitest.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Base UI, Neon Postgres (raw SQL) and Neon Auth, Vitest.
 
 ## Getting started
 
@@ -36,7 +36,9 @@ Environment variables in `.env.local`:
 Enable Neon Auth on the database first, then apply `db/schema.sql`. It is idempotent.
 
 - **New database:** run `db/schema.sql`.
-- **Existing database:** run `db/migrations/2026-11-16-hardening.sql` once. It removes duplicate normal pools, then adds CHECK constraints and the unique index.
+- **Existing database:** run the files in `db/migrations/` that haven't been run yet, in date order.
+  - `2026-11-16-hardening.sql` removes duplicate normal pools, then adds CHECK constraints and the unique index.
+  - `2026-12-25-ledig.sql` adds `day_marks` and keeps today's half-days as marks. Run it just before releasing Ledig. It can be run again without harm, and the previous version of the app still works afterwards.
 - **Start over:** `db/reset_db.sql` drops the app tables. Run `db/schema.sql` afterwards.
 
 Migrations are applied by hand and never from scripts.

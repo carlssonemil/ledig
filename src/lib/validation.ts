@@ -1,5 +1,9 @@
 import { daysInMonth } from "@/lib/date-key"
+import type { PoolType } from "@/lib/day-map"
 import type { HalfDayRule } from "@/lib/holidays"
+import { MAX_RANGE_DAYS } from "@/lib/pool-rules"
+import type { BatchDraft, SettingsInput } from "@/lib/settings-check"
+import type { Restore, VacationDay } from "@/lib/vacation-edit"
 
 /** Typed result of a validator: a value, or a Swedish error message safe to show the user. */
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -23,7 +27,7 @@ export function parseDate(value: unknown, name = "Datumet"): Parsed<string> {
   return ok(value)
 }
 
-export function parseUuid(value: unknown, name = "Id:t"): Parsed<string> {
+export function parseUuid(value: unknown, name = "Raden"): Parsed<string> {
   return typeof value === "string" && UUID.test(value) ? ok(value) : fail(`${name} är ogiltigt.`)
 }
 
@@ -49,9 +53,9 @@ export function parseYear(value: unknown): Parsed<number> {
 /** Trimmed label, at most 60 characters; null/undefined/blank become null. */
 export function parseLabel(value: unknown): Parsed<string | null> {
   if (value === null || value === undefined) return ok(null)
-  if (typeof value !== "string") return fail("Etiketten är ogiltig.")
+  if (typeof value !== "string") return fail("Namnet är ogiltigt.")
   const trimmed = value.trim()
-  if (trimmed.length > MAX_LABEL_LENGTH) return fail(`Etiketten får vara högst ${MAX_LABEL_LENGTH} tecken.`)
+  if (trimmed.length > MAX_LABEL_LENGTH) return fail(`Namnet får vara högst ${MAX_LABEL_LENGTH} tecken.`)
   return ok(trimmed || null)
 }
 
@@ -71,23 +75,64 @@ export function parseOneOf<T extends string>(value: unknown, allowed: readonly T
     : fail(`${name} är ogiltigt.`)
 }
 
-export const POOL_TYPES = ["normal", "stored", "extra"] as const
-export const HALF_DAY_RULES: readonly HalfDayRule[] = ["before_all", "before_select", "manual"]
-
-export type SettingsFields = {
-  annualDays: number
-  accrualDay: number
-  accrualMonth: number
-  workingDays: number[]
-  halfDaysEnabled: boolean
-  /** null when half days are disabled (stored as NULL). */
-  halfDayRule: HalfDayRule | null
-  evesAreFullDaysOff: boolean
+export const POOL_TYPES: readonly PoolType[] = ["normal", "stored", "extra"]
+/** The days of one vacation, sorted by date. No date twice. */
+export function parseVacationDays(value: unknown): Parsed<VacationDay[]> {
+  if (!Array.isArray(value) || value.length > MAX_RANGE_DAYS) return fail("Ledigheten är ogiltig.")
+  const days: VacationDay[] = []
+  for (const item of value) {
+    const date = parseDate(item?.date)
+    if (!date.ok) return date
+    const poolType = parseOneOf(item.poolType, POOL_TYPES, "Typen")
+    if (!poolType.ok) return poolType
+    const label = parseLabel(item.label)
+    if (!label.ok) return label
+    days.push({ date: date.value, poolType: poolType.value, label: label.value })
+  }
+  if (new Set(days.map((d) => d.date)).size !== days.length) return fail("Ledigheten är ogiltig.")
+  return ok(days.sort((a, b) => a.date.localeCompare(b.date)))
 }
 
-/** The settings shared by onboarding and the settings modal. Feb 29 is a valid accrual start (clamped to Feb 28 in non-leap years). */
-export function parseSettingsFields(input: Record<keyof SettingsFields, unknown>): Parsed<SettingsFields> {
-  const annualDays = parseInteger(input.annualDays, 0, 366, "Antal semesterdagar")
+/** Only sent when undoing, see `resolveVacationEdit`. */
+export function parseRestore(value: unknown): Parsed<Restore[]> {
+  if (value === undefined) return ok([])
+  if (!Array.isArray(value) || value.length > MAX_RANGE_DAYS) return fail("Ledigheten är ogiltig.")
+  const restore: Restore[] = []
+  for (const item of value) {
+    const date = parseDate(item?.date)
+    if (!date.ok) return date
+    const poolId = parseUuid(item.poolId)
+    if (!poolId.ok) return poolId
+    const level = parseInteger(item.level, 0, 10_000, "Antal dagar")
+    if (!level.ok) return level
+    restore.push({ date: date.value, poolId: poolId.value, level: level.value })
+  }
+  return ok(restore)
+}
+
+export const HALF_DAY_RULES: readonly HalfDayRule[] = ["none", "before_all", "before_select"]
+export const MAX_ANNUAL_DAYS = 366
+const MAX_BATCHES = 50
+
+/** A batch of saved or extra days. Half days are let through here: checkSettings only allows them unchanged. */
+function parseBatch(input: Partial<Record<keyof BatchDraft, unknown>> | null | undefined): Parsed<BatchDraft> {
+  const id = input?.id === null || input?.id === undefined ? ok(null) : parseUuid(input.id)
+  if (!id.ok) return id
+  const poolType = parseOneOf(input?.poolType, ["stored", "extra"] as const, "Typen")
+  if (!poolType.ok) return poolType
+  const label = parseLabel(input?.label)
+  if (!label.ok) return label
+  const dayCount = parseDayCount(input?.dayCount, id.value === null ? 1 : 0, 1000, "Antal dagar")
+  if (!dayCount.ok) return dayCount
+  const expiryDate = parseOptionalDate(input?.expiryDate, "Datumet")
+  if (!expiryDate.ok) return expiryDate
+  return ok({ id: id.value, poolType: poolType.value, label: label.value, dayCount: dayCount.value, expiryDate: expiryDate.value })
+}
+
+/** Everything settings and setup save. Feb 29 is a valid start (clamped to Feb 28 in non-leap years). */
+export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, unknown>> | null | undefined): Parsed<SettingsInput> {
+  if (!input || typeof input !== "object") return fail("Ogiltiga inställningar.")
+  const annualDays = parseInteger(input.annualDays, 0, MAX_ANNUAL_DAYS, "Antal semesterdagar")
   if (!annualDays.ok) return annualDays
   const accrualMonth = parseInteger(input.accrualMonth, 1, 12, "Månaden")
   if (!accrualMonth.ok) return accrualMonth
@@ -98,41 +143,37 @@ export function parseSettingsFields(input: Record<keyof SettingsFields, unknown>
   if (!Array.isArray(wd) || wd.length === 0 || wd.length > 7 || !wd.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
     return fail("Välj minst en arbetsdag.")
   }
-  const workingDays = [...new Set(wd as number[])].sort((a, b) => a - b)
-
-  const halfDaysEnabled = parseBoolean(input.halfDaysEnabled, "Halvdagsinställningen")
-  if (!halfDaysEnabled.ok) return halfDaysEnabled
-  const evesAreFullDaysOff = parseBoolean(input.evesAreFullDaysOff, "Inställningen för lediga aftnar")
+  const halfDayRule = parseOneOf(input.halfDayRule, HALF_DAY_RULES, "Halvdagsregeln")
+  if (!halfDayRule.ok) return halfDayRule
+  const evesAreFullDaysOff = parseBoolean(input.evesAreFullDaysOff, "Inställningen för aftnar")
   if (!evesAreFullDaysOff.ok) return evesAreFullDaysOff
 
-  let halfDayRule: HalfDayRule | null = null
-  if (halfDaysEnabled.value) {
-    const rule = parseOneOf(input.halfDayRule, HALF_DAY_RULES, "Halvdagsregeln")
-    if (!rule.ok) return rule
-    halfDayRule = rule.value
+  if (!Array.isArray(input.batches) || input.batches.length > MAX_BATCHES) return fail("Ogiltiga sparade eller extra dagar.")
+  const batches: BatchDraft[] = []
+  for (const item of input.batches) {
+    const b = parseBatch(item)
+    if (!b.ok) return b
+    if (b.value.id !== null && batches.some((other) => other.id === b.value.id)) return fail("Ogiltiga sparade eller extra dagar.")
+    batches.push(b.value)
+  }
+
+  if (!Array.isArray(input.removed) || input.removed.length > MAX_BATCHES) return fail("Ogiltiga sparade eller extra dagar.")
+  const removed: string[] = []
+  for (const item of input.removed) {
+    const id = parseUuid(item)
+    if (!id.ok) return id
+    if (batches.some((b) => b.id === id.value)) return fail("Ogiltiga sparade eller extra dagar.")
+    removed.push(id.value)
   }
 
   return ok({
     annualDays: annualDays.value,
     accrualDay: accrualDay.value,
     accrualMonth: accrualMonth.value,
-    workingDays,
-    halfDaysEnabled: halfDaysEnabled.value,
-    halfDayRule,
+    workingDays: [...new Set(wd as number[])].sort((a, b) => a - b),
+    halfDayRule: halfDayRule.value,
     evesAreFullDaysOff: evesAreFullDaysOff.value,
+    batches,
+    removed,
   })
-}
-
-export type ParsedBatch = { label: string | null; count: number; expiryDate: string | null }
-
-/** A new stored/extra batch. Extra batches need a label; both need a positive count. */
-export function parseBatch(input: { label?: unknown; count?: unknown; expiryDate?: unknown }, kind: "stored" | "extra"): Parsed<ParsedBatch> {
-  const label = parseLabel(input.label)
-  if (!label.ok) return label
-  if (kind === "extra" && !label.value) return fail("Extra dagar behöver en etikett.")
-  const count = parseDayCount(input.count, 0.5, 1000, "Antal dagar")
-  if (!count.ok) return count
-  const expiryDate = parseOptionalDate(input.expiryDate, "Utgångsdatumet")
-  if (!expiryDate.ok) return expiryDate
-  return ok({ label: label.value, count: count.value, expiryDate: expiryDate.value })
 }
