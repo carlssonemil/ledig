@@ -3,7 +3,7 @@ import type { PoolType } from "@/lib/day-map"
 import type { HalfDayRule } from "@/lib/holidays"
 import { MAX_RANGE_DAYS } from "@/lib/pool-rules"
 import type { BatchDraft, SettingsInput } from "@/lib/settings-check"
-import type { VacationDay } from "@/lib/vacation-edit"
+import type { Restore, VacationDay } from "@/lib/vacation-edit"
 
 /** Typed result of a validator: a value, or a Swedish error message safe to show the user. */
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -93,6 +93,23 @@ export function parseVacationDays(value: unknown): Parsed<VacationDay[]> {
   return ok(days.sort((a, b) => a.date.localeCompare(b.date)))
 }
 
+/** Only sent when undoing, see `resolveVacationEdit`. */
+export function parseRestore(value: unknown): Parsed<Restore[]> {
+  if (value === undefined) return ok([])
+  if (!Array.isArray(value) || value.length > MAX_RANGE_DAYS) return fail("Ledigheten är ogiltig.")
+  const restore: Restore[] = []
+  for (const item of value) {
+    const date = parseDate(item?.date)
+    if (!date.ok) return date
+    const poolId = parseUuid(item.poolId)
+    if (!poolId.ok) return poolId
+    const level = parseInteger(item.level, 0, 10_000, "Antal dagar")
+    if (!level.ok) return level
+    restore.push({ date: date.value, poolId: poolId.value, level: level.value })
+  }
+  return ok(restore)
+}
+
 export const HALF_DAY_RULES: readonly HalfDayRule[] = ["none", "before_all", "before_select"]
 export const MAX_ANNUAL_DAYS = 366
 const MAX_BATCHES = 50
@@ -140,6 +157,15 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
     batches.push(b.value)
   }
 
+  if (!Array.isArray(input.removed) || input.removed.length > MAX_BATCHES) return fail("Ogiltiga sparade eller extra dagar.")
+  const removed: string[] = []
+  for (const item of input.removed) {
+    const id = parseUuid(item)
+    if (!id.ok) return id
+    if (batches.some((b) => b.id === id.value)) return fail("Ogiltiga sparade eller extra dagar.")
+    removed.push(id.value)
+  }
+
   return ok({
     annualDays: annualDays.value,
     accrualDay: accrualDay.value,
@@ -148,5 +174,6 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
     halfDayRule: halfDayRule.value,
     evesAreFullDaysOff: evesAreFullDaysOff.value,
     batches,
+    removed,
   })
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { eachDay } from "./date-key"
+import { buildMonths } from "./planning-utils"
 import {
   balanceWindowFor, defaultYear, hasOwnVacationYear, loadedMonths, parseView, parseYearParam, windowContains, yearAfterViewSwitch,
 } from "./year-window"
@@ -38,6 +40,22 @@ describe("balanceWindowFor", () => {
   it("vacation-year view: the one starting in the viewed year, 29 February clamped", () => {
     expect(balanceWindowFor("accrual", 2026, MID_APRIL, "2026-04-10")).toEqual({ start: "2026-04-15", end: "2027-04-14" })
     expect(balanceWindowFor("accrual", 2027, { month: 2, day: 29 }, "2027-01-01")).toEqual({ start: "2027-02-28", end: "2028-02-28" })
+  })
+})
+
+describe("a vacation year starting in the middle of a month", () => {
+  it("shows today every day of the year, from the year the page opens on", () => {
+    for (const accrual of [JAN, APRIL, MID_APRIL, { month: 1, day: 15 }, { month: 2, day: 29 }, { month: 12, day: 31 }]) {
+      const hidden = eachDay("2027-01-01", "2028-12-31").filter((d) => !windowContains(defaultYear("accrual", accrual, d), "accrual", accrual, d))
+      expect(hidden).toEqual([])
+    }
+  })
+  it("has the month it ends in as a thirteenth", () => {
+    expect(buildMonths(2027, "accrual", MID_APRIL)).toHaveLength(13)
+    expect(buildMonths(2027, "accrual", MID_APRIL).at(-1)).toEqual({ year: 2028, month: 3 })
+    expect(buildMonths(2027, "accrual", APRIL)).toHaveLength(12)
+    expect(buildMonths(2027, "calendar", MID_APRIL)).toHaveLength(12)
+    expect(loadedMonths(2027, MID_APRIL).at(-1)).toEqual({ year: 2028, month: 6 })
   })
 })
 

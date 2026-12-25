@@ -52,7 +52,10 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const { settings, dayMap, pools, planned, holidayWarning } = data
   const accrual = accrualOf(settings)
 
-  const months = useMemo(() => buildMonths(year, view, settings.accrualMonth), [year, view, settings.accrualMonth])
+  const months = useMemo(
+    () => buildMonths(year, view, { month: settings.accrualMonth, day: settings.accrualDay }),
+    [year, view, settings.accrualMonth, settings.accrualDay],
+  )
   const { startKey, endKey } = windowBounds(months)
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
   const periodOn = useMemo(() => new Map(periods.flatMap((p) => p.dates.map((d) => [d, p]))), [periods])
@@ -208,7 +211,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             closeDialog()
             showToast({
               text: next.length > 0 ? "Ändringarna är sparade." : `${label ?? "Ledigheten"} är borttagen.`,
-              undo: undo(() => saveVacationAction({ expected: next, next: expected })),
+              undo: undo(() => saveVacationAction({ expected: next, next: expected, restore: result.restore })),
             })
             return null
           }}

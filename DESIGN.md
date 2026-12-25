@@ -60,7 +60,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 ## Layout
 
 - **Banner:** inset 12px from the window (8px on phone). Logo and account button, then one sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
-- **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
+- **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
 - When the vacation year doesn't start on 1 January, "Semesterår / Kalenderår" comes after the arrows and the legend moves to its own row.
 - Nothing scrolls sideways at 390px.
 

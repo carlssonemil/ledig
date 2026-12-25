@@ -19,7 +19,7 @@ describe("resolveVacationEdit", () => {
   it("keeps the batch of a day whose kind is unchanged, even an expired or overdrawn one", () => {
     const pools = [pool("n", "normal", 25), pool("s1", "stored", 0, "2027-01-31"), pool("s2", "stored", 5)]
     const r = resolveVacationEdit({ planned, expected, next: expected.map((d) => ({ ...d, label: "Resa" })), pools, accrual })
-    expect(r).toEqual({ ok: true, remove: [], write: [{ date: "2027-07-05", poolId: "n", label: "Resa" }, { date: "2027-07-06", poolId: "s1", label: "Resa" }] })
+    expect(r).toMatchObject({ ok: true, remove: [], write: [{ date: "2027-07-05", poolId: "n", label: "Resa" }, { date: "2027-07-06", poolId: "s1", label: "Resa" }] })
   })
   it("gives new and changed days the batch expiring first, after freeing removed and changed days", () => {
     const pools = [pool("n", "normal", 1), pool("s1", "stored", 1, "2027-12-31"), pool("s2", "stored", 1, "2028-12-31")]
@@ -41,9 +41,39 @@ describe("resolveVacationEdit", () => {
     const r = resolveVacationEdit({ planned: [entry("2027-08-02", "s1", "stored", "Annat")], expected: [], next: [day("2027-07-06", "stored")], pools: [pool("s1", "stored", 1)], accrual })
     expect(r).toEqual({ ok: false, reason: "short", error: "Dagarna räcker inte." })
   })
+  describe("undoing with the places the days had", () => {
+    const five = Array.from({ length: 5 }, (_, i) => `2027-07-${12 + i}`)
+    const deleted = five.map((d) => entry(d, "n", "normal"))
+    const others = Array.from({ length: 21 }, (_, i) => entry(addDays("2027-03-01", i), "n", "normal", "Annat"))
+    const days = five.map((d) => day(d, "normal"))
+    const pools = [pool("n", "normal", 25), pool("s1", "stored", 1, "2027-01-31")]
+    const removal = resolveVacationEdit({ planned: [...others, ...deleted], expected: days, next: [], pools, accrual })
+    const restore = removal.ok ? removal.restore : []
+
+    it("works although too many days were planned from the start", () => {
+      expect(restore[0]).toEqual({ date: "2027-07-12", poolId: "n", level: 26 })
+      const back = resolveVacationEdit({ planned: others, expected: [], next: days, pools, accrual, restore })
+      expect(back.ok && back.write.map((w) => w.poolId)).toEqual(["n", "n", "n", "n", "n"])
+    })
+    it("is refused when one of the days has been used since", () => {
+      const since = [...others, entry("2027-09-01", "n", "normal", "Nytt")]
+      expect(resolveVacationEdit({ planned: since, expected: [], next: days, pools, accrual, restore }).ok).toBe(false)
+    })
+    it("gives a day back to its own batch, even one that has expired", () => {
+      const next = [day("2027-07-06", "stored")]
+      const back = resolveVacationEdit({ planned: [], expected: [], next, pools, accrual, restore: [{ date: "2027-07-06", poolId: "s1", level: 1 }] })
+      expect(back.ok && back.write[0].poolId).toBe("s1")
+    })
+    it("ignores a batch of another kind or somebody else's", () => {
+      const next = [day("2027-07-06", "stored")]
+      for (const poolId of ["n", "unknown"]) {
+        expect(resolveVacationEdit({ planned: [], expected: [], next, pools, accrual, restore: [{ date: "2027-07-06", poolId, level: 9 }] }).ok).toBe(false)
+      }
+    })
+  })
   it("deletes, and an undo restores each day's own name", () => {
     const pools = [pool("n", "normal", 25), pool("s1", "stored", 5)]
-    expect(resolveVacationEdit({ planned, expected, next: [], pools, accrual })).toEqual({ ok: true, remove: ["2027-07-05", "2027-07-06"], write: [] })
+    expect(resolveVacationEdit({ planned, expected, next: [], pools, accrual })).toMatchObject({ ok: true, remove: ["2027-07-05", "2027-07-06"], write: [] })
     const back = resolveVacationEdit({ planned: [], expected: [], next: [day("2027-07-05", "normal", null), day("2027-07-06", "stored", "Resa")], pools, accrual })
     expect(back.ok && back.write.map((w) => w.label)).toEqual([null, "Resa"])
   })

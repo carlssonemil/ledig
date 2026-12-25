@@ -35,7 +35,7 @@ export function calendarViewAnchor(viewedYear: number, todayKey: string): string
   return todayKey.startsWith(`${viewedYear}-`) ? todayKey : `${viewedYear}-01-01`
 }
 
-const windowOf = (date: string, accrual: Accrual): AccrualWindow => accrualWindowForDate(date, accrual.month, accrual.day)
+export const windowOf = (date: string, accrual: Accrual): AccrualWindow => accrualWindowForDate(date, accrual.month, accrual.day)
 const validOn = (p: PoolInfo, date: string) =>
   p.poolType === "normal" || (p.accrualDate <= date && (p.expiryDate === null || date <= p.expiryDate))
 
@@ -87,7 +87,8 @@ export function assignDays(
   return { assignments, missing }
 }
 
-function usedIn(pool: PoolInfo, usage: readonly Usage[], window: AccrualWindow): number {
+/** Days used from a pool. Normal days are counted within the vacation year. */
+export function usedIn(pool: PoolInfo, usage: readonly Usage[], window: AccrualWindow): number {
   return usage.filter((u) => u.poolId === pool.id && (pool.poolType !== "normal" || (u.date >= window.start && u.date <= window.end))).length
 }
 

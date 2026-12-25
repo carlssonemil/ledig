@@ -21,8 +21,9 @@ export type SettingsInput = {
   workingDays: number[]
   halfDayRule: HalfDayRule
   evesAreFullDaysOff: boolean
-  /** All batches the user should have afterwards: a saved batch that isn't listed is removed. */
   batches: BatchDraft[]
+  /** Ids of the batches the user removed. A batch in neither list was added somewhere else and is left alone. */
+  removed: string[]
 }
 
 export type CurrentSettings = { annualDays: number; pools: PoolInfo[]; planned: readonly PlannedEntry[] }
@@ -54,7 +55,7 @@ export function checkSettings(input: SettingsInput, current: CurrentSettings, to
   for (const pool of saved) {
     const days = current.planned.filter((p) => p.poolId === pool.id)
     const wanted = input.batches.find((b) => b.id === pool.id)
-    if (!wanted && days.length > 0) {
+    if (input.removed.includes(pool.id) && days.length > 0) {
       const names = [...new Set(days.map((d) => d.label ?? UNNAMED))]
       return {
         batchId: pool.id,

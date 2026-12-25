@@ -28,7 +28,7 @@ const VACATIONS: Array<[name: string, kind: PoolType, from: string, to: string]>
 ]
 
 export function exampleYear() {
-  const months = buildMonths(EXAMPLE_YEAR, "calendar", 1)
+  const months = buildMonths(EXAMPLE_YEAR, "calendar", { month: 1, day: 1 })
   const base = { months, settings: SETTINGS, holidays: HOLIDAYS, marks: new Map() }
   const empty = buildDayMap({ ...base, planned: [] })
   const planned: PlannedEntry[] = VACATIONS.flatMap(([label, poolType, from, to]) =>

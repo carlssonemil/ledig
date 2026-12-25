@@ -7,6 +7,7 @@ import type { Settings } from "@/lib/settings-row"
 export function draftFrom(settings: Settings, pools: PoolInfo[]): SettingsInput {
   return {
     ...settings,
+    removed: [],
     batches: pools.flatMap((p) =>
       p.poolType === "normal"
         ? []

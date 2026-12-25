@@ -8,8 +8,8 @@ import { createDayClassifier } from "@/lib/day-calendar"
 import type { PoolType } from "@/lib/day-map"
 import { getHolidaysForRange } from "@/lib/holidays"
 import { assignDays, inclusiveDayCount, MAX_RANGE_DAYS, PLAN_ORDER } from "@/lib/pool-rules"
-import { parseDate, parseLabel, parseVacationDays, POOL_TYPES } from "@/lib/validation"
-import { resolveVacationEdit, type VacationDay } from "@/lib/vacation-edit"
+import { parseDate, parseLabel, parseRestore, parseVacationDays, POOL_TYPES } from "@/lib/validation"
+import { resolveVacationEdit, type Restore, type VacationDay } from "@/lib/vacation-edit"
 import { lockVacationState, readMarks } from "@/lib/vacation-state"
 
 export interface PlanRangeInput {
@@ -88,15 +88,20 @@ export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true
 
 /**
  * Saves a whole edit of one vacation in one transaction, or nothing. `expected` is how it looked when the user
- * started; if it has changed since, nothing is saved. Deleting is an empty `next`, undoing swaps the two.
+ * started; if it has changed since, nothing is saved. Deleting is an empty `next`. Undoing swaps the two and sends
+ * back `restore`, so that the days get the places they had.
  */
-export async function saveVacationAction(input: { expected: VacationDay[]; next: VacationDay[] }): Promise<{ ok: true } | { error: string }> {
+export async function saveVacationAction(
+  input: { expected: VacationDay[]; next: VacationDay[]; restore?: Restore[] },
+): Promise<{ ok: true; restore: Restore[] } | { error: string }> {
   const userId = await requireUserId()
 
   const expected = parseVacationDays(input?.expected)
   if (!expected.ok) return { error: expected.error }
   const next = parseVacationDays(input.next)
   if (!next.ok) return { error: next.error }
+  const restore = parseRestore(input.restore)
+  if (!restore.ok) return { error: restore.error }
 
   try {
     return await withTransaction(async (tx) => {
@@ -104,14 +109,14 @@ export async function saveVacationAction(input: { expected: VacationDay[]; next:
       if (!state) return { error: NO_PROFILE }
       const { settings, pools, planned } = state
       const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
-      const result = resolveVacationEdit({ planned, expected: expected.value, next: next.value, pools, accrual })
+      const result = resolveVacationEdit({ planned, expected: expected.value, next: next.value, pools, accrual, restore: restore.value })
       if (!result.ok) return { error: result.error }
 
       if (result.remove.length > 0) {
         await tx.query(`DELETE FROM planned_days WHERE user_id = $1 AND date = ANY($2::date[])`, [userId, result.remove])
       }
       await writeDays(tx, userId, result.write)
-      return { ok: true as const }
+      return { ok: true as const, restore: result.restore }
     })
   } catch (e) {
     console.error("saveVacationAction failed", e)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseDate, parseLabel, parseSettingsInput, parseUuid, parseVacationDays, parseYear } from "./validation"
+import { parseDate, parseLabel, parseRestore, parseSettingsInput, parseUuid, parseVacationDays, parseYear } from "./validation"
 
 const valid = {
   annualDays: 25,
@@ -9,6 +9,7 @@ const valid = {
   halfDayRule: "before_all",
   evesAreFullDaysOff: false,
   batches: [],
+  removed: [],
 }
 
 describe("parseDate", () => {
@@ -91,6 +92,27 @@ describe("parseVacationDays", () => {
   it("rejects bad days, unknown kinds and the same date twice", () => {
     for (const v of [null, [null], [{ ...day, date: "x" }], [{ ...day, poolType: "x" }], [day, day], Array(367).fill(day)]) {
       expect(parseVacationDays(v).ok).toBe(false)
+    }
+  })
+})
+
+describe("parseSettingsInput, removed batches", () => {
+  const id = "123e4567-e89b-12d3-a456-426614174000"
+  it("must be ids, and not also be kept", () => {
+    expect(parseSettingsInput({ ...valid, removed: [id] })).toMatchObject({ ok: true, value: { removed: [id] } })
+    expect(parseSettingsInput({ ...valid, removed: ["x"] }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, removed: undefined }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, removed: [id], batches: [{ id, poolType: "stored", label: null, dayCount: 1, expiryDate: null }] }).ok).toBe(false)
+  })
+})
+
+describe("parseRestore", () => {
+  const poolId = "123e4567-e89b-12d3-a456-426614174000"
+  it("is optional and checked", () => {
+    expect(parseRestore(undefined)).toEqual({ ok: true, value: [] })
+    expect(parseRestore([{ date: "2027-07-12", poolId, level: 26 }])).toEqual({ ok: true, value: [{ date: "2027-07-12", poolId, level: 26 }] })
+    for (const bad of ["x", [null], [{ date: "2027-02-30", poolId, level: 1 }], [{ date: "2027-07-12", poolId: "n", level: 1 }], [{ date: "2027-07-12", poolId, level: 1.5 }]]) {
+      expect(parseRestore(bad).ok).toBe(false)
     }
   })
 })

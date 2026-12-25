@@ -47,9 +47,10 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
     edit(batches.length, "input")
   }
   const remove = (index: number) => {
-    const next = { ...draft, batches: batches.filter((_, i) => i !== index) }
+    const { id } = batches[index]
+    const next = { ...draft, batches: batches.filter((_, i) => i !== index), removed: id ? [...draft.removed, id] : draft.removed }
     const found = checkSettings(next, current, todayKey)
-    if (found?.batchId && found.batchId === batches[index].id) return setBlocked(found.error)
+    if (found?.batchId && found.batchId === id) return setBlocked(found.error)
     onChange(next)
     edit(null, "[data-add]")
   }

@@ -40,7 +40,7 @@ export function balanceWindowFor(view: ViewMode, year: number, accrual: Accrual,
 
 /** Whether the months shown for (year, view) contain `todayKey`. */
 export function windowContains(year: number, view: ViewMode, accrual: Accrual, todayKey: string): boolean {
-  const { startKey, endKey } = windowBounds(buildMonths(year, view, accrual.month))
+  const { startKey, endKey } = windowBounds(buildMonths(year, view, accrual))
   return todayKey >= startKey && todayKey <= endKey
 }
 
@@ -57,7 +57,7 @@ const MONTHS_AFTER = 3
  * New Year can be planned and counted without changing year first.
  */
 export function loadedMonths(year: number, accrual: Accrual): MonthRange[] {
-  const lastOfViews = 11 + (accrual.month - 1)
+  const lastOfViews = accrual.month - 1 + buildMonths(year, "accrual", accrual).length - 1
   return Array.from({ length: MONTHS_BEFORE + lastOfViews + 1 + MONTHS_AFTER }, (_, i) => {
     const offset = i - MONTHS_BEFORE
     return { year: year + Math.floor(offset / 12), month: ((offset % 12) + 12) % 12 }

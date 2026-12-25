@@ -156,7 +156,7 @@ describe("formatting helpers", () => {
 })
 
 describe("window helpers", () => {
-  const months = buildMonths(2026, "accrual", 4)
+  const months = buildMonths(2026, "accrual", { month: 4, day: 1 })
   it("derives window bounds", () => {
     expect(windowBounds(months)).toEqual({ startKey: "2026-04-01", endKey: "2027-03-31" })
   })

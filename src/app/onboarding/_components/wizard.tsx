@@ -24,6 +24,7 @@ const START: SettingsInput = {
   halfDayRule: "none",
   evesAreFullDaysOff: true,
   batches: [],
+  removed: [],
 }
 const STEPS = 3
 

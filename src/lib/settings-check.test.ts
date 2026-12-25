@@ -10,21 +10,24 @@ const batch = (o: Partial<BatchDraft> = {}): BatchDraft => ({ id: "s", poolType:
 const planned = (n: number, poolId: string, label: string | null, month = "05"): PlannedEntry[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${month}${i}${poolId}`, date: `2027-${month}-${String(i + 1).padStart(2, "0")}`, label, poolId, poolType: poolId === "n" ? "normal" : "stored" }))
 const input = (o: Partial<SettingsInput> = {}): SettingsInput => ({
-  annualDays: 25, accrualDay: 1, accrualMonth: 1, workingDays: [1, 2, 3, 4, 5], halfDayRule: "none", evesAreFullDaysOff: true, batches: [batch()], ...o,
+  annualDays: 25, accrualDay: 1, accrualMonth: 1, workingDays: [1, 2, 3, 4, 5], halfDayRule: "none", evesAreFullDaysOff: true, batches: [batch()], removed: [], ...o,
 })
 const current = (p: PlannedEntry[] = [], total = 5) => ({ annualDays: 25, pools: [pool("n", "normal", 25), pool("s", "stored", total, "Från 2025")], planned: p })
 
 describe("checkSettings", () => {
   it("passes when nothing is in the way", () => {
     expect(checkSettings(input(), current(), TODAY)).toBeNull()
-    expect(checkSettings(input({ batches: [] }), current(), TODAY)).toBeNull()
+    expect(checkSettings(input({ batches: [], removed: ["s"] }), current(), TODAY)).toBeNull()
+  })
+  it("a batch added somewhere else since the dialog opened is left alone, planned days or not", () => {
+    expect(checkSettings(input({ batches: [] }), current(planned(3, "s", "Sommar")), TODAY)).toBeNull()
   })
   it("a batch with planned days can't be removed; the message names the vacations once each", () => {
     const p = [...planned(3, "s", "Sommar"), ...planned(1, "s", "Höstlov", "10"), ...planned(1, "s", null, "11")]
-    expect(checkSettings(input({ batches: [] }), current(p), TODAY)).toEqual({
+    expect(checkSettings(input({ batches: [], removed: ["s"] }), current(p), TODAY)).toEqual({
       batchId: "s", error: "Från 2025 kan inte tas bort. 5 dagar är planerade i Sommar, Höstlov och Ledigt.",
     })
-    expect(checkSettings(input({ batches: [] }), current(p.slice(0, 1)), TODAY)?.error).toBe("Från 2025 kan inte tas bort. 1 dag är planerad i Sommar.")
+    expect(checkSettings(input({ batches: [], removed: ["s"] }), current(p.slice(0, 1)), TODAY)?.error).toBe("Från 2025 kan inte tas bort. 1 dag är planerad i Sommar.")
   })
   it("a batch can't be lowered below its planned days", () => {
     expect(checkSettings(input({ batches: [batch({ dayCount: 2 })] }), current(planned(3, "s", "Sommar")), TODAY)).toEqual({

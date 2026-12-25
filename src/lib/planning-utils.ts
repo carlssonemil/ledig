@@ -2,12 +2,16 @@ import { addDays, daysInMonth, pad2 } from "@/lib/date-key"
 
 export type ViewMode = "calendar" | "accrual"
 
-export function buildMonths(year: number, view: ViewMode, accrualMonth: number) {
+/**
+ * The months of a year. A vacation year that starts in the middle of a month also ends in the middle of one, so it
+ * touches thirteen.
+ */
+export function buildMonths(year: number, view: ViewMode, accrual: { month: number; day: number }) {
   if (view === "calendar") {
     return Array.from({ length: 12 }, (_, i) => ({ year, month: i }))
   }
-  const startIdx = accrualMonth - 1
-  return Array.from({ length: 12 }, (_, i) => {
+  const startIdx = accrual.month - 1
+  return Array.from({ length: accrual.day === 1 ? 12 : 13 }, (_, i) => {
     const offset = startIdx + i
     return { year: year + Math.floor(offset / 12), month: offset % 12 }
   })

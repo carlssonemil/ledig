@@ -37,11 +37,7 @@ export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: tr
       )
       await query(`UPDATE vacation_day_pools SET day_count = $2 WHERE user_id = $1 AND pool_type = 'normal'`, [userId, s.annualDays])
 
-      const kept = s.batches.flatMap((b) => (b.id ? [b.id] : []))
-      await query(
-        `DELETE FROM vacation_day_pools WHERE user_id = $1 AND pool_type IN ('stored', 'extra') AND NOT (id = ANY($2::uuid[]))`,
-        [userId, kept],
-      )
+      await query(`DELETE FROM vacation_day_pools WHERE user_id = $1 AND pool_type IN ('stored', 'extra') AND id = ANY($2::uuid[])`, [userId, s.removed])
       for (const b of s.batches) {
         if (b.id) {
           await query(

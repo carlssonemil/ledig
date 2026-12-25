@@ -1,12 +1,15 @@
 import { addDays } from "@/lib/date-key"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { isFree, type DayMap, type PoolType } from "@/lib/day-map"
-import { assignDays, type Accrual, type PoolInfo } from "@/lib/pool-rules"
+import { assignDays, usedIn, windowOf, type Accrual, type PoolInfo, type Usage } from "@/lib/pool-rules"
 
 export type VacationDay = { date: string; poolType: PoolType; label: string | null }
 
+/** Where a day was before a change: its batch, and how many days were used from it (that vacation year) at the time. */
+export type Restore = { date: string; poolId: string; level: number }
+
 export type EditResult =
-  | { ok: true; remove: string[]; write: Array<{ date: string; poolId: string; label: string | null }> }
+  | { ok: true; remove: string[]; write: Array<{ date: string; poolId: string; label: string | null }>; restore: Restore[] }
   | { ok: false; reason: "changed" | "short"; error: string }
 
 const CHANGED: EditResult = {
@@ -19,6 +22,8 @@ const CHANGED: EditResult = {
  * Turns "it looked like `expected`, make it `next`" into rows to delete and write, or says why not. The server
  * saves with it and the edit dialog uses it to know which steps are possible.
  * Days whose kind doesn't change keep their batch and are never checked again, so an old vacation can always be renamed.
+ * `restore` is what the change being undone returned: a day gets its old place back even if the batch has expired or
+ * was already overdrawn, as long as nothing else has been taken from it since.
  */
 export function resolveVacationEdit(input: {
   planned: readonly PlannedEntry[]
@@ -26,8 +31,9 @@ export function resolveVacationEdit(input: {
   next: readonly VacationDay[]
   pools: PoolInfo[]
   accrual: Accrual
+  restore?: readonly Restore[]
 }): EditResult {
-  const { planned, expected, next, pools, accrual } = input
+  const { planned, expected, next, pools, accrual, restore = [] } = input
   const plannedOn = new Map(planned.map((p) => [p.date, p]))
   const expectedDates = new Set(expected.map((d) => d.date))
   const nextDates = new Set(next.map((d) => d.date))
@@ -42,19 +48,33 @@ export function resolveVacationEdit(input: {
   const keeps = (d: VacationDay) => plannedOn.get(d.date)?.poolType === d.poolType
   const kept = new Map(next.filter(keeps).map((d) => [d.date, plannedOn.get(d.date)!.poolId]))
   const usage = planned.filter((p) => !expectedDates.has(p.date) || kept.has(p.date))
+  const usedOn = (pool: PoolInfo, date: string, rows: readonly Usage[]) => usedIn(pool, rows, windowOf(date, accrual))
+
+  const back: Usage[] = []
+  for (const d of next) {
+    const was = kept.has(d.date) ? undefined : restore.find((r) => r.date === d.date)
+    const pool = was && pools.find((p) => p.id === was.poolId && p.poolType === d.poolType)
+    if (pool && usedOn(pool, d.date, [...usage, ...back]) < was.level) back.push({ date: d.date, poolId: pool.id })
+  }
+  const placed = new Map([...kept, ...back.map((b): [string, string] => [b.date, b.poolId])])
   const { assignments, missing } = assignDays(
-    next.filter((d) => !kept.has(d.date)).map((d) => ({ date: d.date, poolTypes: [d.poolType] })),
+    next.filter((d) => !placed.has(d.date)).map((d) => ({ date: d.date, poolTypes: [d.poolType] })),
     pools,
-    usage,
+    [...usage, ...back],
     accrual,
   )
   if (missing.length > 0) return { ok: false, reason: "short", error: "Dagarna räcker inte." }
 
-  const poolFor = new Map([...kept, ...assignments.map((a): [string, string] => [a.date, a.poolId])])
+  const poolFor = new Map([...placed, ...assignments.map((a): [string, string] => [a.date, a.poolId])])
   return {
     ok: true,
     remove: expected.filter((d) => !nextDates.has(d.date)).map((d) => d.date),
     write: next.map((d) => ({ date: d.date, poolId: poolFor.get(d.date)!, label: d.label })),
+    restore: expected.map(({ date }) => {
+      const { poolId } = plannedOn.get(date)!
+      const pool = pools.find((p) => p.id === poolId)
+      return { date, poolId, level: pool ? usedOn(pool, date, planned) : 0 }
+    }),
   }
 }
 
