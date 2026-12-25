@@ -10,6 +10,7 @@ import { YearFields } from "@/components/settings-fields/year-fields"
 import { Button } from "@/components/ui/button"
 import { InlineError } from "@/components/ui/inline-error"
 import { DEFAULT_WORKING_DAYS } from "@/lib/planner-constants"
+import { isRedirecting } from "@/lib/redirecting"
 import type { SettingsInput } from "@/lib/settings-check"
 import { totalSentence, workSentence, yearSentence } from "@/lib/setup-copy"
 import { useSubmit } from "@/lib/use-submit"
@@ -50,7 +51,8 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
     void submit(async () => {
       try {
         return (await saveOnboardingAction(draft))?.error ?? null
-      } catch {
+      } catch (e) {
+        if (isRedirecting(e)) return null
         return "Det gick inte att spara. Kontrollera anslutningen och försök igen."
       }
     })

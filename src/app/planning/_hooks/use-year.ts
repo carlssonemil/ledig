@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { fetchYearDataAction } from "@/actions/year-data"
+import { isRedirecting } from "@/lib/redirecting"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
 import type { YearData } from "@/lib/year-data-loader"
 import { defaultYear, parseView, parseYearParam, yearAfterViewSwitch, type ViewMode } from "@/lib/year-window"
@@ -106,7 +107,9 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
         let saved: R
         try {
           saved = await job()
-        } catch {
+        } catch (e) {
+          // Logged out meanwhile: the login page is on its way, so whatever is waiting just keeps waiting.
+          if (isRedirecting(e)) return new Promise<never>(() => {})
           return { error: CONNECTION }
         }
         if ("error" in saved) return saved

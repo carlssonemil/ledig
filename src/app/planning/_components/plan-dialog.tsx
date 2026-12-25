@@ -9,8 +9,7 @@ import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
 import type { DayMark, MonthRange, PoolType } from "@/lib/day-map"
 import { markAction } from "@/lib/day-marks"
-import { planHeadline, previewPlan } from "@/lib/plan-preview"
-import { balanceOn } from "@/lib/pool-rules"
+import { leftFor, planHeadline, previewPlan } from "@/lib/plan-preview"
 import { useSubmit } from "@/lib/use-submit"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
 import { countDays, KINDS, longDate } from "@/lib/year-copy"
@@ -46,10 +45,7 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
   const preview = input && previewPlan(input)
   const { title, detail } = planHeadline(preview, input)
 
-  // What each kind can pay for. A range over two vacation years counts the year with the most days left.
-  const onFirst = preview?.available ?? balanceOn(pools, planned, todayKey, accrual)
-  const onLast = range?.to ? balanceOn(pools, planned, range.to, accrual) : onFirst
-  const left = (kind: PoolType) => Math.max(onFirst[kind], onLast[kind])
+  const left = leftFor(range, start, pools, planned, accrual)
 
   const canSave = !!preview && preview.needed > 0 && preview.missing.length === 0
   const single = range && range.to === null ? dayMap[range.from] : undefined
@@ -57,14 +53,14 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
 
   const toggle = (kind: PoolType) => {
     const next = use.includes(kind) ? use.filter((k) => k !== kind) : [...use, kind]
-    if (next.some((k) => left(k) > 0)) setUse(next)
+    if (next.some((k) => left[k] > 0)) setUse(next)
   }
   const detailOf = (kind: PoolType) => {
-    if (left(kind) === 0) return "inga kvar"
+    if (left[kind] === 0) return "inga kvar"
     if (!use.includes(kind)) return "används inte"
     const took = preview?.took[kind] ?? 0
-    if (took > left(kind)) return `tar ${took}`
-    return took > 0 ? `tar ${took} av ${left(kind)}` : `${left(kind)} kvar`
+    if (took > left[kind]) return `tar ${took}`
+    return took > 0 ? `tar ${took} av ${left[kind]}` : `${left[kind]} kvar`
   }
 
   const save = () => {
@@ -113,8 +109,8 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
                 key={kind}
                 pool={kind}
                 faded
-                checked={use.includes(kind) && left(kind) > 0}
-                disabled={left(kind) === 0}
+                checked={use.includes(kind) && left[kind] > 0}
+                disabled={left[kind] === 0}
                 detail={detailOf(kind)}
                 onClick={() => toggle(kind)}
               />

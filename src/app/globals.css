@@ -60,6 +60,8 @@
     --banner-btn: #3B3000;
     --on-banner-btn: #FFE9A3;
 
+    --segment-on: var(--bg); /* the chosen one of a few side by side */
+
     color-scheme: light;
   }
 
@@ -84,6 +86,8 @@
     --on-banner: #FFFFFF;
     --banner-btn: #F0C63C;
     --on-banner-btn: #241D00;
+
+    --segment-on: var(--cell-off);
 
     color-scheme: dark;
   }
@@ -136,7 +140,7 @@
 
   /* A grey box inside a dialog, with controls that stand out from it. */
   .panel { background: var(--cell-empty); }
-  :root:not(.dark) .panel { --field: var(--surface); }
+  :root:not(.dark) .panel { --field: var(--surface); --segment-on: var(--hairline); }
 
   /* === Day cells. The class names are built in lib/day-labels.ts. === */
   .day {

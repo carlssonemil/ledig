@@ -5,6 +5,9 @@ import { initialTabStop, nextGridDate, type ArrowKey } from "@/lib/year-grid"
 
 const ARROWS: readonly string[] = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
 
+/** True for the keys that move focus. Used on key up, so focus that comes back from a closed dialog doesn't count. */
+export const movedByKey = (key: string) => key === "Tab" || ARROWS.includes(key)
+
 /**
  * Keyboard use of a calendar: the whole calendar is one tab stop and the arrow keys move between days.
  * Day buttons need `data-date`, `tabIndex` from `tabStop` and `ref` from `register`.

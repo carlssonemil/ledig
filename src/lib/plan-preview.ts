@@ -57,6 +57,20 @@ export function previewPlan({ from, to, use, dayMap, pools, planned, accrual }: 
   }
 }
 
+/**
+ * What each kind can pay for. A range over two vacation years counts the one with the most days left. Before a day is
+ * picked it's the days left on `start`, where the calendar opens.
+ */
+export function leftFor(range: { from: string; to: string | null } | null, start: string, pools: PoolInfo[], planned: PlannedEntry[], accrual: Accrual): Balance {
+  const first = balanceOn(pools, planned, range?.from ?? start, accrual)
+  const last = range?.to ? balanceOn(pools, planned, range.to, accrual) : first
+  return {
+    normal: Math.max(first.normal, last.normal),
+    stored: Math.max(first.stored, last.stored),
+    extra: Math.max(first.extra, last.extra),
+  }
+}
+
 const vacationDays = (n: number) => `${n} ${n === 1 ? "semesterdag" : "semesterdagar"}`
 
 /** The line at the top of the planning dialog. */

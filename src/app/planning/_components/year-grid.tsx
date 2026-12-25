@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import type { DayMap, MonthRange } from "@/lib/day-map"
-import { useRovingDate } from "@/lib/use-roving-date"
+import { movedByKey, useRovingDate } from "@/lib/use-roving-date"
 
 // One tooltip for the whole year; every day only hands over its text.
 const tip = Tooltip.createHandle<string[]>()
@@ -48,10 +48,8 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ta
               aria-haspopup="dialog"
               className={cn(dayClassName(dayLook(info), { today, past: date < todayKey, dimmed: false }), hits.includes(date) && "day--hit")}
               onClick={() => onPick(date)}
-              onFocus={(e) => {
-                onFocusDate(date)
-                if (e.currentTarget.matches(":focus-visible")) onPoint(date)
-              }}
+              onFocus={() => onFocusDate(date)}
+              onKeyUp={(e) => movedByKey(e.key) && onPoint(date)}
               onBlur={() => onPoint(null)}
               onMouseEnter={() => onPoint(date)}
               onMouseLeave={() => onPoint(null)}

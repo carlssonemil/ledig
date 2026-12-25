@@ -46,7 +46,7 @@ export function Dialog({ open, onClose, title, hideTitle, size, footer, finalFoc
           <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pb-5 sm:px-6", hideTitle ? "pt-[22px] sm:pt-6" : "pt-3")}>
             {children}
           </div>
-          <div className="px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5">{footer}</div>
+          <div className={cn("px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5", !hideTitle && "border-t border-hairline sm:pt-3.5 sm:pb-3.5")}>{footer}</div>
         </Primitive.Popup>
       </Primitive.Portal>
     </Primitive.Root>

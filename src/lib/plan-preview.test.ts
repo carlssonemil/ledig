@@ -3,7 +3,7 @@ import type { PlannedEntry } from "./day-calendar"
 import type { DayInfo, DayMap, PoolType } from "./day-map"
 import { dayOfWeek, eachDay } from "./date-key"
 import type { PoolInfo } from "./pool-rules"
-import { planHeadline, previewPlan, type PlanInput } from "./plan-preview"
+import { leftFor, planHeadline, previewPlan, type PlanInput } from "./plan-preview"
 
 const pool = (id: string, poolType: PoolType, total: number): PoolInfo => ({ id, poolType, label: null, total, accrualDate: "2026-01-01", expiryDate: null })
 
@@ -75,5 +75,19 @@ describe("planHeadline", () => {
     expect(say(input({ from: "2027-06-25", to: null, days: { "2027-06-25": eve } }))).toEqual({ title: "Kostar ingen semester.", detail: "Midsommarafton, 25 juni. Du är redan ledig då." })
     expect(say(input({ from: "2027-06-26", to: "2027-06-27" })).detail).toBe("Du är redan ledig då.")
     expect(say(input({ from: "2027-06-22", to: "2027-06-22", planned: [planned("2027-06-22")] })).detail).toBe("De här dagarna är redan planerade.")
+  })
+})
+
+describe("leftFor", () => {
+  const accrual = { month: 1, day: 1 }
+  const pools = [pool("n", "normal", 5)]
+  const taken = [planned("2027-06-21"), planned("2027-06-22")]
+  it("before a day is picked, counts the year the calendar opens on", () => {
+    expect(leftFor(null, "2027-01-01", pools, taken, accrual).normal).toBe(3)
+    expect(leftFor(null, "2026-12-25", pools, taken, accrual).normal).toBe(5)
+  })
+  it("over two vacation years, counts the one with the most left", () => {
+    expect(leftFor({ from: "2027-12-30", to: "2028-01-04" }, "2027-01-01", pools, taken, accrual).normal).toBe(5)
+    expect(leftFor({ from: "2027-12-30", to: null }, "2027-01-01", pools, taken, accrual).normal).toBe(3)
   })
 })

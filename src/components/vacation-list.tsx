@@ -38,7 +38,7 @@ export function VacationList({ periods, todayKey, onOpen, onHighlight }: {
                 onClick={() => onOpen(p)}
                 onMouseEnter={() => onHighlight?.(p)}
                 onMouseLeave={() => onHighlight?.(null)}
-                onFocus={(e) => e.target.matches(":focus-visible") && onHighlight?.(p)}
+                onKeyUp={(e) => e.key === "Tab" && onHighlight?.(p)}
                 onBlur={() => onHighlight?.(null)}
               >
                 {content}

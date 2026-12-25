@@ -1,0 +1,95 @@
+import type { ComponentProps } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+import { eachDay, dayOfWeek } from "@/lib/date-key"
+import type { DayMap } from "@/lib/day-map"
+
+vi.mock("@/lib/auth/client", () => ({ authClient: {} }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }))
+
+import { initials } from "./account-menu"
+import { CalendarBar } from "./calendar-bar"
+import { pressDay } from "./date-picker"
+import { YearBanner } from "./year-banner"
+import { YearGrid } from "./year-grid"
+
+const nothing = () => {}
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+
+const dayMap: DayMap = Object.fromEntries(
+  eachDay("2027-01-01", "2027-12-31").map((date) => {
+    const base = [0, 6].includes(dayOfWeek(date)) ? "weekend" : "default"
+    return [date, { state: base, baseState: base, ruleState: base }]
+  }),
+) as DayMap
+
+describe("YearGrid", () => {
+  const grid = (o: Partial<ComponentProps<typeof YearGrid>> = {}) =>
+    renderToStaticMarkup(
+      <YearGrid months={Array.from({ length: 12 }, (_, month) => ({ year: 2027, month }))} dayMap={dayMap} todayKey="2027-03-10" highlight={null} dimmed={false} onPickDate={nothing} onPointDate={nothing} {...o} />,
+    )
+  const cell = (html: string, date: string) => html.match(new RegExp(`<button[^>]*data-date="${date}"[^>]*>`))?.[0] ?? ""
+
+  it("every day is a button, weekends too", () => {
+    expect(grid().match(/<button[^>]*data-date=/g)).toHaveLength(365)
+    expect(cell(grid(), "2027-03-13")).not.toBe("")
+  })
+  it("one day can be reached with Tab: today", () => {
+    const html = grid()
+    expect(html.match(/tabindex="0"[^>]*data-date|data-date="[^"]*"[^>]*tabindex="0"/g)).toHaveLength(1)
+    expect(cell(html, "2027-03-10")).toContain('tabindex="0"')
+    expect(cell(html, "2027-03-10")).toContain('aria-current="date"')
+  })
+  it("marks the days of the vacation being pointed at", () => {
+    const html = grid({ highlight: ["2027-07-12", "2027-07-13"] })
+    expect(html.match(/day--hit/g)).toHaveLength(2)
+    expect(html).toContain("months--focus")
+  })
+})
+
+describe("CalendarBar", () => {
+  const bar = (o: Partial<ComponentProps<typeof CalendarBar>> = {}) =>
+    plain(renderToStaticMarkup(
+      <CalendarBar title="2027" year={2027} view="accrual" ownVacationYear balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
+    ))
+  it("offers two views only when the vacation year isn't the calendar year", () => {
+    expect(bar()).toContain("Semesterår Kalenderår")
+    expect(bar({ ownVacationYear: false })).not.toContain("Kalenderår")
+  })
+  it("says which vacation year the normal days belong to only in the calendar view", () => {
+    expect(bar({ view: "calendar" })).toContain("Vanliga dagar gäller semesteråret 1 april 2026 till 31 mars 2027.")
+    expect(bar()).not.toContain("gäller semesteråret")
+  })
+})
+
+describe("YearBanner", () => {
+  const banner = (props: Pick<ComponentProps<typeof YearBanner>, "left" | "next">) => plain(renderToStaticMarkup(<YearBanner {...props} account={null} onPlan={nothing} />))
+  it("says the days left, and nothing about a next vacation in another year", () => {
+    expect(banner({ left: 9.5, next: null })).toBe("Ledig Du har 9,5 dagar kvar. Planera semester")
+    expect(banner({ left: 1, next: null })).toContain("Du har 1 dag kvar.")
+  })
+})
+
+describe("pressDay", () => {
+  it("first press, then last day, then over again", () => {
+    expect(pressDay(null, "2027-07-12")).toEqual({ from: "2027-07-12", to: null })
+    expect(pressDay({ from: "2027-07-12", to: null }, "2027-07-16")).toEqual({ from: "2027-07-12", to: "2027-07-16" })
+    expect(pressDay({ from: "2027-07-12", to: "2027-07-16" }, "2027-08-02")).toEqual({ from: "2027-08-02", to: null })
+  })
+  it("the days can be pressed in either order", () => {
+    expect(pressDay({ from: "2027-07-12", to: null }, "2027-07-05")).toEqual({ from: "2027-07-05", to: "2027-07-12" })
+  })
+  it("the same day again clears it", () => {
+    expect(pressDay({ from: "2027-07-12", to: null }, "2027-07-12")).toBeNull()
+  })
+})
+
+describe("initials", () => {
+  it("uses the first and last name, or else the email", () => {
+    expect(initials("Elin Ceder", "x@y.se")).toBe("EC")
+    expect(initials("anna maria berg", "x@y.se")).toBe("AB")
+    expect(initials("Elin", "x@y.se")).toBe("E")
+    expect(initials("  ", "kim@y.se")).toBe("K")
+    expect(initials("", "")).toBe("?")
+  })
+})

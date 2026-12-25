@@ -200,7 +200,11 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
           period={dialog.period}
           onSave={async (expected, next, label) => {
             const result = await run(() => saveVacationAction({ expected, next }))
-            if ("error" in result) return result.error
+            if ("error" in result) {
+              // It may have been changed somewhere else: show how it is now, for when the dialog is opened again.
+              void reload()
+              return result.error
+            }
             closeDialog()
             showToast({
               text: next.length > 0 ? "Ändringarna är sparade." : `${label ?? "Ledigheten"} är borttagen.`,

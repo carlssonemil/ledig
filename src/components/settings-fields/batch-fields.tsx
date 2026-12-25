@@ -75,7 +75,7 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
       )
     }
     return (
-      <div key={i} role="group" aria-label={batchName(b)} className="panel my-1.5 grid gap-3.5 rounded-lg p-4">
+      <div key={i} role="group" aria-label={batchName(b)} className="panel my-3 grid gap-3.5 rounded-lg p-4">
         {b.id === null && <Segmented label="Typ" value={b.poolType} options={TYPES} onChange={(poolType) => change(i, { poolType })} />}
         <TextField
           label="Namn"

@@ -20,7 +20,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
           className={cn(
             "flex items-center justify-center gap-1.5 rounded-[9px] font-medium text-ink-mute [&_svg]:size-4 [&_svg]:shrink-0",
             small ? "h-8 px-3.5 text-sm" : "h-[38px] px-2 text-[15px]",
-            "aria-pressed:bg-bg aria-pressed:text-ink aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:aria-pressed:bg-cell-off",
+            "aria-pressed:bg-(--segment-on) aria-pressed:text-ink aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.14)]",
           )}
         >
           {o.icon}
