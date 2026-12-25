@@ -66,10 +66,10 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
             <p aria-hidden className="mb-2 grid h-[34px] place-items-center font-semibold tracking-[-0.02em] sm:text-[15px]">
               <span>{MONTH_NAMES[m.month]} <span className="font-medium text-ink-mute">{m.year}</span></span>
             </p>
-            <div aria-hidden className="mb-1 grid grid-cols-7 text-center text-xs text-ink-mute">
+            <div aria-hidden className="mb-1 grid grid-cols-7 gap-x-1 text-center text-xs text-ink-mute">
               {WEEKDAY_HEADINGS.map((d) => <span key={d}>{d[0]}</span>)}
             </div>
-            <MonthDays range={m} className="gap-x-0">
+            <MonthDays range={m} className="gap-1">
               {(date) => {
                 const info = dayMap[date]
                 const picked = !!range && date >= range.from && date <= (range.to ?? range.from)

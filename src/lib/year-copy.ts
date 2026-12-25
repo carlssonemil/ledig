@@ -57,6 +57,14 @@ export function yearTitle(year: number, view: ViewMode, accrual: Accrual): strin
   return end.startsWith(String(year)) ? String(year) : `${year}/${String(year + 1).slice(2)}`
 }
 
+/** What a way to show a year covers: "april 2027 till mars 2028". Dates are only written out when it starts mid-month. */
+export function viewSpan(year: number, view: ViewMode, accrual: Accrual): string {
+  if (view === "calendar") return `januari till december ${year}`
+  const { start, end } = accrualWindowForDate(`${year}-12-31`, accrual.month, accrual.day)
+  const say = (key: string) => `${accrual.day === 1 ? monthNameLower(parts(key)[1] - 1) : longDate(key)} ${key.slice(0, 4)}`
+  return `${say(start)} till ${say(end)}`
+}
+
 export const normalDaysNote = (w: AccrualWindow) =>
   `Vanliga dagar gäller semesteråret ${longDate(w.start)} ${w.start.slice(0, 4)} till ${longDate(w.end)} ${w.end.slice(0, 4)}.`
 

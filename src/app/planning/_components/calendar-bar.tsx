@@ -1,23 +1,31 @@
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { Menu } from "@base-ui/react/menu"
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { Legend } from "@/components/legend"
 import { Button } from "@/components/ui/button"
-import type { AccrualWindow, Balance } from "@/lib/pool-rules"
+import type { Accrual, AccrualWindow, Balance } from "@/lib/pool-rules"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
-import { normalDaysNote } from "@/lib/year-copy"
-import type { ViewMode } from "@/lib/year-window"
+import { normalDaysNote, viewSpan } from "@/lib/year-copy"
+import { hasOwnVacationYear, yearAfterViewSwitch, type ViewMode } from "@/lib/year-window"
 
 const VIEWS: Array<{ value: ViewMode; label: string }> = [
   { value: "accrual", label: "Semesterår" },
   { value: "calendar", label: "Kalenderår" },
 ]
 
+/** The two ways to show a year, with the months each of them would show. */
+export const viewChoices = (year: number, view: ViewMode, accrual: Accrual, todayKey: string) =>
+  VIEWS.map((v) => ({
+    ...v,
+    span: viewSpan(v.value === view ? year : yearAfterViewSwitch(year, view, v.value, accrual, todayKey), v.value, accrual),
+  }))
+
 /** The year with its arrows, and the legend with days left. */
-export function CalendarBar({ title, year, view, ownVacationYear, balance, balanceWindow, eves, halfDays, onStep, onView }: {
+export function CalendarBar({ title, year, view, accrual, todayKey, balance, balanceWindow, eves, halfDays, onStep, onView }: {
   title: string
   year: number
   view: ViewMode
-  /** The vacation year isn't the calendar year, so there are two ways to show a year. */
-  ownVacationYear: boolean
+  accrual: Accrual
+  todayKey: string
   balance: Balance
   balanceWindow: AccrualWindow
   eves: boolean
@@ -25,42 +33,60 @@ export function CalendarBar({ title, year, view, ownVacationYear, balance, balan
   onStep: (by: 1 | -1) => void
   onView: (view: ViewMode) => void
 }) {
-  const arrows = (
-    <div className="flex w-full items-center gap-0.5 sm:w-auto">
-      <h2 aria-live="polite" className="mr-auto text-[22px] sm:mr-1.5">{title}</h2>
-      <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Föregående år" disabled={year <= MIN_YEAR} onClick={() => onStep(-1)}>
-        <ChevronLeft aria-hidden />
-      </Button>
-      <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Nästa år" disabled={year >= MAX_YEAR} onClick={() => onStep(1)}>
-        <ChevronRight aria-hidden />
-      </Button>
-    </div>
-  )
-  const legend = <Legend balance={balance} eves={eves} halfDays={halfDays} />
+  // When the vacation year is the calendar year there is only one way to show it, and the title is just a title.
+  const choices = hasOwnVacationYear(accrual) ? viewChoices(year, view, accrual, todayKey) : null
 
-  if (!ownVacationYear) {
-    return <div className="mb-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 sm:mb-6">{arrows}{legend}</div>
-  }
   return (
-    <div className="mb-5 grid gap-4 sm:mb-6">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        {arrows}
-        <div role="group" aria-label="Visa" className="flex gap-5 sm:ml-auto">
-          {VIEWS.map((v) => (
-            <button
-              key={v.value}
-              type="button"
-              aria-pressed={v.value === view}
-              onClick={() => onView(v.value)}
-              className="group h-9 text-[15px] font-medium text-ink-mute hover:text-ink aria-pressed:text-ink"
-            >
-              <span className="border-b-2 border-transparent pb-[3px] group-aria-pressed:border-ink">{v.label}</span>
-            </button>
-          ))}
+    <div className="mb-5 grid gap-2 sm:mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <div className="flex w-full items-center gap-0.5 sm:w-auto">
+          <h2 aria-live="polite" className="mr-auto text-[22px] sm:mr-1.5">
+            {choices ? (
+              <Menu.Root modal={false}>
+                <Menu.Trigger className="-ml-2 flex h-9 items-center gap-1 rounded-md pr-1.5 pl-2 hover:bg-field data-popup-open:bg-field">
+                  {title}
+                  <span className="sr-only">, {view === "accrual" ? "semesterår" : "kalenderår"}</span>
+                  <ChevronDown aria-hidden className="size-[18px] text-ink-mute" />
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner align="start" sideOffset={8} collisionPadding={16} className="z-30">
+                    <Menu.Popup className="w-[290px] max-w-[calc(100vw-32px)] rounded-banner bg-surface p-2 shadow-pop transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0">
+                      <Menu.RadioGroup aria-label="Visa" value={view} onValueChange={(v: ViewMode) => onView(v)}>
+                        {choices.map((c) => (
+                          <Menu.RadioItem
+                            key={c.value}
+                            value={c.value}
+                            closeOnClick
+                            className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-[9px] outline-none data-highlighted:bg-field"
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-medium">{c.label}</span>
+                              <span className="block text-sm text-ink-mute">{c.span}</span>
+                            </span>
+                            <Menu.RadioItemIndicator>
+                              <Check aria-hidden className="size-[18px]" />
+                            </Menu.RadioItemIndicator>
+                          </Menu.RadioItem>
+                        ))}
+                      </Menu.RadioGroup>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+            ) : (
+              title
+            )}
+          </h2>
+          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Föregående år" disabled={year <= MIN_YEAR} onClick={() => onStep(-1)}>
+            <ChevronLeft aria-hidden />
+          </Button>
+          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Nästa år" disabled={year >= MAX_YEAR} onClick={() => onStep(1)}>
+            <ChevronRight aria-hidden />
+          </Button>
         </div>
+        <Legend balance={balance} eves={eves} halfDays={halfDays} />
       </div>
-      {legend}
-      {view === "calendar" && <p className="-mt-1.5 text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}
+      {choices && view === "calendar" && <p className="text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}
     </div>
   )
 }

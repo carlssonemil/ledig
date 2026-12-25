@@ -8,7 +8,7 @@ vi.mock("@/lib/auth/client", () => ({ authClient: {} }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }))
 
 import { initials } from "./account-menu"
-import { CalendarBar } from "./calendar-bar"
+import { CalendarBar, viewChoices } from "./calendar-bar"
 import { pressDay } from "./date-picker"
 import { YearBanner } from "./year-banner"
 import { YearGrid } from "./year-grid"
@@ -50,11 +50,20 @@ describe("YearGrid", () => {
 describe("CalendarBar", () => {
   const bar = (o: Partial<ComponentProps<typeof CalendarBar>> = {}) =>
     plain(renderToStaticMarkup(
-      <CalendarBar title="2027" year={2027} view="accrual" ownVacationYear balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
+      <CalendarBar title="2027" year={2027} view="accrual" accrual={{ month: 4, day: 1 }} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
     ))
-  it("offers two views only when the vacation year isn't the calendar year", () => {
-    expect(bar()).toContain("Semesterår Kalenderår")
-    expect(bar({ ownVacationYear: false })).not.toContain("Kalenderår")
+  it("the year is a menu only when the vacation year isn't the calendar year", () => {
+    const html = (accrual: { month: number; day: number }) =>
+      renderToStaticMarkup(
+        <CalendarBar title="2027" year={2027} view="calendar" accrual={accrual} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} />,
+      )
+    expect(html({ month: 4, day: 1 })).toContain('aria-haspopup="menu"')
+    expect(html({ month: 1, day: 1 })).not.toContain('aria-haspopup="menu"')
+  })
+  it("the menu says which months you get, also when switching moves to another year to keep today", () => {
+    const april = { month: 4, day: 1 }
+    expect(viewChoices(2027, "calendar", april, "2027-02-10").map((c) => c.span)).toEqual(["april 2026 till mars 2027", "januari till december 2027"])
+    expect(viewChoices(2027, "calendar", april, "2029-02-10").map((c) => c.span)).toEqual(["april 2027 till mars 2028", "januari till december 2027"])
   })
   it("says which vacation year the normal days belong to only in the calendar view", () => {
     expect(bar({ view: "calendar" })).toContain("Vanliga dagar gäller semesteråret 1 april 2026 till 31 mars 2027.")

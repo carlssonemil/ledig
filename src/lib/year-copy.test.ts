@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, nextSentence, normalDaysNote, yearTitle } from "./year-copy"
+import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, nextSentence, normalDaysNote, viewSpan, yearTitle } from "./year-copy"
 
 describe("banner", () => {
   it.each([
@@ -25,6 +25,11 @@ describe("calendar row", () => {
     expect(yearTitle(2027, "calendar", april)).toBe("2027")
     expect(yearTitle(2027, "accrual", april)).toBe("2027/28")
     expect(yearTitle(2099, "accrual", april)).toBe("2099/00")
+  })
+  it("says what each way to show a year covers", () => {
+    expect(viewSpan(2027, "calendar", april)).toBe("januari till december 2027")
+    expect(viewSpan(2027, "accrual", april)).toBe("april 2027 till mars 2028")
+    expect(viewSpan(2027, "accrual", { month: 1, day: 15 })).toBe("15 januari 2027 till 14 januari 2028")
   })
   it("explains which vacation year the normal days belong to", () => {
     expect(normalDaysNote({ start: "2027-04-01", end: "2028-03-31" })).toBe("Vanliga dagar gäller semesteråret 1 april 2027 till 31 mars 2028.")

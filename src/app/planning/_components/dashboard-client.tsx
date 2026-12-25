@@ -136,7 +136,8 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             title={yearTitle(loading?.year ?? year, view, accrual)}
             year={loading?.year ?? year}
             view={view}
-            ownVacationYear={hasOwnVacationYear(accrual)}
+            accrual={accrual}
+            todayKey={todayKey}
             balance={balance}
             balanceWindow={balanceWindow}
             eves={settings.evesAreFullDaysOff}
