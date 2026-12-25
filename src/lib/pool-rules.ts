@@ -1,0 +1,135 @@
+import type { PoolType } from "@/lib/day-map"
+import { accrualWindowForDate } from "@/lib/planning-utils"
+
+/**
+ * Everything about which days pay for what. Pure and safe in client components: the server actions and the
+ * dialogs use the same functions, so a preview can never disagree with what is saved. Every day costs 1.
+ */
+export type PoolInfo = {
+  id: string
+  poolType: PoolType
+  label: string | null
+  total: number
+  accrualDate: string
+  expiryDate: string | null
+}
+export type Usage = { poolId: string; date: string }
+/** When the vacation year starts. */
+export type Accrual = { month: number; day: number }
+export type AccrualWindow = { start: string; end: string }
+export type Balance = Record<PoolType, number>
+export type Assignment = { date: string; poolId: string; poolType: PoolType }
+export type PoolExpiry = { poolId: string; pool: "stored" | "extra"; date: string; left: number }
+
+/** The order kinds are used in when planning. */
+export const PLAN_ORDER: readonly PoolType[] = ["stored", "normal", "extra"]
+export const MAX_RANGE_DAYS = 366
+
+/** Number of calendar days from `from` to `to`, inclusive. */
+export function inclusiveDayCount(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1
+}
+
+/** Which day a viewed calendar year counts normal days from: today when it is inside the year, else 1 January. */
+export function calendarViewAnchor(viewedYear: number, todayKey: string): string {
+  return todayKey.startsWith(`${viewedYear}-`) ? todayKey : `${viewedYear}-01-01`
+}
+
+const windowOf = (date: string, accrual: Accrual): AccrualWindow => accrualWindowForDate(date, accrual.month, accrual.day)
+const validOn = (p: PoolInfo, date: string) =>
+  p.poolType === "normal" || (p.accrualDate <= date && (p.expiryDate === null || date <= p.expiryDate))
+
+const byExpiry = (a: PoolInfo, b: PoolInfo) =>
+  (a.expiryDate ?? "9999-12-31").localeCompare(b.expiryDate ?? "9999-12-31") ||
+  a.accrualDate.localeCompare(b.accrualDate) ||
+  a.id.localeCompare(b.id)
+
+/** The pool of a kind that pays for one day on `date`: valid then, a whole day left, expiring first. */
+export function pickPool(pools: PoolInfo[], used: (p: PoolInfo) => number, date: string, poolType: PoolType): PoolInfo | null {
+  return pools.filter((p) => p.poolType === poolType && validOn(p, date) && p.total - used(p) >= 1).sort(byExpiry)[0] ?? null
+}
+
+/**
+ * Gives each day a pool, in date order, trying its kinds in the given order. Normal days are counted per vacation
+ * year, saved and extra days over all time. Days nothing can pay for end up in `missing`.
+ * `usage` must not contain the days being assigned.
+ */
+export function assignDays(
+  days: ReadonlyArray<{ date: string; poolTypes: readonly PoolType[] }>,
+  pools: PoolInfo[],
+  usage: readonly Usage[],
+  accrual: Accrual,
+): { assignments: Assignment[]; missing: string[] } {
+  const normalIds = new Set(pools.filter((p) => p.poolType === "normal").map((p) => p.id))
+  const keyOf = (poolId: string, date: string) => (normalIds.has(poolId) ? `${poolId}|${windowOf(date, accrual).start}` : poolId)
+  const used = new Map<string, number>()
+  const charge = (poolId: string, date: string) => {
+    const key = keyOf(poolId, date)
+    used.set(key, (used.get(key) ?? 0) + 1)
+  }
+  for (const u of usage) charge(u.poolId, u.date)
+
+  const assignments: Assignment[] = []
+  const missing: string[] = []
+  for (const { date, poolTypes } of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
+    let picked: PoolInfo | null = null
+    for (const type of poolTypes) {
+      picked = pickPool(pools, (p) => used.get(keyOf(p.id, date)) ?? 0, date, type)
+      if (picked) break
+    }
+    if (!picked) {
+      missing.push(date)
+      continue
+    }
+    charge(picked.id, date)
+    assignments.push({ date, poolId: picked.id, poolType: picked.poolType })
+  }
+  return { assignments, missing }
+}
+
+function usedIn(pool: PoolInfo, usage: readonly Usage[], window: AccrualWindow): number {
+  return usage.filter((u) => u.poolId === pool.id && (pool.poolType !== "normal" || (u.date >= window.start && u.date <= window.end))).length
+}
+
+/** Days left per kind for a vacation year. Can be negative. */
+export function balanceFor(pools: PoolInfo[], usage: readonly Usage[], window: AccrualWindow, todayKey: string): Balance {
+  const expiryFloor = window.start > todayKey ? window.start : todayKey
+  const out: Balance = { normal: 0, stored: 0, extra: 0 }
+  for (const p of pools) {
+    if (p.poolType !== "normal" && (p.accrualDate > window.end || (p.expiryDate !== null && p.expiryDate < expiryFloor))) continue
+    out[p.poolType] += p.total - usedIn(p, usage, window)
+  }
+  return out
+}
+
+/** Whole days per kind that could pay for a vacation on `date`. */
+export function balanceOn(pools: PoolInfo[], usage: readonly Usage[], date: string, accrual: Accrual): Balance {
+  const window = windowOf(date, accrual)
+  const out: Balance = { normal: 0, stored: 0, extra: 0 }
+  for (const p of pools) {
+    if (validOn(p, date)) out[p.poolType] += Math.max(0, Math.floor(p.total - usedIn(p, usage, window)))
+  }
+  return out
+}
+
+/** The most normal days planned in any vacation year from the current one on: yearly days can't be lowered past this. */
+export function lowestAnnualDays(normalDates: readonly string[], accrual: Accrual, todayKey: string): number {
+  const current = windowOf(todayKey, accrual).start
+  const perYear = new Map<string, number>()
+  for (const date of normalDates) {
+    const { start } = windowOf(date, accrual)
+    if (start >= current) perYear.set(start, (perYear.get(start) ?? 0) + 1)
+  }
+  return Math.max(0, ...perYear.values())
+}
+
+/** Saved and extra batches with days left that expire today or later, earliest first. */
+export function upcomingExpiries(pools: PoolInfo[], usage: readonly Usage[], todayKey: string): PoolExpiry[] {
+  return pools
+    .filter((p) => p.expiryDate !== null && p.expiryDate >= todayKey)
+    .sort(byExpiry)
+    .flatMap((p) => {
+      const left = p.total - usage.filter((u) => u.poolId === p.id).length
+      return p.poolType === "normal" || left <= 0 ? [] : [{ poolId: p.id, pool: p.poolType, date: p.expiryDate as string, left }]
+    })
+}

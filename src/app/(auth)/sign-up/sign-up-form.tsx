@@ -2,10 +2,10 @@
 
 import { useActionState, useState } from "react"
 import Link from "next/link"
-import { AuthInput } from "@/components/auth/auth-input"
 import { Button } from "@/components/ui/button"
 import { signUpAction } from "@/actions/auth"
 import { InlineError } from "@/components/ui/inline-error"
+import { TextField } from "@/components/ui/text-field"
 
 export function SignUpForm() {
   const [state, formAction, isPending] = useActionState(signUpAction, null)
@@ -14,8 +14,8 @@ export function SignUpForm() {
   const [password, setPassword] = useState("")
 
   return (
-    <form action={formAction} className="flex flex-col gap-[22px]">
-      <AuthInput
+    <form action={formAction} className="grid gap-[18px]">
+      <TextField
         label="Namn"
         name="name"
         type="text"
@@ -26,7 +26,7 @@ export function SignUpForm() {
         required
       />
 
-      <AuthInput
+      <TextField
         label="E-post"
         name="email"
         type="email"
@@ -37,7 +37,7 @@ export function SignUpForm() {
         required
       />
 
-      <AuthInput
+      <TextField
         label="Lösenord"
         name="password"
         type="password"
@@ -50,22 +50,20 @@ export function SignUpForm() {
       />
 
       {state?.error && (
-        <InlineError className="text-sm">{state.error}</InlineError>
+        <InlineError>{state.error}</InlineError>
       )}
 
       <Button
         type="submit"
         disabled={isPending}
-        size="lg"
-        rounded="pill"
-        className="mt-0.5 h-11 w-full"
+        className="mt-1 h-[50px]"
       >
         {isPending ? "Skapar konto…" : "Skapa konto"}
       </Button>
 
-      <p className="mt-4 text-sm text-ink-mute">
+      <p className="text-ink-mute">
         Har du redan ett konto?{" "}
-        <Link href="/sign-in" className="font-semibold text-accent">
+        <Link href="/sign-in" className="font-medium text-ink underline decoration-cell-off underline-offset-4">
           Logga in
         </Link>
       </p>

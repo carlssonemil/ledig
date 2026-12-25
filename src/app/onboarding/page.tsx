@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth/server"
 import { sql } from "@/lib/db"
-import { OnboardingWizard } from "./_components/wizard"
+import { todayStockholm } from "@/lib/stockholm"
+import { SetupWizard } from "./_components/wizard"
 
 export const dynamic = "force-dynamic"
 
@@ -14,5 +15,5 @@ export default async function OnboardingPage() {
   `
   if (rows[0]?.onboarding_complete) redirect("/planning")
 
-  return <OnboardingWizard />
+  return <SetupWizard todayKey={todayStockholm()} />
 }

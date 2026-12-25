@@ -1,0 +1,69 @@
+import type { PlannedEntry } from "@/lib/day-calendar"
+import type { HalfDayRule } from "@/lib/holidays"
+import { UNNAMED } from "@/lib/planning-view"
+import { lowestAnnualDays, type PoolInfo } from "@/lib/pool-rules"
+import { countDays, joinSwedish, KIND_WORDS } from "@/lib/year-copy"
+
+/** A batch of saved or extra days as edited in settings and setup. */
+export type BatchDraft = {
+  /** null for a batch that isn't saved yet. */
+  id: string | null
+  poolType: "stored" | "extra"
+  label: string | null
+  dayCount: number
+  expiryDate: string | null
+}
+
+export type SettingsInput = {
+  annualDays: number
+  accrualDay: number
+  accrualMonth: number
+  workingDays: number[]
+  halfDayRule: HalfDayRule
+  evesAreFullDaysOff: boolean
+  /** All batches the user should have afterwards: a saved batch that isn't listed is removed. */
+  batches: BatchDraft[]
+}
+
+export type CurrentSettings = { annualDays: number; pools: PoolInfo[]; planned: readonly PlannedEntry[] }
+export type SettingsProblem = { batchId?: string; error: string }
+
+export const batchName = (b: Pick<PoolInfo, "label" | "poolType">) => b.label?.trim() || KIND_WORDS[b.poolType].title
+
+/** The lowest number of yearly days that can be saved: what is planned, or today's number if it is already below that. */
+export function lowestAllowedAnnualDays(
+  start: Pick<SettingsInput, "accrualMonth" | "accrualDay">,
+  current: CurrentSettings,
+  todayKey: string,
+): number {
+  const dates = current.planned.filter((p) => p.poolType === "normal").map((p) => p.date)
+  return Math.min(current.annualDays, lowestAnnualDays(dates, { month: start.accrualMonth, day: start.accrualDay }, todayKey))
+}
+
+/** The first thing standing in the way of saving, or null. Used in the dialog and again on the server. */
+export function checkSettings(input: SettingsInput, current: CurrentSettings, todayKey: string): SettingsProblem | null {
+  const lowest = lowestAllowedAnnualDays(input, current, todayKey)
+  if (input.annualDays < lowest) return { error: `Du har redan planerat ${lowest} av dem.` }
+
+  const saved = current.pools.filter((p) => p.poolType !== "normal")
+  for (const b of input.batches) {
+    const pool = saved.find((p) => p.id === b.id)
+    if (b.id !== null && (!pool || pool.poolType !== b.poolType)) return { error: "Dagarna hittades inte. Ladda om sidan." }
+    if (!Number.isInteger(b.dayCount) && b.dayCount !== pool?.total) return { ...(pool && { batchId: pool.id }), error: "Ange hela dagar." }
+  }
+  for (const pool of saved) {
+    const days = current.planned.filter((p) => p.poolId === pool.id)
+    const wanted = input.batches.find((b) => b.id === pool.id)
+    if (!wanted && days.length > 0) {
+      const names = [...new Set(days.map((d) => d.label ?? UNNAMED))]
+      return {
+        batchId: pool.id,
+        error: `${batchName(pool)} kan inte tas bort. ${countDays(days.length)} är ${days.length === 1 ? "planerad" : "planerade"} i ${joinSwedish(names)}.`,
+      }
+    }
+    if (wanted && wanted.dayCount < days.length && wanted.dayCount < pool.total) {
+      return { batchId: pool.id, error: `Du har redan planerat ${countDays(days.length)} från den här.` }
+    }
+  }
+  return null
+}

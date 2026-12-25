@@ -8,24 +8,17 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name)
     if (statSync(full).isDirectory()) return files(full)
-    return /\.tsx$/.test(name) && !name.endsWith(".test.tsx") ? [full] : []
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : []
   })
 }
 const sources = files(SRC).map((f) => ({ file: path.relative(SRC, f), text: readFileSync(f, "utf8") }))
+const hits = (pattern: RegExp) => sources.filter((s) => pattern.test(s.text)).map((s) => s.file)
 
-describe("palette usage guards", () => {
-  it("never uses the decoration-only --ink-soft for text", () => {
-    const hits = sources.filter((s) => s.text.includes("text-ink-soft")).map((s) => s.file)
-    expect(hits).toEqual([])
+describe("what the code must not contain", () => {
+  it("colours that bypass the tokens", () => {
+    expect(hits(/\b(?:text|bg)-(?:white|black)(?!\/)\b|\bred-\d/)).toEqual([])
   })
-  it("never hard-codes white text (it fails contrast on clay in both modes)", () => {
-    const hits = sources.filter((s) => /text-white/.test(s.text)).map((s) => s.file)
-    expect(hits).toEqual([])
-  })
-  it("never puts surface-coloured text on the accent fill", () => {
-    const hits = sources
-      .filter((s) => s.text.split("\n").some((l) => /bg-accent(?![-\w])/.test(l) && /text-surface/.test(l)))
-      .map((s) => s.file)
-    expect(hits).toEqual([])
+  it("the old name on its own (Semesterår and other compounds are fine)", () => {
+    expect(hits(/["'>]\s*Semester\s*["'<]/)).toEqual([])
   })
 })

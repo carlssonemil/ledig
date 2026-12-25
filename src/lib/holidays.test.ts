@@ -29,55 +29,39 @@ describe("computeHalfDayHolidayNames", () => {
     { date: "2026-05-01", name: "Första maj" },
   ]
   const wd = [1, 2, 3, 4, 5]
-  it("disabled / manual -> empty", () => {
-    expect(computeHalfDayHolidayNames(hs, wd, false).size).toBe(0)
-    expect(computeHalfDayHolidayNames(hs, wd, true, "manual").size).toBe(0)
+  it("rule none -> empty", () => {
+    expect(computeHalfDayHolidayNames(hs, wd, "none", false).size).toBe(0)
   })
   it("before_all uses every holiday; skips eves that are holidays themselves", () => {
-    const m = computeHalfDayHolidayNames(hs, wd, true, "before_all")
+    const m = computeHalfDayHolidayNames(hs, wd, "before_all", false)
     expect(m.get("2022-12-23")).toBe("Juldagen")
     expect(m.get("2026-12-24")).toBe("Juldagen")
     expect(m.has("2026-12-25")).toBe(false)
     expect(m.get("2026-04-30")).toBe("Första maj")
   })
   it("before_select keeps only selected holidays (May 1 only if Apr 30 is a Friday)", () => {
-    const m = computeHalfDayHolidayNames(hs, wd, true, "before_select")
+    const m = computeHalfDayHolidayNames(hs, wd, "before_select", false)
     expect(m.has("2026-04-30")).toBe(false) // Apr 30 2026 is Thursday
     expect(m.get("2026-12-24")).toBe("Juldagen")
     expect(m.has("2026-12-25")).toBe(false)
-    const fri = computeHalfDayHolidayNames([{ date: "2027-05-01", name: "Första maj" }], wd, true, "before_select")
+    const fri = computeHalfDayHolidayNames([{ date: "2027-05-01", name: "Första maj" }], wd, "before_select", false)
     expect(fri.get("2027-04-30")).toBe("Första maj") // Apr 30 2027 is a Friday
   })
-  it("observances (…afton) never trigger an eve", () => {
-    expect(computeHalfDayHolidayNames([{ date: "2026-12-24", name: "Julafton" }], wd, true).size).toBe(0)
+  it("eves never trigger a half day of their own", () => {
+    expect(computeHalfDayHolidayNames([{ date: "2026-12-24", name: "Julafton" }], wd, "before_all", false).size).toBe(0)
   })
-  it("evesAreFullDaysOff moves a half day off a full-day-off eve to the day before", () => {
+  it("a half day moves off a free eve only when eves are free, whatever the data lists", () => {
     const xmas = [
-      { date: "2026-12-25", name: "Juldagen" },
-      { date: "2027-01-01", name: "Nyårsdagen" },
-    ]
-    const m = computeHalfDayHolidayNames(xmas, wd, true, "before_all", true)
-    expect(m.get("2026-12-23")).toBe("Juldagen")
-    expect(m.get("2026-12-30")).toBe("Nyårsdagen")
-    expect(m.has("2026-12-24")).toBe(false)
-    expect(m.has("2026-12-31")).toBe(false)
-    expect(computeHalfDayHolidayNames(xmas, wd, true, "before_all", false).get("2026-12-24")).toBe("Juldagen")
-  })
-  it("shifts past Julafton/Nyårsafton when the data lists them as holidays", () => {
-    const data = [
       { date: "2026-12-24", name: "Julafton" },
       { date: "2026-12-25", name: "Juldagen" },
-      { date: "2026-12-26", name: "Annandag jul" },
       { date: "2026-12-31", name: "Nyårsafton" },
       { date: "2027-01-01", name: "Nyårsdagen" },
     ]
-    const m = computeHalfDayHolidayNames(data, wd, true, "before_all", false)
-    expect(m.get("2026-12-23")).toBe("Juldagen")
-    expect(m.get("2026-12-30")).toBe("Nyårsdagen")
-    expect([...m.keys()].sort()).toEqual(["2026-12-23", "2026-12-30"])
+    expect([...computeHalfDayHolidayNames(xmas, wd, "before_all", true).keys()]).toEqual(["2026-12-23", "2026-12-30"])
+    expect([...computeHalfDayHolidayNames(xmas, wd, "before_all", false).keys()]).toEqual(["2026-12-24", "2026-12-31"])
   })
   it("skips non-working half days", () => {
-    expect(computeHalfDayHolidayNames(hs, [1, 2, 3], true).has("2026-12-24")).toBe(false)
+    expect(computeHalfDayHolidayNames(hs, [1, 2, 3], "before_all", false).has("2026-12-24")).toBe(false)
   })
 })
 

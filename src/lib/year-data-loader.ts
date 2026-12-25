@@ -1,90 +1,46 @@
 import { sql } from "@/lib/db"
-import { buildDayMap, monthUnionBounds, type PlannedEntry } from "@/lib/day-calendar"
-import type { DayMap, PoolType } from "@/lib/day-map"
-import { getHolidaysForRange, type HalfDayRule } from "@/lib/holidays"
-import { buildMonths } from "@/lib/planning-utils"
-import { fetchPoolRows, summarizeBalance, type AccrualWindow, type PoolBalance, type PoolRow } from "@/lib/pool-balance"
-import { balanceWindowFor } from "@/lib/year-view"
-import type { ViewMode } from "@/lib/planning-utils"
+import { buildDayMap, type PlannedEntry } from "@/lib/day-calendar"
+import type { DayMap } from "@/lib/day-map"
+import { getHolidaysForRange } from "@/lib/holidays"
+import { windowBounds } from "@/lib/planning-view"
+import type { PoolInfo } from "@/lib/pool-rules"
+import type { Settings } from "@/lib/settings-row"
+import { readMarks, readPlanned, readPools, type Query } from "@/lib/vacation-state"
+import { loadedMonths } from "@/lib/year-window"
 
-export type YearSettings = {
-  accrualMonth: number
-  accrualDay: number
-  workingDays: number[]
-  halfDaysEnabled: boolean
-  halfDayRule: HalfDayRule
-  evesAreFullDaysOff: boolean
-}
+export const query: Query = (text, params) => sql.query(text, params)
 
+/** Everything the year screen works from. Days left, previews and limits are all counted from this in the browser. */
 export type YearData = {
+  settings: Settings
+  /** The loaded months (see loadedMonths): both views of the year plus a margin. */
   dayMap: DayMap
-  holidayDates: string[]
-  /** Remaining days for `balanceWindow` (see fetchPoolBalance). */
-  balance: PoolBalance
-  /** The accrual year the balance refers to, e.g. to label "Semesterår 2026/27". */
-  balanceWindow: AccrualWindow
+  pools: PoolInfo[]
+  /** Every planned day, of all years. */
+  planned: PlannedEntry[]
   /** Set when some holidays could not be loaded, so days may be shown wrongly. */
   holidayWarning?: string
 }
 
-/** Everything the planning view needs for one year/view; also returns the pool rows so callers need not re-query. */
-export async function loadYearData(
-  userId: string,
-  settings: YearSettings,
-  year: number,
-  view: ViewMode,
-  todayKey: string,
-): Promise<YearData & { poolRows: PoolRow[] }> {
-  const { accrualMonth, accrualDay } = settings
-  const calendarMonths = buildMonths(year, "calendar", accrualMonth)
-  const accrualMonths = buildMonths(year, "accrual", accrualMonth)
-  // Both views are fetched at once so the client can toggle without a round-trip.
-  const { months, startKey, endKey } = monthUnionBounds(calendarMonths, accrualMonths)
-  const balanceWindow = balanceWindowFor(view, year, accrualMonth, accrualDay, todayKey)
+export async function loadYearData(userId: string, settings: Settings, year: number): Promise<YearData> {
+  const months = loadedMonths(year, { month: settings.accrualMonth, day: settings.accrualDay })
+  const { startKey, endKey } = windowBounds(months)
 
-  const [plannedRows, { holidays, failedYears }, poolRows] = await Promise.all([
-    sql`
-      SELECT pd.id::text AS id, pd.date::text AS date, pd.is_half_day, pd.label,
-             vdp.id::text AS pool_id, vdp.pool_type
-      FROM planned_days pd
-      JOIN vacation_day_pools vdp ON vdp.id = pd.pool_id
-      WHERE pd.user_id = ${userId}
-        AND pd.date >= ${startKey}::date
-        AND pd.date <= ${endKey}::date
-      ORDER BY pd.date
-    `,
+  const [pools, planned, marks, { holidays, failedYears }] = await Promise.all([
+    readPools(query, userId),
+    readPlanned(query, userId),
+    readMarks(query, userId, startKey, endKey),
     getHolidaysForRange(startKey, endKey),
-    fetchPoolRows(userId, balanceWindow),
   ])
 
-  const planned: PlannedEntry[] = plannedRows.map((r) => ({
-    id: r.id as string,
-    date: r.date as string,
-    label: (r.label as string | null) ?? null,
-    isHalfDay: r.is_half_day as boolean,
-    poolId: r.pool_id as string,
-    poolType: r.pool_type as PoolType,
-  }))
-
-  const dayMap = buildDayMap({ months, settings, holidays, planned })
-
   return {
-    dayMap,
-    holidayDates: holidays.map((h) => h.date),
-    balance: summarizeBalance(poolRows, balanceWindow, todayKey),
-    balanceWindow,
+    settings,
+    dayMap: buildDayMap({ months, settings, holidays, marks, planned }),
+    pools,
+    planned,
     holidayWarning:
       failedYears.length > 0
         ? `Kunde inte hämta röda dagar för ${failedYears.join(", ")}. Vissa dagar kan visas fel tills det fungerar igen.`
         : undefined,
-    poolRows,
   }
-}
-
-/** Pool types that have at least one pool not yet expired as of `todayKey`. */
-export function usablePools(rows: PoolRow[], todayKey: string) {
-  const poolTypesAvailable = (["normal", "stored", "extra"] as const).filter((t) =>
-    rows.some((p) => p.poolType === t && (p.expiryDate === null || p.expiryDate >= todayKey)),
-  )
-  return { poolTypesAvailable }
 }

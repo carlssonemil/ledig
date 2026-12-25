@@ -1,41 +1,25 @@
-import type { Metadata } from "next"
-import { Fraunces, Inter_Tight } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import { Inter } from "next/font/google"
 import "./globals.css"
-import { Providers } from "./providers"
 import { themeInitScript } from "@/lib/theme"
 
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-inter-tight",
-  display: "swap",
-})
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["opsz"],
-  style: ["normal", "italic"],
-  display: "swap",
-})
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", axes: ["opsz"], display: "swap" })
 
 export const metadata: Metadata = {
-  title: "Semester",
-  description: "Dina semesterdagar, tydligt utlagda.",
+  title: "Ledig",
+  description: "Se hela årets ledighet på en gång.",
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+// The dialogs sit at the bottom of a phone screen: let the keyboard push them up instead of covering them.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" }
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="sv" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${interTight.variable} ${fraunces.variable} font-sans antialiased`}>
-        <Providers>{children}</Providers>
-      </body>
+      <body className={`${inter.variable} font-sans antialiased`}>{children}</body>
     </html>
   )
 }

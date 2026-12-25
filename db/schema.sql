@@ -2,7 +2,8 @@
 -- Requires Neon Auth to be enabled first (creates neon_auth schema and neon_auth.user table).
 --
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
--- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them).
+-- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
+-- db/migrations/2026-12-25-ledig.sql.
 
 DO $$ BEGIN
   CREATE TYPE pool_type AS ENUM ('normal', 'stored', 'extra');
@@ -25,7 +26,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
   working_days              INT[] NOT NULL DEFAULT '{1,2,3,4,5}' CONSTRAINT user_settings_working_days_check CHECK (working_days <@ ARRAY[0,1,2,3,4,5,6]),
   half_days_enabled         BOOL NOT NULL DEFAULT FALSE,
   half_day_rule_description TEXT DEFAULT 'before_all',
-  eves_are_full_days_off    BOOL NOT NULL DEFAULT FALSE,
+  eves_are_full_days_off    BOOL NOT NULL DEFAULT TRUE,
   onboarding_complete       BOOL NOT NULL DEFAULT FALSE,
   created_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -49,10 +50,18 @@ CREATE TABLE IF NOT EXISTS planned_days (
   date        DATE NOT NULL,
   pool_id     UUID NOT NULL REFERENCES vacation_day_pools(id) ON DELETE RESTRICT,
   label       TEXT,
-  is_half_day BOOL NOT NULL DEFAULT FALSE,
+  is_half_day BOOL NOT NULL DEFAULT FALSE, -- unused since 2026-12-25 (see day_marks); to be dropped
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, date)
+);
+
+-- Days the user marked by hand: a half-day, or an ordinary workday although the settings say otherwise.
+CREATE TABLE IF NOT EXISTS day_marks (
+  user_id UUID NOT NULL REFERENCES neon_auth.user(id) ON DELETE CASCADE,
+  date    DATE NOT NULL,
+  kind    TEXT NOT NULL CONSTRAINT day_marks_kind_check CHECK (kind IN ('half', 'work')),
+  PRIMARY KEY (user_id, date)
 );
 
 CREATE TABLE IF NOT EXISTS national_holidays (

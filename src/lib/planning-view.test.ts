@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { DayInfo, DayMap, PoolType } from "@/lib/day-map"
-import { buildMonths, formatShortDate } from "@/lib/planning-utils"
+import { buildMonths } from "@/lib/planning-utils"
 import {
   derivePeriods,
   dayWord,
   formatDays,
-  greeting,
-  balanceWindowLabel,
-  plannedByMonth,
   nextBreak,
-  plannedValue,
   windowBounds,
 } from "@/lib/planning-view"
 
@@ -23,20 +19,20 @@ function build(startKey: string, endKey: string, overrides: Record<string, Parti
   const end = new Date(endKey + "T00:00:00")
   for (let d = new Date(startKey + "T00:00:00"); d <= end; d.setDate(d.getDate() + 1)) {
     const wd = d.getDay()
-    map[keyOf(d)] = { state: wd === 0 || wd === 6 ? "weekend" : "default" }
+    const state = wd === 0 || wd === 6 ? "weekend" : "default"
+    map[keyOf(d)] = { state, baseState: state, ruleState: state }
   }
   for (const [k, o] of Object.entries(overrides)) map[k] = { ...map[k], ...o } as DayInfo
   return map
 }
 
-const plan = (pool: PoolType, label: string | null = null, half = false): Partial<DayInfo> => ({
+const plan = (pool: PoolType, label: string | null = null): Partial<DayInfo> => ({
   state: pool,
   plannedId: "x",
   plannedPoolType: pool,
   plannedLabel: label,
-  plannedIsHalfDay: half,
 })
-const holiday: Partial<DayInfo> = { state: "holiday", holidayName: "Röd dag" }
+const holiday: Partial<DayInfo> = { state: "holiday", baseState: "holiday", ruleState: "holiday", holidayName: "Röd dag" }
 
 function days(keys: string[], o: Partial<DayInfo>) {
   return Object.fromEntries(keys.map((k) => [k, o]))
@@ -47,7 +43,7 @@ describe("derivePeriods", () => {
     const keys = ["2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26", "2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02", "2026-07-03"]
     const periods = derivePeriods(build("2026-06-20", "2026-07-05", days(keys, plan("normal"))))
     expect(periods).toHaveLength(1)
-    expect(periods[0]).toMatchObject({ start: "2026-06-22", end: "2026-07-03", days: 10, name: "Semester", pool: "normal" })
+    expect(periods[0]).toMatchObject({ start: "2026-06-22", end: "2026-07-03", days: 10, name: "Ledigt", label: null })
   })
 
   it("bridges holidays and weekends between planned days", () => {
@@ -93,10 +89,13 @@ describe("derivePeriods", () => {
     expect(derivePeriods(map)).toEqual([expect.objectContaining({ name: "Resa", days: 2 })])
   })
 
-  it("names an all-half-day run 'Halvdag' and counts 0.5 per day", () => {
-    const map = build("2026-09-17", "2026-09-18", { "2026-09-17": plan("normal", null, true), "2026-09-18": plan("normal", null, true) })
-    const [p] = derivePeriods(map)
-    expect(p).toMatchObject({ name: "Halvdag", days: 1 })
+  it("a day marked as a workday keeps two vacations apart, even on a weekend", () => {
+    const map = build("2026-06-22", "2026-06-30", {
+      "2026-06-26": plan("normal"),
+      "2026-06-27": { state: "default", baseState: "default", ruleState: "weekend", mark: "work" },
+      "2026-06-29": plan("normal"),
+    })
+    expect(derivePeriods(map)).toHaveLength(2)
   })
 
   it("keeps one period across a month and year boundary through holidays", () => {
@@ -112,40 +111,16 @@ describe("derivePeriods", () => {
     expect(periods[0]).toMatchObject({ start: "2026-12-28", end: "2027-01-05", days: 5 })
   })
 
-  it("picks the dominant pool, ties resolved normal → stored → extra", () => {
-    const keys = ["2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26"]
-    const mixed = build("2026-06-22", "2026-06-26", {
-      ...days(keys.slice(0, 3), plan("normal")),
-      ...days(keys.slice(3), plan("stored")),
+  it("counts the kinds in the order they come", () => {
+    const map = build("2026-06-22", "2026-06-26", {
+      ...days(["2026-06-22", "2026-06-25"], plan("stored")),
+      ...days(["2026-06-23", "2026-06-24", "2026-06-26"], plan("normal")),
     })
-    expect(derivePeriods(mixed)[0].pool).toBe("normal")
-    const tie = build("2026-06-22", "2026-06-25", {
-      ...days(keys.slice(0, 2), plan("stored")),
-      ...days(keys.slice(2, 4), plan("extra")),
-    })
-    expect(derivePeriods(tie)[0].pool).toBe("stored")
+    expect(derivePeriods(map)[0].kinds).toEqual([{ pool: "stored", days: 2 }, { pool: "normal", days: 3 }])
   })
 
   it("returns no periods for an empty map", () => {
     expect(derivePeriods({})).toEqual([])
-  })
-})
-
-describe("planned values", () => {
-  const map = build("2026-11-01", "2026-12-31", {
-    ...days(["2026-11-02", "2026-11-03", "2026-11-04"], plan("normal")),
-    "2026-11-05": plan("normal", null, true),
-    "2026-12-01": plan("normal"),
-  })
-  it("sums half days as 0.5 within a month", () => {
-    const byMonth = plannedByMonth(map)
-    expect(byMonth["2026-11"]).toBe(3.5)
-    expect(byMonth["2026-12"]).toBe(1)
-    expect(byMonth["2027-01"]).toBeUndefined()
-  })
-  it("sums over a key range", () => {
-    expect(plannedValue(map)).toBe(4.5)
-    expect(plannedValue(map, "2026-11-01", "2026-11-30")).toBe(3.5)
   })
 })
 
@@ -168,21 +143,6 @@ describe("nextBreak", () => {
   })
 })
 
-describe("greeting", () => {
-  it.each([
-    [2, "Du har ", "två", " lediga dagar kvar."],
-    [0, "Du har ", "inga", " lediga dagar kvar."],
-    [1, "Du har ", "en", " ledig dag kvar."],
-    [0.5, "Du har ", "en halv", " ledig dag kvar."],
-    [2.5, "Du har ", "2,5", " lediga dagar kvar."],
-    [10, "Du har ", "tio", " lediga dagar kvar."],
-    [11, "Du har ", "11", " lediga dagar kvar."],
-    [-2, "Du har planerat ", "2", " dagar för mycket."],
-  ])("remaining %s", (remaining, lead, figure, tail) => {
-    expect(greeting(remaining)).toEqual({ lead, figure, tail })
-  })
-})
-
 describe("formatting helpers", () => {
   it("formats day counts with a decimal comma", () => {
     expect(formatDays(2.5)).toBe("2,5")
@@ -193,9 +153,6 @@ describe("formatting helpers", () => {
     expect(dayWord(0.5)).toBe("dagar")
     expect(dayWord(2)).toBe("dagar")
   })
-  it("formats short dates", () => {
-    expect(formatShortDate("2026-12-12")).toBe("12 dec")
-  })
 })
 
 describe("window helpers", () => {
@@ -204,12 +161,16 @@ describe("window helpers", () => {
     expect(windowBounds(months)).toEqual({ startKey: "2026-04-01", endKey: "2027-03-31" })
   })
 })
-describe("balanceWindowLabel", () => {
-  it("labels accrual years that start on the 1st", () => {
-    expect(balanceWindowLabel({ start: "2026-04-01", end: "2027-03-31" })).toBe("Semesterår 2026/27")
-    expect(balanceWindowLabel({ start: "2026-01-01", end: "2026-12-31" })).toBe("Semesterår 2026")
+
+describe("nextBreak beyond the loaded months", () => {
+  const planned = [
+    { date: "2028-07-04", label: "Sommar" },
+    { date: "2028-07-03", label: null },
+  ]
+  it("finds a vacation in a later year", () => {
+    expect(nextBreak([], "2028-07-01", planned)).toEqual({ kind: "upcoming", name: "Ledigt", startKey: "2028-07-03", daysTo: 2 })
   })
-  it("names the start date otherwise", () => {
-    expect(balanceWindowLabel({ start: "2026-04-15", end: "2027-04-14" })).toBe("Semesterår från 15 april 2026")
+  it("ignores past days", () => {
+    expect(nextBreak([], "2029-01-01", planned)).toEqual({ kind: "none" })
   })
 })

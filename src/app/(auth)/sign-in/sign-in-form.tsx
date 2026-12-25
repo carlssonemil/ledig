@@ -2,17 +2,17 @@
 
 import { useActionState } from "react"
 import Link from "next/link"
-import { AuthInput } from "@/components/auth/auth-input"
 import { Button } from "@/components/ui/button"
 import { signInAction } from "@/actions/auth"
 import { InlineError } from "@/components/ui/inline-error"
+import { TextField } from "@/components/ui/text-field"
 
 export function SignInForm() {
   const [state, formAction, isPending] = useActionState(signInAction, null)
 
   return (
-    <form action={formAction} className="flex flex-col gap-[22px]">
-      <AuthInput
+    <form action={formAction} className="grid gap-[18px]">
+      <TextField
         label="E-post"
         name="email"
         type="email"
@@ -21,7 +21,7 @@ export function SignInForm() {
         required
       />
 
-      <AuthInput
+      <TextField
         label="Lösenord"
         name="password"
         type="password"
@@ -30,23 +30,21 @@ export function SignInForm() {
       />
 
       {state?.error && (
-        <InlineError className="text-sm">{state.error}</InlineError>
+        <InlineError>{state.error}</InlineError>
       )}
 
       <Button
         type="submit"
         disabled={isPending}
-        size="lg"
-        rounded="pill"
-        className="h-11 w-full"
+        className="mt-1 h-[50px]"
       >
         {isPending ? "Loggar in…" : "Logga in"}
       </Button>
 
-      <p className="mt-4 text-sm text-ink-mute">
+      <p className="text-ink-mute">
         Ny här?{" "}
-        <Link href="/sign-up" className="font-semibold text-accent">
-          Skapa ett konto
+        <Link href="/sign-up" className="font-medium text-ink underline decoration-cell-off underline-offset-4">
+          Skapa konto
         </Link>
       </p>
     </form>

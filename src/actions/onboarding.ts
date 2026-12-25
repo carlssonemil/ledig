@@ -5,56 +5,26 @@ import { withTransaction } from "@/lib/db-tx"
 import { getHolidays } from "@/lib/holidays"
 import { accrualWindowForDate } from "@/lib/planning-utils"
 import { currentYearStockholm, todayStockholm } from "@/lib/stockholm"
-import { parseBatch, parseSettingsFields, type ParsedBatch } from "@/lib/validation"
+import { checkSettings, type SettingsInput } from "@/lib/settings-check"
+import { halfDayColumns } from "@/lib/settings-row"
+import { parseSettingsInput } from "@/lib/validation"
 import { redirect } from "next/navigation"
-
-export interface BatchItem {
-  label: string
-  count: number
-  expiryDate: string
-}
-
-export interface OnboardingData {
-  annualDays: number
-  accrualDay: number
-  accrualMonth: number
-  workingDays: number[]
-  halfDaysEnabled: boolean
-  halfDayRule: "before_all" | "before_select" | "manual"
-  evesAreFullDaysOff: boolean
-  storedBatches: BatchItem[]
-  extraBatches: BatchItem[]
-}
 
 const SAVE_ERROR = "Det gick inte att spara dina inställningar. Försök igen."
 
-function parseBatches(items: unknown, kind: "stored" | "extra"): { error: string } | { batches: ParsedBatch[] } {
-  if (!Array.isArray(items) || items.length > 50) return { error: "Ogiltiga dagar att spara." }
-  const batches: ParsedBatch[] = []
-  for (const item of items) {
-    const r = parseBatch(item ?? {}, kind)
-    if (!r.ok) return { error: r.error }
-    batches.push(r.value)
-  }
-  return { batches }
-}
-
 /** Saves the onboarding answers atomically. Redirects to /planning on success; returns `{ error }` otherwise. */
-export async function saveOnboardingAction(data: OnboardingData): Promise<{ error: string }> {
+export async function saveOnboardingAction(input: SettingsInput): Promise<{ error: string }> {
   const { data: session } = await auth.getSession()
   if (!session?.user) redirect("/sign-in")
   const userId = session.user.id
 
-  if (!data || typeof data !== "object") return { error: "Ogiltiga inställningar." }
-  const fields = parseSettingsFields(data)
-  if (!fields.ok) return { error: fields.error }
-  const stored = parseBatches(data.storedBatches, "stored")
-  if ("error" in stored) return stored
-  const extra = parseBatches(data.extraBatches, "extra")
-  if ("error" in extra) return extra
-
-  const f = fields.value
+  const parsed = parseSettingsInput(input)
+  if (!parsed.ok) return { error: parsed.error }
+  const f = parsed.value
   const today = todayStockholm()
+  const problem = checkSettings(f, { annualDays: f.annualDays, pools: [], planned: [] }, today)
+  if (problem) return { error: problem.error }
+  const [halfEnabled, halfRule] = halfDayColumns(f.halfDayRule)
   // The accrual year containing today starts on (month, day), clamped for Feb 29 in non-leap years.
   const accrualDate = accrualWindowForDate(today, f.accrualMonth, f.accrualDay).start
 
@@ -78,7 +48,7 @@ export async function saveOnboardingAction(data: OnboardingData): Promise<{ erro
            updated_at = now()
          WHERE user_settings.onboarding_complete = false
          RETURNING id`,
-        [userId, f.annualDays, f.accrualDay, f.accrualMonth, f.workingDays, f.halfDaysEnabled, f.halfDayRule, f.evesAreFullDaysOff],
+        [userId, f.annualDays, f.accrualDay, f.accrualMonth, f.workingDays, halfEnabled, halfRule, f.evesAreFullDaysOff],
       )
       if (claimed.length === 0) return
 
@@ -90,15 +60,11 @@ export async function saveOnboardingAction(data: OnboardingData): Promise<{ erro
         [userId, f.annualDays, accrualDate],
       )
 
-      const rows: Array<[string, ParsedBatch]> = [
-        ...stored.batches.map((b): [string, ParsedBatch] => ["stored", b]),
-        ...extra.batches.map((b): [string, ParsedBatch] => ["extra", b]),
-      ]
-      for (const [type, b] of rows) {
+      for (const b of f.batches) {
         await tx.query(
           `INSERT INTO vacation_day_pools (user_id, pool_type, label, day_count, accrual_date, expiry_date)
            VALUES ($1, $2::pool_type, $3, $4, $5::date, $6::date)`,
-          [userId, type, b.label, b.count, today, b.expiryDate],
+          [userId, b.poolType, b.label, b.dayCount, today, b.expiryDate],
         )
       }
     })

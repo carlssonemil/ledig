@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { blockedPoolsMessage } from "./blocked-pools"
-import { parseBatch, parseDate, parseLabel, parseSettingsFields, parseUuid, parseYear } from "./validation"
+import { parseDate, parseLabel, parseSettingsInput, parseUuid, parseVacationDays, parseYear } from "./validation"
 
 const valid = {
   annualDays: 25,
   accrualDay: 1,
   accrualMonth: 4,
   workingDays: [1, 2, 3, 4, 5],
-  halfDaysEnabled: true,
   halfDayRule: "before_all",
   evesAreFullDaysOff: false,
+  batches: [],
 }
 
 describe("parseDate", () => {
@@ -37,47 +36,61 @@ describe("simple parsers", () => {
   })
 })
 
-describe("parseSettingsFields", () => {
+describe("parseSettingsInput", () => {
   it("accepts valid settings and sorts working days", () => {
-    const r = parseSettingsFields({ ...valid, workingDays: [5, 1, 1, 3] })
+    const r = parseSettingsInput({ ...valid, workingDays: [5, 1, 1, 3] })
     expect(r.ok && r.value.workingDays).toEqual([1, 3, 5])
   })
   it("allows Feb 29 but not Feb 30 or Apr 31", () => {
-    expect(parseSettingsFields({ ...valid, accrualMonth: 2, accrualDay: 29 }).ok).toBe(true)
-    expect(parseSettingsFields({ ...valid, accrualMonth: 2, accrualDay: 30 }).ok).toBe(false)
-    expect(parseSettingsFields({ ...valid, accrualMonth: 4, accrualDay: 31 }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, accrualMonth: 2, accrualDay: 29 }).ok).toBe(true)
+    expect(parseSettingsInput({ ...valid, accrualMonth: 2, accrualDay: 30 }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, accrualMonth: 4, accrualDay: 31 }).ok).toBe(false)
   })
   it("rejects bad numbers and working days", () => {
-    expect(parseSettingsFields({ ...valid, annualDays: 367 }).ok).toBe(false)
-    expect(parseSettingsFields({ ...valid, annualDays: 24.5 }).ok).toBe(false)
-    expect(parseSettingsFields({ ...valid, accrualMonth: 13 }).ok).toBe(false)
-    expect(parseSettingsFields({ ...valid, workingDays: [] }).ok).toBe(false)
-    expect(parseSettingsFields({ ...valid, workingDays: [7] }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, annualDays: 367 }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, annualDays: 24.5 }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, accrualMonth: 13 }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, workingDays: [] }).ok).toBe(false)
+    expect(parseSettingsInput({ ...valid, workingDays: [7] }).ok).toBe(false)
   })
-  it("stores a null rule when half days are disabled and rejects a bad rule when enabled", () => {
-    const off = parseSettingsFields({ ...valid, halfDaysEnabled: false, halfDayRule: "garbage" })
-    expect(off.ok && off.value.halfDayRule).toBeNull()
-    expect(parseSettingsFields({ ...valid, halfDayRule: "garbage" }).ok).toBe(false)
+  it("knows three half-day rules", () => {
+    expect(parseSettingsInput({ ...valid, halfDayRule: "none" }).ok).toBe(true)
+    expect(parseSettingsInput({ ...valid, halfDayRule: "manual" }).ok).toBe(false)
+  })
+  it("rejects anything that isn't settings", () => {
+    for (const v of [null, undefined, {}, { ...valid, batches: "x" }]) expect(parseSettingsInput(v as never).ok).toBe(false)
+  })
+
+  const id = "123e4567-e89b-12d3-a456-426614174000"
+  const batch = { id: null, poolType: "extra", label: " ", dayCount: 2, expiryDate: "" }
+  const run = (...batches: unknown[]) => parseSettingsInput({ ...valid, batches })
+  it("reads batches; the name and date are optional", () => {
+    const r = run(batch, { ...batch, id, poolType: "stored", label: "Från 2025", dayCount: 4.5, expiryDate: "2030-12-31" })
+    expect(r.ok && r.value.batches).toEqual([
+      { id: null, poolType: "extra", label: null, dayCount: 2, expiryDate: null },
+      { id, poolType: "stored", label: "Från 2025", dayCount: 4.5, expiryDate: "2030-12-31" },
+    ])
+  })
+  it("rejects bad batches", () => {
+    expect(run({ ...batch, dayCount: 0 }).ok).toBe(false)
+    expect(run({ ...batch, poolType: "normal" }).ok).toBe(false)
+    expect(run({ ...batch, expiryDate: "2026-02-31" }).ok).toBe(false)
+    expect(run({ ...batch, id: "x" }).ok).toBe(false)
+    expect(run({ ...batch, id }, { ...batch, id }).ok).toBe(false)
+    expect(run(null).ok).toBe(false)
   })
 })
 
-describe("parseBatch", () => {
-  it("requires a label for extra batches and a positive count", () => {
-    expect(parseBatch({ label: "", count: 2 }, "extra").ok).toBe(false)
-    expect(parseBatch({ label: "", count: 2 }, "stored").ok).toBe(true)
-    expect(parseBatch({ label: "x", count: 0 }, "extra").ok).toBe(false)
-    expect(parseBatch({ label: "x", count: 1, expiryDate: "" }, "extra")).toMatchObject({ ok: true, value: { expiryDate: null } })
-    expect(parseBatch({ label: "x", count: 1, expiryDate: "2026-02-31" }, "extra").ok).toBe(false)
+describe("parseVacationDays", () => {
+  const day = { date: "2027-07-05", poolType: "normal", label: " Sommar " }
+  it("sorts and trims", () => {
+    const r = parseVacationDays([{ ...day, date: "2027-07-06" }, day])
+    expect(r.ok && r.value.map((d) => [d.date, d.label])).toEqual([["2027-07-05", "Sommar"], ["2027-07-06", "Sommar"]])
+    expect(parseVacationDays([])).toEqual({ ok: true, value: [] })
   })
-})
-
-describe("blockedPoolsMessage", () => {
-  it("lists at most 10 dates and counts the rest", () => {
-    const dates = Array.from({ length: 13 }, (_, i) => `2026-07-${String(i + 1).padStart(2, "0")}`)
-    const msg = blockedPoolsMessage([{ poolId: "p", label: "Extra", dates }])
-    expect(msg).toContain("1 jul 2026")
-    expect(msg).toContain("10 jul 2026")
-    expect(msg).not.toContain("11 jul 2026")
-    expect(msg).toContain("och 3 till")
+  it("rejects bad days, unknown kinds and the same date twice", () => {
+    for (const v of [null, [null], [{ ...day, date: "x" }], [{ ...day, poolType: "x" }], [day, day], Array(367).fill(day)]) {
+      expect(parseVacationDays(v).ok).toBe(false)
+    }
   })
 })

@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 /* Docs and task notes quote class names as examples; keep them out of Tailwind's automatic source scan. */
 @source not "../../docs";
@@ -8,147 +7,83 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Wide screens: six months per row fit beside the break list (see year-grid.tsx). */
-  --breakpoint-wide: 87.5rem;
-
-  /* Colors */
   --color-bg: var(--bg);
-  --color-bg-sunk: var(--bg-sunk);
   --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-cell-empty: var(--cell-empty);
+  --color-cell-off: var(--cell-off);
   --color-hairline: var(--hairline);
-  --color-hairline-strong: var(--hairline-strong);
   --color-ink: var(--ink);
   --color-ink-mute: var(--ink-mute);
-  --color-on: var(--on);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-ink: var(--accent-ink);
-  --color-warn: var(--warn);
+  --color-primary: var(--cell-normal);
+  --color-on-primary: var(--on-normal);
+  --color-banner: var(--banner);
+  --color-on-banner: var(--on-banner);
+  --color-banner-btn: var(--banner-btn);
+  --color-on-banner-btn: var(--on-banner-btn);
 
-  /* Shadcn compatibility aliases */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-banner: 20px;
+  --radius-dialog: 26px;
 
-  /* Border radius */
-  --radius-xs: var(--r-xs);
-  --radius-sm: var(--r-sm);
-  --radius-md: var(--r-md);
-  --radius-lg: var(--r-lg);
-  --radius-xl: var(--r-xl);
-  --radius-pill: var(--r-pill);
+  --shadow-pop: 0 0 0 1px var(--hairline), 0 18px 44px -20px rgb(0 0 0 / 0.35);
 
-  /* Shadows */
-  --shadow-sh-1: var(--sh-1);
-  --shadow-sh-pop: var(--sh-pop);
-
-  /* Fonts */
-  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --tracking-heading: -0.045em;
 }
 
 @layer base {
 :root {
-    /* --- "Lera & papper" (light) --- */
-    --bg: #F4EFE6;
-    --bg-sunk: #EDE7DA;
-    --surface: #FBF8F2; /* cards, popovers, drawers */
-    --hairline: #E4DCCB;
-    --hairline-strong: #D3C9B3;
-    --ink: #2A2520;
-    --ink-mute: #6B6356; /* all small muted text (>= 4.5:1) */
-    --ink-faint: #D8CFBB;
-    --accent: #CC785C;
-    --accent-soft: #F2DDD3;
-    --accent-ink: #A8573C;
-    --warn: #8A5A00;
-    --on: #1F1B17; /* text on filled day cells */
+    --bg: #FFFFFF;
+    --surface: #FFFFFF; /* dialogs and menus */
+    --field: #F0F0EE; /* inputs, quiet buttons */
+    --ink: #262622;
+    --ink-mute: #66665F;
+    --hairline: #E4E4E0;
 
-    /* --- Radius tokens --- */
-    --r-xs: 6px;
-    --r-sm: 8px;
-    --r-md: 12px;
-    --r-lg: 16px;
-    --r-xl: 22px;
-    --r-pill: 999px;
+    /* Days */
+    --cell-empty: #F8F8F6;
+    --cell-off: #C6C6C1; /* red days, free eves, the corner of a half-day */
+    --cell-normal: #FFCE2B; /* also the primary button */
+    --on-normal: #2E2600;
+    --cell-stored: #5F92E8;
+    --on-stored: #07152F;
+    --cell-extra: #FF8F78;
+    --on-extra: #3B0E03;
 
-    /* --- Shadow tokens --- */
-    --sh-1: 0 1px 2px rgb(42 37 32 / 0.05), 0 1px 1px rgb(42 37 32 / 0.04);
-    --sh-pop: 0 4px 14px rgb(42 37 32 / 0.11), 0 30px 60px rgb(42 37 32 / 0.16);
+    /* The yellow banner */
+    --banner: #FFE07A;
+    --on-banner: #3B3000;
+    --banner-btn: #3B3000;
+    --on-banner-btn: #FFE9A3;
 
-    /* --- Day cell state colors --- */
-    --cell-empty: #E9E1D0;
-    --cell-normal: #CC785C;
-    --cell-stored: #6A9BCC;
-    --cell-extra: #788C5D;
-    --cell-normal-soft: #F2DDD3;
-    --cell-stored-soft: #DCE7F2;
-    --cell-extra-soft: #E3E8D8;
-    --cell-holiday-a: #E3D4B3;
-    --cell-holiday-b: #EDE2C8;
-    --cell-holiday-soft: #EDE2C8;
-    --cell-holiday-ink: #7A5C1E;
-    --cell-holiday-border: #D9C7A0;
-
-    /* --- Micro-caption type step --- */
-    --text-micro: 10.5px;
-
-    /* --- Shadcn compatibility aliases --- */
-    --background: var(--bg);
-    --foreground: var(--ink);
-    --popover: var(--surface);
-    --popover-foreground: var(--ink);
-    --primary: var(--accent);
-    --primary-foreground: var(--on);
-    --muted: var(--hairline);
-    --muted-foreground: var(--ink-mute);
-    /* No red in product UI: error/invalid states reuse the ochre warn colour */
-    --destructive: var(--warn);
-    --border: var(--hairline);
-    --input: var(--hairline);
-    --ring: var(--accent);
+    color-scheme: light;
   }
 
-  /* --- "Sommarkväll" (dark) --- */
   .dark {
-    --bg: #1F1B17;
-    --bg-sunk: #181511;
-    --surface: #2A2520;
-    --hairline: #3A332B;
-    --hairline-strong: #4B4137;
-    --ink: #F1EADB;
-    --ink-mute: #A89D8B;
-    --ink-faint: #443B31;
-    --accent: #E58C68;
-    --accent-soft: #3D2A22;
-    --accent-ink: #E58C68;
-    --warn: #E0A94A;
-    --on: #1F1B17;
+    --bg: #131312;
+    --surface: #232321;
+    --field: #32322F;
+    --ink: #EDEDE8;
+    --ink-mute: #A3A39B;
+    --hairline: #33332F;
 
-    --sh-1: 0 1px 2px rgb(0 0 0 / 0.30), 0 1px 1px rgb(0 0 0 / 0.20);
-    --sh-pop: 0 4px 14px rgb(0 0 0 / 0.40), 0 30px 60px rgb(0 0 0 / 0.50);
+    --cell-empty: #1E1E1C;
+    --cell-off: #55554F;
+    --cell-normal: #F0C63C;
+    --on-normal: #241D00;
+    --cell-stored: #6A99E6;
+    --on-stored: #07152F;
+    --cell-extra: #EF8A74;
+    --on-extra: #330C02;
 
-    --cell-empty: #2E2822;
-    --cell-normal: #E58C68;
-    --cell-stored: #7FA9D6;
-    --cell-extra: #9DB47B;
-    --cell-normal-soft: #3D2A22;
-    --cell-stored-soft: #222E3B;
-    --cell-extra-soft: #2B3123;
-    --cell-holiday-a: #4A3D22;
-    --cell-holiday-b: #382E19;
-    --cell-holiday-soft: #382E19;
-    --cell-holiday-ink: #D9B873;
-    --cell-holiday-border: #6B5830;
+    --banner: #2A2611;
+    --on-banner: #FFFFFF;
+    --banner-btn: #F0C63C;
+    --on-banner-btn: #241D00;
 
     color-scheme: dark;
   }
@@ -160,8 +95,29 @@
   body {
     background-color: var(--bg);
     color: var(--ink);
-    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
   }
+
+  h1, h2, h3 {
+    font-weight: 600;
+    letter-spacing: var(--tracking-heading);
+    text-wrap: balance;
+  }
+
+  p { text-wrap: pretty; }
+
+  button:not(:disabled), select { cursor: pointer; }
+
+  /* One focus ring for everything, for keyboard use only. */
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  [tabindex="-1"]:not([data-date]):focus-visible { outline: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -172,77 +128,71 @@
   }
 }
 
-/* === Day cells (planning year grid + landing demo); class names are built in lib/day-labels.ts === */
 @layer components {
-  /* Mini-month cell */
-  .mini-cell {
-    position: relative;
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 2.5px;
-    background: var(--cell-empty);
-  }
-  .mini-cell--filled { background: var(--pool); }
-  .mini-cell--split { background: linear-gradient(135deg, var(--cell-empty) 50%, var(--pool) 50%); }
-  .mini-cell--holiday {
-    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 2px, var(--cell-holiday-b) 2px 4px);
-  }
-  .mini-cell--weekend { background: none; }
-  .mini-cell--weekend::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 2px;
-    height: 2px;
-    margin: -1px;
-    border-radius: 50%;
-    background: var(--ink-faint);
-  }
-  .mini-cell--today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 2.5px var(--ink); }
-  .mini-cell--past { opacity: 0.5; }
+  /* The colour of a kind of vacation day, for anything that shows one: `kind-${pool}`. */
+  .kind-normal, .day--normal { --kind: var(--cell-normal); --on-kind: var(--on-normal); }
+  .kind-stored, .day--stored { --kind: var(--cell-stored); --on-kind: var(--on-stored); }
+  .kind-extra, .day--extra { --kind: var(--cell-extra); --on-kind: var(--on-extra); }
 
-  /* Planning year grid: fixed-size, interactive cells. Everything outside `.year-grid` (landing page) keeps the fluid mini-cell. */
-  .year-grid {
-    --cell-size: 20px;
-    --cell-gap: 3px;
-  }
-  /* Below `sm` two months share the width (page gutter 24px x2, 22px between months): shrink the cell on phones narrower than ~390px. */
-  @media (max-width: 639px) {
-    .year-grid { --cell-size: min(20px, calc((100vw - 106px) / 14)); }
-  }
-  .year-grid .mini-cell {
-    width: var(--cell-size);
-    height: var(--cell-size);
-    aspect-ratio: auto;
-    padding: 0;
-    border: 0;
-    border-radius: calc(var(--cell-size) * 0.17);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
-  }
-  .year-grid .mini-cell--holiday {
-    background: repeating-linear-gradient(135deg, var(--cell-holiday-a) 0 3px, var(--cell-holiday-b) 3px 6px);
-  }
-  .year-grid .mini-cell--weekend::after { width: 3px; height: 3px; margin: -1.5px; }
-  .year-grid .mini-cell--today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
-  .year-grid .mini-cell--selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
-  .year-grid .mini-cell--past { opacity: 0.7; }
-  .year-grid button.mini-cell {
-    cursor: pointer;
-    outline: none;
-  }
-  .year-grid button.mini-cell:hover {
+  /* A grey box inside a dialog, with controls that stand out from it. */
+  .panel { background: var(--cell-empty); }
+  :root:not(.dark) .panel { --field: var(--surface); }
+
+  /* === Day cells. The class names are built in lib/day-labels.ts. === */
+  .day {
     position: relative;
-    z-index: 2;
-    transform: scale(1.18);
-    outline: 1.5px solid var(--ink);
-    outline-offset: 1px;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1;
+    border-radius: 18%;
+    background: var(--cell-empty);
+    color: color-mix(in srgb, var(--ink) 78%, var(--bg));
+    font-size: 11.5px;
+    line-height: 1;
+    transition: opacity 0.15s;
   }
-  .year-grid button.mini-cell:focus-visible {
-    position: relative;
-    z-index: 2;
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+  @media (min-width: 640px) {
+    .day { font-size: 13px; }
   }
+  .day--weekend { background: none; color: var(--ink-mute); }
+  .day--off { background: var(--cell-off); color: var(--ink); }
+  .day--half { background: linear-gradient(315deg, var(--cell-off) 32%, var(--cell-empty) 32%); }
+  .day--normal, .day--stored, .day--extra { background: var(--kind); color: var(--on-kind); font-weight: 600; }
+
+  .day--past { opacity: 0.5; }
+  .day--past.day--work { background: none; }
+  .day--past:is(.day--normal, .day--stored, .day--extra) { opacity: 0.85; }
+  .day--today { outline: 2px solid var(--ink); outline-offset: 1.5px; opacity: 1; z-index: 1; }
+  .day--dimmed { opacity: 0.25; }
+
+  button.day:hover { box-shadow: 0 0 0 1.5px var(--ink-mute); z-index: 2; }
+  button.day:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 2; }
+
+  /* Pointing at a vacation makes every other day step back. */
+  .months--focus .day:not(.day--hit) { opacity: 0.25; }
+  .months--focus .day--hit { opacity: 1; }
+
+  /* Days in the edit dialog: wider, on a white or dark dialog. */
+  .day-strip { --cell-empty: var(--field); }
+  .day-strip .day { aspect-ratio: 1.5; border-radius: 9px; font-size: 14px; }
+
+  /* The two months in the planning dialog: no boxes, so that the picked days stand out. */
+  .picker .day { aspect-ratio: 1.22; border-radius: 9px; font-size: 14px; background: none; color: var(--ink); }
+  @media (min-width: 640px) {
+    .picker .day { aspect-ratio: 1.08; }
+  }
+  .picker .day--weekend, .picker .day--off { color: var(--ink-mute); }
+  .picker .day--off {
+    text-decoration: underline;
+    text-decoration-color: var(--cell-off);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+  .picker .day--half { background: linear-gradient(315deg, var(--cell-off) 26%, transparent 26%); }
+  .picker .day--picked { background: var(--field); opacity: 1; }
+  .picker .day:is(.day--normal, .day--stored, .day--extra) { background: var(--kind); color: var(--on-kind); }
+  .picker .day--planned { opacity: 0.4; }
+  .picker .day--missing { box-shadow: inset 0 0 0 1.5px var(--ink); }
 }
