@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { saveOnboardingAction } from "@/actions/onboarding"
-import { Wordmark } from "@/components/brand"
+import { TopBar } from "@/components/brand"
 import { BatchFields } from "@/components/settings-fields/batch-fields"
 import { HalfDayFields } from "@/components/settings-fields/half-day-fields"
 import { WorkdayFields } from "@/components/settings-fields/workday-fields"
@@ -65,8 +65,7 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
 
   return (
     <div className="mx-auto max-w-[1440px]">
-      <header className="mx-2 mt-2 flex h-16 items-center justify-between px-3.5 sm:mx-3 sm:mt-3 sm:h-[76px] sm:px-6">
-        <Wordmark />
+      <TopBar>
         <p className="flex items-center gap-3 text-[15px] font-medium">
           Steg {step} av {STEPS}
           <span aria-hidden className="flex gap-1">
@@ -75,7 +74,7 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
             ))}
           </span>
         </p>
-      </header>
+      </TopBar>
       <main className="mx-auto max-w-[560px] px-5 pt-[22px] pb-10 sm:px-0 sm:pt-11">
         <h1 ref={heading} tabIndex={-1} aria-live="polite" className="mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]">{sentence}</h1>
         {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}

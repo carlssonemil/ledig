@@ -1,5 +1,5 @@
 import { Banner } from "@/components/banner"
-import { Wordmark } from "@/components/brand"
+import { TopBar } from "@/components/brand"
 import { MonthDays, MONTHS_GRID } from "@/components/months"
 
 // Any year will do: only the shape matters.
@@ -10,8 +10,8 @@ const BLOCK = "rounded-sm bg-field"
 export default function Loading() {
   return (
     <div className="mx-auto max-w-[1440px]" aria-busy="true">
-      <Banner>
-        <div className="flex h-16 items-center sm:h-[76px]"><Wordmark /></div>
+      <TopBar />
+      <Banner as="div" className="mt-0 pt-[18px] sm:mt-0 sm:py-6">
         <div className="h-[134px] md:h-[46px]" />
       </Banner>
       <div className="grid animate-pulse items-start gap-9 px-5 pt-6 sm:px-9 sm:pt-[30px] lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-11">

@@ -3,7 +3,7 @@
 --
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
 -- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
--- db/migrations/2026-12-25-ledig.sql.
+-- db/migrations/2026-12-25-ledig.sql and db/migrations/2026-12-25-holidays.sql.
 
 DO $$ BEGIN
   CREATE TYPE pool_type AS ENUM ('normal', 'stored', 'extra');
