@@ -18,7 +18,7 @@ export default function LandingPage() {
       <TopBar>
         <Link href="/sign-in" className={buttonVariants({ variant: "quiet", size: "quiet", className: "-mr-3.5" })}>Logga in</Link>
       </TopBar>
-      <Banner as="section" className="mt-0 px-[22px] pt-7 pb-[22px] sm:mt-0 sm:p-16">
+      <Banner as="section" className="mt-0 px-[22px] pt-7 pb-[22px] sm:mt-0 sm:p-10">
         <PalmBackdrop className="-right-16 -bottom-[min(150px,11.5vw)] hidden size-[min(600px,46vw)] md:block" />
         <div className="relative grid justify-items-start gap-[18px] sm:gap-[26px]">
           <h1 className="max-w-[10ch] text-[42px] leading-[1.02] tracking-[-0.055em] sm:text-[64px]">Se hela årets ledighet på en gång.</h1>
