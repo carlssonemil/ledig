@@ -61,7 +61,8 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 
 ## Layout
 
-- **Top bar** (`TopBar`): the logo and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. On the landing and login pages the logo is inside the banner, without a tile.
+- **Top bar** (`TopBar`): the logo and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right. Login and sign-up have no logo.
+- **Palm backdrop** (`PalmBackdrop`): the big yellow palm in the banner on the landing, login and sign-up pages, cut off by the banner's edges. It never runs behind text, so the landing page hides it on phones.
 - **Banner:** inset 12px from the window (8px on phone). One sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
 - **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
 - When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
