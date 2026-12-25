@@ -1,6 +1,6 @@
 # Ledig
 
-Vacation planner for Swedish employees. Set up your vacation once, then see and plan the whole year in one calendar that knows Swedish red days, eves, half-days and your working week. The UI is in Swedish, with light and dark themes. (The repo and hosting keep the app's old name, Semester.)
+Vacation planner for Swedish employees. Set up your vacation once, then see and plan the whole year in one calendar that knows Swedish red days, eves, half-days and your working week. The UI is in Swedish, with light and dark themes. (The app was called Semester until December 2026.)
 
 ## Features
 

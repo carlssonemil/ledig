@@ -16,7 +16,7 @@ npx tsc --noEmit   # type check
 
 ## Product
 
-**Ledig** (the repo, database and hosting keep the old name, Semester) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, there is no `country_code`, and all UI copy is Swedish (no i18n). Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
+**Ledig** (called Semester until 2026-12; the Vercel and Neon projects still are) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, there is no `country_code`, and all UI copy is Swedish (no i18n). Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
 
 ## Stack
 
@@ -62,7 +62,7 @@ There is no holidays API route; holidays are fetched server-side through `src/li
 - `src/app/planning/_components/`: `dashboard-client` (which dialog is open, toasts, undo), `year-banner`, `calendar-bar`, `year-grid`, `plan-dialog` + `date-picker`, `edit-dialog`, `settings-dialog`, `account-menu`, `toast`, `empty-setup`.
 - `src/components/`: `brand`, `banner`, `legend`, `months`, `vacation-list` (shared with the landing page), `settings-fields/` (shared by settings and setup) and `ui/`. Delete rather than keep unused ones. Every control needs an accessible name.
 - `src/app/globals.css`: tokens and day cells. Class names are also built in `day-labels.ts` and as `kind-${pool}`, so check that before removing one.
-- `db/schema.sql` / `db/reset_db.sql` / `db/migrations/`: idempotent schema, reset (drops only; re-run `schema.sql`) and migrations for existing databases. Migrations are applied manually, never from scripts. `planned_days.is_half_day` is unused and will be dropped later.
+- `db/schema.sql` / `db/reset_db.sql` / `db/migrations/`: idempotent schema, reset (drops only; re-run `schema.sql`) and migrations for existing databases. Migrations are applied manually, never from scripts.
 
 ## Environment
 
