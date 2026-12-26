@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /** Also used on links that look like buttons. */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md whitespace-nowrap transition-[background-color,filter,opacity] disabled:opacity-35 [&_svg]:size-[18px] [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md whitespace-nowrap transition-[background-color,filter,opacity,scale] not-disabled:active:scale-[0.97] disabled:opacity-35 [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { saveOnboardingAction } from "@/actions/onboarding"
 import { TopBar } from "@/components/brand"
 import { BatchFields } from "@/components/settings-fields/batch-fields"
@@ -33,6 +33,8 @@ const NOTHING_SAVED = { annualDays: 0, pools: [], planned: [] }
 
 export function SetupWizard({ todayKey }: { todayKey: string }) {
   const [step, setStep] = useState(1)
+  /** Which way the last step went. Nothing moves before the first one. */
+  const [direction, setDirection] = useState<1 | -1 | null>(null)
   const [draft, setDraft] = useState(START)
   const { pending, error, submit } = useSubmit()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -46,8 +48,13 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
     heading.current?.focus({ preventScroll: true })
   }, [step])
 
+  const go = (by: 1 | -1) => {
+    setDirection(by)
+    setStep(step + by)
+  }
+
   const next = () => {
-    if (step < STEPS) return setStep(step + 1)
+    if (step < STEPS) return go(1)
     // When it works, the action moves on to the year.
     void submit(async () => {
       try {
@@ -70,31 +77,35 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
           Steg {step} av {STEPS}
           <span aria-hidden className="flex gap-1">
             {Array.from({ length: STEPS }, (_, i) => (
-              <i key={i} className={cn("size-3.5 rounded-[4px]", i < step ? "bg-primary" : "bg-field")} />
+              <i key={i} className="size-3.5 rounded-[4px] bg-field">
+                <i className={cn("block size-full rounded-[4px] bg-primary transition-[scale] duration-200 ease-settle", i >= step && "scale-0")} />
+              </i>
             ))}
           </span>
         </p>
       </TopBar>
       <main className="mx-auto max-w-[560px] px-5 pt-[22px] pb-10 sm:px-0 sm:pt-11">
-        <h1 ref={heading} tabIndex={-1} aria-live="polite" className="mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]">{sentence}</h1>
-        {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
-        {step === 2 && (
-          <>
-            <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />
-            <HalfDayFields {...fields} />
-          </>
-        )}
-        {step === 3 && (
-          <BatchFields
-            {...fields}
-            title="Har du fler dagar?"
-            help="Sparade från tidigare år, eller extra från din arbetsgivare. Du kan lägga till dem senare också."
-          />
-        )}
+        <div key={step} className={cn(direction && "enter")} style={{ "--from-x": `${(direction ?? 0) * 20}px` } as CSSProperties}>
+          <h1 ref={heading} tabIndex={-1} aria-live="polite" className="mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]">{sentence}</h1>
+          {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
+          {step === 2 && (
+            <>
+              <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />
+              <HalfDayFields {...fields} />
+            </>
+          )}
+          {step === 3 && (
+            <BatchFields
+              {...fields}
+              title="Har du fler dagar?"
+              help="Sparade från tidigare år, eller extra från din arbetsgivare. Du kan lägga till dem senare också."
+            />
+          )}
+        </div>
         <div className="mt-[34px] grid gap-4">
           {error && <InlineError>{error}</InlineError>}
           <div className="flex items-center justify-between">
-            {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => setStep(step - 1)}>Tillbaka</Button> : <span />}
+            {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => go(-1)}>Tillbaka</Button> : <span />}
             <Button disabled={pending || (step === 2 && draft.workingDays.length === 0)} onClick={next}>
               {pending ? "Sparar…" : step === STEPS ? "Visa mitt år" : "Fortsätt"}
             </Button>
