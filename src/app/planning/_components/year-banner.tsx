@@ -17,7 +17,7 @@ export function YearBanner({ left, next, account, onPlan, planRef }: {
     <>
       <TopBar>{account}</TopBar>
       <Banner as="div" className="mt-0 pt-[18px] sm:mt-0 sm:py-6">
-        <div className="grid min-h-[46px] items-center gap-[18px] md:flex md:justify-between md:gap-7">
+        <div className="settle grid min-h-[46px] items-center gap-[18px] md:flex md:justify-between md:gap-7">
           <h1 className="text-[28px] leading-[1.12] sm:text-[31px] sm:leading-[1.15]">
             <span className="sm:inline-block">{daysLeftSentence(left)}</span>
             {next && <> <span className="sm:inline-block">{nextSentence(next)}</span></>}

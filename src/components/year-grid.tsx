@@ -88,7 +88,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
   const visible = useMemo(() => months.flatMap(monthDates), [months])
   const { tabStop, register, onKeyDown, onFocusDate } = useRovingDate({ visible, start: todayKey })
 
-  // Another year comes in from the side it lies on. The first one is just there.
+  // Another year comes in from the side it lies on. The first one arrives with the page.
   const first = visible[0]
   const [shown, setShown] = useState({ first, from: 0 })
   if (shown.first !== first) setShown({ first, from: first > shown.first ? 14 : -14 })
@@ -100,7 +100,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
       aria-label="Kalender"
       aria-busy={dimmed}
       onKeyDown={onKeyDown}
-      className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40", shown.from !== 0 && "enter")}
+      className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40", shown.from === 0 ? "months--first" : "enter")}
       style={{ "--from-x": `${shown.from}px` } as CSSProperties}
     >
       {months.map((range) => {
