@@ -2,8 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayOfWeek, daysInMonth, pad2 } from "@/lib/date-key"
-import { dayClassName, dayLook } from "@/lib/day-labels"
-import type { DayMap, MonthRange } from "@/lib/day-map"
+import type { MonthRange } from "@/lib/day-map"
 
 /** Two months beside each other on a phone, up to four on a big screen. */
 export const MONTHS_GRID = "grid grid-cols-2 gap-x-[18px] gap-y-6 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-7 xl:grid-cols-4"
@@ -37,25 +36,5 @@ export function MonthTitle({ range, titleYear }: { range: MonthRange; titleYear:
       {MONTH_NAMES[range.month]}
       {range.year !== titleYear && <span className="font-medium text-ink-mute"> {range.year}</span>}
     </p>
-  )
-}
-
-/** The year as a picture: nothing can be pressed. `arriving` lets the planned days appear one after another. */
-export function StaticMonths({ months, dayMap, arriving }: { months: MonthRange[]; dayMap: DayMap; arriving?: Arriving }) {
-  return (
-    <div aria-hidden className={MONTHS_GRID}>
-      {months.map((range) => (
-        <div key={`${range.year}-${range.month}`}>
-          <MonthTitle range={range} titleYear={months[0].year} />
-          <MonthDays range={range}>
-            {(date) => (
-              <span className={cn(dayClassName(dayLook(dayMap[date]), { today: false, past: false }), arriving?.has(date) && "day--new")} style={arrivalStyle(arriving, date)}>
-                {Number(date.slice(8))}
-              </span>
-            )}
-          </MonthDays>
-        </div>
-      ))}
-    </div>
   )
 }

@@ -11,8 +11,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}) }))
 import { initials } from "./account-menu"
 import { CalendarBar, viewChoices } from "./calendar-bar"
 import { pressDay } from "./date-picker"
+import { YearGrid } from "@/components/year-grid"
 import { YearBanner } from "./year-banner"
-import { YearGrid } from "./year-grid"
 
 const nothing = () => {}
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
@@ -34,6 +34,13 @@ describe("YearGrid", () => {
   it("every day is a button, weekends too", () => {
     expect(grid().match(/<button[^>]*data-date=/g)).toHaveLength(365)
     expect(cell(grid(), "2027-03-13")).not.toBe("")
+  })
+  it("days that are pressed on and off say so, and free ones can't be", () => {
+    expect(cell(grid(), "2027-03-10")).toContain('aria-haspopup="dialog"')
+    const html = grid({ toggles: true })
+    expect(html).not.toContain("aria-haspopup")
+    expect(cell(html, "2027-03-10")).toContain('aria-pressed="false"')
+    expect(cell(html, "2027-03-13")).toContain('aria-disabled="true"')
   })
   it("one day can be reached with Tab: today", () => {
     const html = grid()
@@ -57,12 +64,12 @@ describe("YearGrid", () => {
 describe("CalendarBar", () => {
   const bar = (o: Partial<ComponentProps<typeof CalendarBar>> = {}) =>
     plain(renderToStaticMarkup(
-      <CalendarBar title="2027" year={2027} view="accrual" accrual={{ month: 4, day: 1 }} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
+      <CalendarBar title="2027" year={2027} view="accrual" accrual={{ month: 4, day: 1 }} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
     ))
   it("the year is a menu only when the vacation year isn't the calendar year", () => {
     const html = (accrual: { month: number; day: number }) =>
       renderToStaticMarkup(
-        <CalendarBar title="2027" year={2027} view="calendar" accrual={accrual} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} eves halfDays={false} onStep={nothing} onView={nothing} />,
+        <CalendarBar title="2027" year={2027} view="calendar" accrual={accrual} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} />,
       )
     expect(html({ month: 4, day: 1 })).toContain('aria-haspopup="menu"')
     expect(html({ month: 1, day: 1 })).not.toContain('aria-haspopup="menu"')

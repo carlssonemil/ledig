@@ -7,6 +7,7 @@ import { saveSettingsAction } from "@/actions/settings"
 import { Swatch } from "@/components/ui/swatch"
 import type { Arriving } from "@/components/months"
 import { VacationList } from "@/components/vacation-list"
+import { YearGrid } from "@/components/year-grid"
 import { eachDay } from "@/lib/date-key"
 import { lingering } from "@/lib/lingering"
 import { buildMonths } from "@/lib/planning-utils"
@@ -26,7 +27,6 @@ import { PlanDialog } from "./plan-dialog"
 import { SettingsDialog } from "./settings-dialog"
 import { Toast, useToast } from "./toast"
 import { YearBanner } from "./year-banner"
-import { YearGrid } from "./year-grid"
 
 type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" }
 type OpenDialog = DialogRequest & { id: number; open: boolean }
@@ -72,6 +72,10 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const periodOn = useMemo(() => new Map(periods.flatMap((p) => p.dates.map((d) => [d, p]))), [periods])
   const listed = periodsInRange(periods, startKey, endKey)
   const expiries = upcomingExpiries(pools, planned, todayKey).filter((e) => e.date >= startKey && e.date <= endKey)
+  const usedKinds = useMemo(
+    () => Object.entries(dayMap).flatMap(([date, d]) => (d.plannedPoolType && date >= startKey && date <= endKey ? [d.plannedPoolType] : [])),
+    [dayMap, startKey, endKey],
+  )
   const halfDays = useMemo(
     () => Object.entries(dayMap).some(([date, d]) => d.baseState === "half" && date >= startKey && date <= endKey),
     [dayMap, startKey, endKey],
@@ -154,6 +158,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             todayKey={todayKey}
             balance={balance}
             balanceWindow={balanceWindow}
+            usedKinds={usedKinds}
             eves={settings.evesAreFullDaysOff}
             halfDays={halfDays}
             onStep={stepYear}

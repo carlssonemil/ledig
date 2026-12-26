@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react"
 import { Dialog as Primitive } from "@base-ui/react/dialog"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
 const WIDTH = { sm: "sm:w-[400px]", md: "sm:w-[560px]", lg: "sm:w-[640px]" }
@@ -43,9 +44,7 @@ export function Dialog({ open, onClose, title, hideTitle, size, footer, finalFoc
           )}
         >
           <Primitive.Title className={hideTitle ? "sr-only" : "px-5 pt-[22px] pb-1 text-2xl sm:px-6 sm:pt-6"}>{title}</Primitive.Title>
-          <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pb-5 sm:px-6", hideTitle ? "pt-[22px] sm:pt-6" : "pt-3")}>
-            {children}
-          </div>
+          <ScrollArea className={cn("px-5 pb-5 sm:px-6", hideTitle ? "pt-[22px] sm:pt-6" : "pt-3")}>{children}</ScrollArea>
           <div className={cn("px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5", !hideTitle && "border-t border-hairline sm:pt-3.5 sm:pb-3.5")}>{footer}</div>
         </Primitive.Popup>
       </Primitive.Portal>

@@ -61,16 +61,19 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 
 ## Layout
 
-- **Top bar** (`TopBar`): the logo and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right. Login has no logo.
+- **Top bar** (`TopBar`): the logo, which links to the landing page, and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right. Login has no logo.
 - **Palm backdrop** (`PalmBackdrop`): the big yellow palm in the banner on the landing and login pages, cut off by the banner's edges. It never runs behind text, so the landing page hides it on phones.
 - **Banner:** inset 12px from the window (8px on phone). One sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
 - **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
 - When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
+- Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
+- **Landing page:** the example year can be tried out. Pressing a workday plans it, pressing it again takes it away, and the days left, the legend and the list follow. Nothing is saved.
+- **Login** fills the whole window, however wide. Other pages stop at 1440px.
 - Nothing scrolls sideways at 390px.
 
 ## Components (`src/components/ui`)
 
-- `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. Buttons: a quiet destructive or secondary action to the left, "Avbryt" and the primary action to the right.
+- `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. While there is more below, the bottom fades out and a dark button names the next headings (`ScrollArea`). Buttons: a quiet destructive or secondary action to the left, "Avbryt" and the primary action to the right.
 - `Button`: `primary`, `quiet`, `soft` (grey, for a side step in a dialog), `square`, `icon`, `banner`. While something is saved or fetched (`pending`), a `Spinner` takes the label's place in the button that was pressed. The button keeps its width and never changes its words.
 - `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
 - **Suggestions** (`SuggestionList`, in the planning dialog): cards with a small calendar that draws only the days off, Monday to Sunday. They have the grey of a button and an arrow, so that they look pressable without a mouse. Three beside each other, on a phone one per row with the text beside the calendar. Shown only when asked for. The button's icon is four day tiles, vacation around a red day: yellow still means normal days.

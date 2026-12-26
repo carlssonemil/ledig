@@ -2,19 +2,15 @@ import Link from "next/link"
 import { Banner } from "@/components/banner"
 import { PalmBackdrop, TopBar } from "@/components/brand"
 import { Footer } from "@/components/footer"
-import { Legend } from "@/components/legend"
-import { StaticMonths } from "@/components/months"
 import { buttonVariants } from "@/components/ui/button"
-import { VacationList } from "@/components/vacation-list"
-import { EXAMPLE_YEAR, exampleYear } from "@/lib/example-year"
-import { staggered } from "@/lib/stagger"
+import { exampleYear } from "@/lib/example-year"
+import { ExamplePlanner } from "./_components/example-planner"
 
 // Static page that shows the current year in the footer: refresh daily.
 export const revalidate = 86400
 
 export default function LandingPage() {
-  const { months, dayMap, periods } = exampleYear()
-  const arriving = staggered(periods.flatMap((p) => p.dates), { start: 250, longest: 1000 })
+  const { months, dayMap } = exampleYear()
   return (
     <div className="mx-auto max-w-[1440px]">
       <TopBar>
@@ -30,19 +26,7 @@ export default function LandingPage() {
           <Link href="/sign-in" className={buttonVariants({ variant: "banner", size: "lg", className: "w-full sm:w-auto" })}>Kom igång</Link>
         </div>
       </Banner>
-      <main className="grid items-start gap-9 px-5 pt-6 pb-10 sm:px-9 sm:pt-[30px] lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-11">
-        <section aria-label={`En kalender över ${EXAMPLE_YEAR} med röda dagar, halvdagar och fem ledigheter i olika färger.`}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 sm:mb-6">
-            <p className="w-full text-[22px] font-semibold tracking-heading sm:w-auto">{EXAMPLE_YEAR}</p>
-            <Legend eves halfDays />
-          </div>
-          <StaticMonths months={months} dayMap={dayMap} arriving={arriving} />
-        </section>
-        <section aria-labelledby="example">
-          <h2 id="example" className="mb-4 text-[22px] leading-[34px]">Ett exempel</h2>
-          <VacationList periods={periods} />
-        </section>
-      </main>
+      <ExamplePlanner months={months} dayMap={dayMap} />
       <Footer />
     </div>
   )
