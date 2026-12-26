@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-export const alt = "Ledig. Se hela årets ledighet på en gång."
+export const alt = "Ledig. Full koll på dina semesterdagar."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -25,8 +25,8 @@ export default async function Image() {
           <img src={svg(icon)} width={72} height={72} alt="" />
           Ledig
         </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 118, lineHeight: 1.03, letterSpacing: -6.5 }}>
-          {["Se hela", "årets ledighet", "på en gång."].map((line) => <div key={line}>{line}</div>)}
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 104, lineHeight: 1.03, letterSpacing: -5.7 }}>
+          {["Full koll", "på dina", "semesterdagar."].map((line) => <div key={line}>{line}</div>)}
         </div>
       </div>
     ),

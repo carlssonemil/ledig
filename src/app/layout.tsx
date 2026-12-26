@@ -5,7 +5,7 @@ import { themeInitScript } from "@/lib/theme"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", axes: ["opsz"], display: "swap" })
 
-const DESCRIPTION = "Se hela årets ledighet på en gång. Röda dagar, halvdagar och din semester i samma kalender."
+const DESCRIPTION = "Full koll på dina semesterdagar. Se hur många du har kvar, vad du har planerat och när röda dagar ger dig längre ledigt."
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ledig.emca.app"),

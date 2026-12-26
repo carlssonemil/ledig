@@ -19,9 +19,9 @@ export default function LandingPage() {
       <Banner as="section" className="mt-0 px-[22px] pt-7 pb-[22px] sm:mt-0 sm:p-10">
         <PalmBackdrop className="-right-16 -bottom-[min(150px,11.5vw)] palm-sway hidden size-[min(600px,46vw)] md:block" />
         <div className="relative grid justify-items-start gap-[18px] sm:gap-[26px]">
-          <h1 className="max-w-[10ch] text-[42px] leading-[1.02] tracking-[-0.055em] sm:text-[64px]">Se hela årets ledighet på en gång.</h1>
+          <h1 className="max-w-[10ch] text-[42px] leading-[1.02] tracking-[-0.055em] sm:text-[64px]">Full koll på dina semesterdagar.</h1>
           <p className="max-w-[34ch] text-[17px] leading-[1.45] sm:text-[19px] lg:max-w-[44ch]">
-            Röda dagar, halvdagar och din semester i samma kalender. Du ser alltid hur många dagar du har kvar.
+            Se hur många du har kvar, vilka du har planerat och vad du har använt dem till. Du får också förslag på när röda dagar ger dig längre ledigt.
           </p>
           <Link href="/sign-in" className={buttonVariants({ variant: "banner", size: "lg", className: "w-full sm:w-auto" })}>Kom igång</Link>
         </div>
