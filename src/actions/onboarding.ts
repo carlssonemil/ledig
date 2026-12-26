@@ -1,5 +1,6 @@
 "use server"
 
+import { mergeAnnual } from "@/lib/annual-days"
 import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
@@ -9,6 +10,7 @@ import { currentYearStockholm, todayStockholm } from "@/lib/stockholm"
 import { checkSettings, type SettingsInput } from "@/lib/settings-check"
 import { halfDayColumns } from "@/lib/settings-row"
 import { parseSettingsInput } from "@/lib/validation"
+import { writeAnnualDays } from "@/lib/vacation-state"
 import { redirect } from "next/navigation"
 
 const SAVE_ERROR = "Det gick inte att spara dina inställningar. Försök igen."
@@ -17,11 +19,12 @@ const SAVE_ERROR = "Det gick inte att spara dina inställningar. Försök igen."
 export async function saveOnboardingAction(input: SettingsInput): Promise<{ error: string }> {
   const { id: userId } = await requireUser()
 
-  const parsed = parseSettingsInput(input)
+  const today = todayStockholm()
+  const parsed = parseSettingsInput(input, today)
   if (!parsed.ok) return { error: parsed.error }
   const f = parsed.value
-  const today = todayStockholm()
-  const problem = checkSettings(f, { annualDays: f.annualDays, pools: [], planned: [] }, today)
+  const base = f.annual[0].days
+  const problem = checkSettings(f, { pools: [], planned: [] })
   if (problem) return { error: problem.error }
   const [halfEnabled, halfRule] = halfDayColumns(f.halfDayRule)
   // The accrual year containing today starts on (month, day), clamped for Feb 29 in non-leap years.
@@ -47,7 +50,7 @@ export async function saveOnboardingAction(input: SettingsInput): Promise<{ erro
            updated_at = now()
          WHERE user_settings.onboarding_complete = false
          RETURNING id`,
-        [userId, f.annualDays, f.accrualDay, f.accrualMonth, f.workingDays, halfEnabled, halfRule, f.evesAreFullDaysOff],
+        [userId, base, f.accrualDay, f.accrualMonth, f.workingDays, halfEnabled, halfRule, f.evesAreFullDaysOff],
       )
       if (claimed.length === 0) return
 
@@ -56,8 +59,9 @@ export async function saveOnboardingAction(input: SettingsInput): Promise<{ erro
          VALUES ($1, 'normal', $2, $3::date)
          ON CONFLICT (user_id) WHERE pool_type = 'normal' DO UPDATE SET
            day_count = EXCLUDED.day_count, accrual_date = EXCLUDED.accrual_date`,
-        [userId, f.annualDays, accrualDate],
+        [userId, base, accrualDate],
       )
+      await writeAnnualDays(tx.query, userId, mergeAnnual(base, [], f.annual))
 
       for (const b of f.batches) {
         await tx.query(

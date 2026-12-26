@@ -40,7 +40,7 @@ const ARRIVE_AFTER_MS = 120
 /** By then the last of them is in place. */
 const ARRIVED_MS = 1000
 
-const accrualOf = (s: YearData["settings"]) => ({ month: s.accrualMonth, day: s.accrualDay })
+const accrualOf = (s: Pick<YearData["settings"], "accrualMonth" | "accrualDay">) => ({ month: s.accrualMonth, day: s.accrualDay })
 
 export interface DashboardProps {
   name: string

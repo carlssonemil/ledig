@@ -6,13 +6,14 @@ import {
   calendarViewAnchor,
   inclusiveDayCount,
   kindsWithDaysLeft,
-  lowestAnnualDays,
+  mostPlanned,
   expiringGoFirst,
   pickPool,
   PLAN_ORDER,
   upcomingExpiries,
   type PoolInfo,
 } from "./pool-rules"
+import { eachDay } from "./date-key"
 import type { PoolType } from "./day-map"
 
 const JAN = { month: 1, day: 1 }
@@ -39,18 +40,18 @@ describe("kindsWithDaysLeft", () => {
 describe("pickPool", () => {
   it("takes the batch that expires first, no expiry last", () => {
     const pools = [pool({ id: "none" }), pool({ id: "late", expiryDate: "2027-12-31" }), pool({ id: "soon", expiryDate: "2027-03-31" })]
-    expect(pickPool(pools, () => 0, "2027-01-10", "stored")?.id).toBe("soon")
+    expect(pickPool(pools, () => 5, "2027-01-10", "stored")?.id).toBe("soon")
   })
   it("skips expired batches; the expiry date itself is fine, and so are dates before the batch was added", () => {
     const pools = [pool({ id: "s", accrualDate: "2026-03-01", expiryDate: "2026-06-30" })]
-    const on = (date: string) => pickPool(pools, () => 0, date, "stored")?.id
+    const on = (date: string) => pickPool(pools, () => 5, date, "stored")?.id
     expect(on("2026-02-27")).toBe("s")
     expect(on("2026-06-30")).toBe("s")
     expect(on("2026-07-01")).toBeUndefined()
   })
   it("needs a whole day left", () => {
-    expect(pickPool([pool({ total: 4.5 })], () => 4, "2026-05-05", "stored")).toBeNull()
-    expect(pickPool([pool({ total: 4.5 })], () => 3, "2026-05-05", "stored")?.id).toBe("s")
+    expect(pickPool([pool()], () => 0.5, "2026-05-05", "stored")).toBeNull()
+    expect(pickPool([pool()], () => 1.5, "2026-05-05", "stored")?.id).toBe("s")
   })
 })
 
@@ -79,6 +80,15 @@ describe("assignDays", () => {
   })
   it("shares saved days across vacation years", () => {
     expect(assignDays(days(["stored"], "2027-05-03"), [pool({ total: 1 })], usage("s", "2026-05-04"), JAN).missing).toEqual(["2027-05-03"])
+  })
+  it("each vacation year has its own number of normal days", () => {
+    const raised = [{ ...normal(25), annual: [{ fromYear: 2027, days: 27 }] }]
+    const used = [...usage("n", ...eachDay("2026-05-01", "2026-05-24")), ...usage("n", ...eachDay("2027-05-01", "2027-05-25"))]
+    const r = assignDays(days(["normal"], "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05", "2027-01-07"), raised, used, JAN)
+    expect(r.assignments.map((a) => a.date)).toEqual(["2026-12-30", "2027-01-04", "2027-01-05"])
+    expect(balanceFor(raised, used, { start: "2026-01-01", end: "2026-12-31" }, "2026-12-26").normal).toBe(1)
+    expect(balanceFor(raised, used, { start: "2027-01-01", end: "2027-12-31" }, "2026-12-26").normal).toBe(2)
+    expect(balanceOn(raised, used, "2027-06-01", JAN).normal).toBe(2)
   })
   it("a batch added late in the year pays for days before that", () => {
     const pools = [normal(), pool({ accrualDate: "2026-12-26" })]
@@ -148,16 +158,15 @@ describe("expiringGoFirst", () => {
   })
 })
 
-describe("lowestAnnualDays", () => {
-  it("is the busiest vacation year from the current one on", () => {
-    const dates = ["2025-05-01", "2025-05-02", "2025-05-03", "2026-05-04", "2027-05-04", "2027-05-05"]
-    expect(lowestAnnualDays(dates, JAN, "2026-11-16")).toBe(2)
-    expect(lowestAnnualDays(dates.slice(0, 4), JAN, "2026-11-16")).toBe(1)
-    expect(lowestAnnualDays([], JAN, "2026-11-16")).toBe(0)
+describe("mostPlanned", () => {
+  const dates = ["2025-05-01", "2025-05-02", "2025-05-03", "2026-05-04", "2027-05-04", "2027-05-05"]
+  it("counts one vacation year, or the busiest from a year on", () => {
+    expect(mostPlanned(dates, JAN, 2026, false)).toBe(1)
+    expect(mostPlanned(dates, JAN, 2026, true)).toBe(2)
+    expect(mostPlanned(dates, JAN, 2028, true)).toBe(0)
   })
   it("handles a 29 February start", () => {
-    const start = { month: 2, day: 29 }
-    expect(lowestAnnualDays(["2027-02-27", "2027-02-28", "2027-03-01"], start, "2027-01-10")).toBe(2)
+    expect(mostPlanned(["2027-02-27", "2027-02-28", "2027-03-01"], { month: 2, day: 29 }, 2027, false)).toBe(2)
   })
 })
 

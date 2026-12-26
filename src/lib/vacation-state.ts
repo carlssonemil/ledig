@@ -1,3 +1,4 @@
+import type { AnnualDays } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import type { DayMark, PoolType } from "@/lib/day-map"
 import type { PoolInfo } from "@/lib/pool-rules"
@@ -20,7 +21,11 @@ export async function readSettings(query: Query, userId: string, lock = false): 
 export async function readPools(query: Query, userId: string): Promise<PoolInfo[]> {
   const rows = await query(
     `SELECT id::text AS id, pool_type, label, day_count::float AS total, accrual_date::text AS accrual_date,
-            expiry_date::text AS expiry_date
+            expiry_date::text AS expiry_date,
+            CASE WHEN pool_type = 'normal' THEN
+              (SELECT json_agg(json_build_object('fromYear', a.from_year, 'days', a.days::float) ORDER BY a.from_year)
+               FROM annual_days a WHERE a.user_id = vacation_day_pools.user_id)
+            END AS annual
      FROM vacation_day_pools WHERE user_id = $1 ORDER BY pool_type, accrual_date, created_at`,
     [userId],
   )
@@ -29,9 +34,20 @@ export async function readPools(query: Query, userId: string): Promise<PoolInfo[
     poolType: r.pool_type as PoolType,
     label: (r.label as string | null) ?? null,
     total: Number(r.total),
+    ...(r.pool_type === "normal" && { annual: (r.annual as AnnualDays[] | null) ?? [] }),
     accrualDate: r.accrual_date as string,
     expiryDate: (r.expiry_date as string | null) ?? null,
   }))
+}
+
+/** Replaces the user's rows. For transactions. */
+export async function writeAnnualDays(query: Query, userId: string, rows: readonly AnnualDays[]): Promise<void> {
+  await query(`DELETE FROM annual_days WHERE user_id = $1`, [userId])
+  if (rows.length === 0) return
+  await query(
+    `INSERT INTO annual_days (user_id, from_year, days) SELECT $1, t.from_year, t.days FROM unnest($2::int[], $3::numeric[]) AS t(from_year, days)`,
+    [userId, rows.map((r) => r.fromYear), rows.map((r) => r.days)],
+  )
 }
 
 /** Every planned day of the user, of all years: days left and limits are counted from the whole list. */

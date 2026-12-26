@@ -58,6 +58,7 @@ Only set in production, on Vercel:
   3. `2026-12-25-holidays.sql` lets older databases save holidays for new years.
   4. `2026-12-25-drop-half-day.sql` removes `planned_days.is_half_day`. It refuses to run before number 2. The version of the app from before Ledig doesn't work after it.
   5. `2026-12-26-login.sql` moves the accounts from Neon Auth into the schema `better_auth`. Everyone keeps their data and logs in again with Google. Databases that never had Neon Auth don't need it.
+  6. `2026-12-26-annual-days.sql` adds `annual_days`, for days per year that change from one year to another.
 - **Start over:** `db/reset_db.sql` drops the app tables. Run `db/schema.sql` afterwards.
 
 Every migration can be run again without harm. They are applied by hand and never from scripts.

@@ -1,5 +1,6 @@
 "use server"
 
+import { mergeAnnual } from "@/lib/annual-days"
 import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
@@ -7,33 +8,35 @@ import { checkSettings, type SettingsInput, type SettingsProblem } from "@/lib/s
 import { halfDayColumns } from "@/lib/settings-row"
 import { todayStockholm } from "@/lib/stockholm"
 import { parseSettingsInput } from "@/lib/validation"
-import { lockVacationState } from "@/lib/vacation-state"
+import { lockVacationState, writeAnnualDays } from "@/lib/vacation-state"
 
 /** Saves all settings and batches at once, or nothing. `batchId` tells which batch a problem is about. */
 export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: true } | SettingsProblem> {
   const { id: userId } = await requireUser()
 
-  const parsed = parseSettingsInput(input)
+  const today = todayStockholm()
+  const parsed = parseSettingsInput(input, today)
   if (!parsed.ok) return { error: parsed.error }
   const s = parsed.value
-  const today = todayStockholm()
 
   try {
     return await withTransaction(async ({ query }) => {
       const state = await lockVacationState(query, userId)
       if (!state) return { error: "Inställningarna hittades inte." }
-      const problem = checkSettings(s, { annualDays: state.settings.annualDays, pools: state.pools, planned: state.planned }, today)
+      const problem = checkSettings(s, state)
       if (problem) return problem
 
       const [halfEnabled, halfRule] = halfDayColumns(s.halfDayRule)
       await query(
         `UPDATE user_settings SET
-           annual_days = $2, accrual_day = $3, accrual_month = $4, working_days = $5,
-           half_days_enabled = $6, half_day_rule_description = $7, eves_are_full_days_off = $8
+           accrual_day = $2, accrual_month = $3, working_days = $4,
+           half_days_enabled = $5, half_day_rule_description = $6, eves_are_full_days_off = $7
          WHERE user_id = $1`,
-        [userId, s.annualDays, s.accrualDay, s.accrualMonth, s.workingDays, halfEnabled, halfRule, s.evesAreFullDaysOff],
+        [userId, s.accrualDay, s.accrualMonth, s.workingDays, halfEnabled, halfRule, s.evesAreFullDaysOff],
       )
-      await query(`UPDATE vacation_day_pools SET day_count = $2 WHERE user_id = $1 AND pool_type = 'normal'`, [userId, s.annualDays])
+      // annual_days in user_settings stays: it's the number for the years before the first row.
+      const saved = state.pools.find((p) => p.poolType === "normal")?.annual ?? []
+      await writeAnnualDays(query, userId, mergeAnnual(state.settings.annualDays, saved, s.annual))
 
       await query(`DELETE FROM vacation_day_pools WHERE user_id = $1 AND pool_type IN ('stored', 'extra') AND id = ANY($2::uuid[])`, [userId, s.removed])
       for (const b of s.batches) {

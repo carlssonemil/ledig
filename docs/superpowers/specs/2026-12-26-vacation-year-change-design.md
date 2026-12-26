@@ -122,7 +122,7 @@ Two migrations, both only adding things and safe to run twice. The version that'
 -- 1. Days per year. Without a row, user_settings.annual_days applies, as today.
 CREATE TABLE IF NOT EXISTS annual_days (
   user_id   UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
-  from_year INT NOT NULL CONSTRAINT annual_days_from_year_check CHECK (from_year BETWEEN 2000 AND 2101),
+  from_year INT NOT NULL CONSTRAINT annual_days_from_year_check CHECK (from_year BETWEEN 1999 AND 2101),
   days      NUMERIC(5,1) NOT NULL CONSTRAINT annual_days_days_check CHECK (days >= 0),
   PRIMARY KEY (user_id, from_year)
 );
