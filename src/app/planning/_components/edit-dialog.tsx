@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { Tooltip } from "@base-ui/react/tooltip"
+import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
 import { InlineError } from "@/components/ui/inline-error"
@@ -8,7 +10,7 @@ import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
 import { DOW_SHORT } from "@/lib/calendar-names"
 import { dayOfWeek, eachDay } from "@/lib/date-key"
-import { dayClassName, dayLabel, dayLook } from "@/lib/day-labels"
+import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import type { DayInfo } from "@/lib/day-map"
 import { formatDays, UNNAMED, type Period } from "@/lib/planning-view"
 import { WEEKDAYS } from "@/lib/planner-constants"
@@ -18,6 +20,8 @@ import { MAX_LABEL_LENGTH } from "@/lib/validation"
 import { cycleKind, moveEdge, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "@/lib/vacation-edit"
 import { countDays, KINDS, shortDate } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
+
+const tip = createDayTooltip()
 
 const dayText = (date: string) => `${DOW_SHORT[dayOfWeek(date)]} ${shortDate(date)}`
 
@@ -66,7 +70,9 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
   const usage = [...planned.filter((p) => !own.has(p.date)), ...(result.ok ? result.write : [])]
   const left = balanceOn(pools, usage, start, accrual)
 
-  const tiles = KINDS.map((kind) => ({
+  // An empty kind is left out, unless this vacation uses it.
+  const kinds = KINDS.filter((k) => k === "normal" || left[k] > 0 || [...original, ...draft].some((d) => d.poolType === k))
+  const tiles = kinds.map((kind) => ({
     kind,
     next: setAllKinds(draft, kind, ctx),
     checked: draft.every((d) => d.poolType === kind),
@@ -158,16 +164,28 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                     {Number(date.slice(8))}
                   </button>
                 ) : (
-                  <span key={date} className={className} style={style} title={info.holidayName}>{Number(date.slice(8))}</span>
+                  <Tooltip.Trigger
+                    key={date}
+                    handle={tip}
+                    payload={dayLines(date, info)}
+                    delay={DAY_TOOLTIP_DELAY}
+                    disabled={!info.holidayName}
+                    render={<span />}
+                    className={className}
+                    style={style}
+                  >
+                    {Number(date.slice(8))}
+                  </Tooltip.Trigger>
                 )
               })}
           </div>
+          <DayTooltip handle={tip} />
           <p className="mt-[9px] text-sm text-ink-mute" aria-live="polite">
-            <b className="font-semibold text-ink">{countDays(draft.length)}.</b> Tryck på en dag för att byta typ{someTile ? ", eller byt alla" : ""}.
+            <b className="font-semibold text-ink">{countDays(draft.length)}.</b>{kinds.length > 1 && ` Tryck på en dag för att byta typ${someTile ? ", eller byt alla" : ""}.`}
           </p>
         </div>
         {someTile && (
-          <div role="group" aria-label="Byt alla dagar" className="grid grid-cols-3 gap-1.5">
+          <div role="group" aria-label="Byt alla dagar" className="grid auto-cols-fr grid-flow-col gap-1.5">
             {tiles.map(({ kind, next, checked }) => (
               <KindTile
                 key={kind}

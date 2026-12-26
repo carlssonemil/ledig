@@ -16,7 +16,7 @@ Ledig lets a single employee set up their vacation once (days per year, working 
 
 ## Positioning
 
-"Se hela årets ledighet på en gång." Three kinds of days (vanliga, sparade, extra) are counted separately but shown in one calendar, with half-days worked out from the user's own rule and Swedish holidays fetched rather than hardcoded. The landing page is a banner with a headline and one button above a real example year marked "Ett exempel".
+"Se hela årets ledighet på en gång." Three kinds of days (vanliga, sparade, extra) are counted separately but shown in one calendar, with half-days worked out from the user's own rule and Swedish holidays fetched rather than hardcoded. The landing page is a banner with a headline and one button above an example year that visitors can plan in without logging in. Nothing they do there is saved.
 
 ## Operating Context
 

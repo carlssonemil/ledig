@@ -2,15 +2,16 @@
 
 import { memo, useMemo, useState, type CSSProperties } from "react"
 import { Tooltip } from "@base-ui/react/tooltip"
+import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { arrivalStyle, MONTHS_GRID, monthDates, MonthDays, MonthTitle, type Arriving } from "@/components/months"
 import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
-import type { DayMap, MonthRange } from "@/lib/day-map"
+import { isFree, type DayMap, type MonthRange } from "@/lib/day-map"
 import { movedByKey, useRovingDate } from "@/lib/use-roving-date"
 
 // One tooltip for the whole year; every day only hands over its text.
-const tip = Tooltip.createHandle<string[]>()
+const tip = createDayTooltip()
 
 type MonthProps = {
   range: MonthRange
@@ -22,13 +23,14 @@ type MonthProps = {
   arriving: Arriving | null
   /** The day that can be reached with Tab, when it's in this month. */
   tabDate: string | null
+  toggles: boolean
   register: (date: string, el: HTMLButtonElement | null) => void
   onFocusDate: (date: string) => void
   onPick: (date: string) => void
   onPoint: (date: string | null) => void
 }
 
-const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, arriving, tabDate, register, onFocusDate, onPick, onPoint }: MonthProps) {
+const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, arriving, tabDate, toggles, register, onFocusDate, onPick, onPoint }: MonthProps) {
   return (
     <div role="group" aria-label={`${MONTH_NAMES[range.month]} ${range.year}`}>
       <MonthTitle range={range} titleYear={titleYear} />
@@ -40,13 +42,15 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ar
             <Tooltip.Trigger
               handle={tip}
               payload={dayLines(date, info)}
-              delay={350}
+              delay={DAY_TOOLTIP_DELAY}
               ref={(el: HTMLElement | null) => register(date, el as HTMLButtonElement | null)}
               data-date={date}
               tabIndex={date === tabDate ? 0 : -1}
               aria-label={dayLabel(date, info, todayKey)}
               aria-current={today ? "date" : undefined}
-              aria-haspopup="dialog"
+              aria-haspopup={toggles ? undefined : "dialog"}
+              aria-pressed={toggles ? !!info?.plannedId : undefined}
+              aria-disabled={(toggles && !!info && !info.plannedId && isFree(info)) || undefined}
               className={cn(dayClassName(dayLook(info), { today, past: date < todayKey }), hits.includes(date) && "day--hit", arriving?.has(date) && "day--new")}
               style={arrivalStyle(arriving, date)}
               onClick={() => onPick(date)}
@@ -66,7 +70,7 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ar
 })
 
 /** The twelve months. Every day can be pressed; the arrow keys move between days and Tab leaves the calendar. */
-export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed, onPickDate, onPointDate }: {
+export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed, toggles = false, onPickDate, onPointDate }: {
   months: MonthRange[]
   dayMap: DayMap
   todayKey: string
@@ -76,6 +80,8 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
   arriving: Arriving | null
   /** Another year is loading. */
   dimmed: boolean
+  /** Pressing a day plans it or takes it away at once, instead of opening a dialog. Free days can't be pressed then. */
+  toggles?: boolean
   onPickDate: (date: string) => void
   onPointDate: (date: string | null) => void
 }) {
@@ -109,6 +115,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
             hits={highlight?.filter((d) => d.startsWith(prefix)).join() ?? ""}
             arriving={arriving}
             tabDate={tabStop?.startsWith(prefix) ? tabStop : null}
+            toggles={toggles}
             register={register}
             onFocusDate={onFocusDate}
             onPick={onPickDate}
@@ -116,19 +123,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
           />
         )
       })}
-      <Tooltip.Root handle={tip}>
-        {({ payload }) => (
-          <Tooltip.Portal>
-            <Tooltip.Positioner sideOffset={8} className="pointer-events-none z-30">
-              <Tooltip.Popup className="rounded-md bg-surface px-3 py-2 text-sm shadow-pop transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0">
-                {payload?.map((line, i) => (
-                  <p key={i} className={cn("first-letter:uppercase", i === 0 ? "font-semibold" : "text-ink-mute")}>{line}</p>
-                ))}
-              </Tooltip.Popup>
-            </Tooltip.Positioner>
-          </Tooltip.Portal>
-        )}
-      </Tooltip.Root>
+      <DayTooltip handle={tip} />
     </div>
   )
 }
