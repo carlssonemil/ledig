@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Sidan finns inte" }
 
 export default function NotFound() {
   return (
-    <ProblemPage title="Sidan finns inte." text="Den kan ha flyttats, eller så är adressen fel.">
+    <ProblemPage word="404" title="Sidan finns inte." text="Den kan ha flyttats, eller så är adressen fel.">
       <Link href="/" className={buttonVariants()}>Till startsidan</Link>
     </ProblemPage>
   )

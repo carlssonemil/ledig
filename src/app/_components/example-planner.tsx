@@ -30,7 +30,7 @@ export function ExamplePlanner({ months, dayMap: example, children }: { months: 
   }, [])
 
   return (
-    <main className="grid items-start gap-9 px-5 pt-6 pb-10 sm:px-9 sm:pt-[30px] lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-11">
+    <main className="settle grid items-start gap-9 px-5 pt-6 pb-10 sm:px-9 sm:pt-[30px] lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-11 [--delay:200ms]">
       <section aria-labelledby="try">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:mb-8">
           <div>
@@ -63,7 +63,7 @@ export function ExamplePlanner({ months, dayMap: example, children }: { months: 
       </section>
       <section aria-labelledby="example">
         <h2 id="example" className="mb-4 text-[22px] leading-[34px]">Ett exempel</h2>
-        {periods.length > 0 ? <VacationList periods={periods} /> : <p className="text-ink-mute">Inget är planerat. Tryck på en dag i kalendern.</p>}
+        {periods.length > 0 ? <VacationList periods={periods} arriving={arriving} /> : <p className="text-ink-mute">Inget är planerat. Tryck på en dag i kalendern.</p>}
       </section>
     </main>
   )

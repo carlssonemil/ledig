@@ -34,7 +34,7 @@ The palette is called "Parasoll". Two themes switch with a `.dark` class on `<ht
 | `error-fill`, `on-error` | `#C4123F`, `#FFFFFF` | the same | The toast when something went wrong |
 
 Rules:
-- **Yellow is normal, blue is saved, coral is extra, grey is free anyway.** These colours mean nothing else. The primary button is yellow because that's the brand colour.
+- **Yellow is normal, blue is saved, coral is extra, grey is free anyway.** These colours mean nothing else, apart from the word on the error pages, which is written with planned days. The primary button is yellow because that's the brand colour.
 - `kind-normal`, `kind-stored` and `kind-extra` set `--kind` and `--on-kind` for anything that shows a kind of day.
 - Colour is never the only signal: the kind is also in the tooltip, the spoken label and the list.
 - Text and text on day colours reach 4.5:1 (`tokens.test.ts`). Past days are deliberately faded and exempt.
@@ -69,6 +69,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
 - **Landing page:** the example year can be tried out. Pressing a workday plans it, pressing it again takes it away, and the days left, the legend and the list follow. Nothing is saved. For someone logged in, its three buttons lead to their own year and say so.
 - **Login** fills the whole window, however wide. Other pages stop at 1440px.
+- **Error pages** (`ProblemPage`): "404" or "OJ!" written with planned days, and below it what happened and one way out. The word is only a picture (`DayWord`).
 - Nothing scrolls sideways at 390px.
 
 ## Components (`src/components/ui`)
@@ -87,12 +88,13 @@ Swedish, short, concrete, "du". Say the result rather than the mechanism: "4 sem
 
 ## Motion
 
-Short and quiet, and only where something would otherwise appear out of nowhere. Everything that moves uses `--ease-settle` and is done within 300 ms, apart from the landing page. All of it is switched off with reduced motion.
+Short and quiet, and only where something would otherwise appear out of nowhere. Everything that moves uses `--ease-settle` and is done within 300 ms, apart from the big palm and the landing page. All of it is switched off with reduced motion.
 
+- **A page arriving:** first the text, then the colour. Text rises 6px (`settle`), in a few parts 40–50 ms apart. Then the yellow comes: the planned days in date order, with each vacation in the list following its first day, the big palm growing from its base, and the first tile in setup. The boxes of the year are there from the start, as in the skeleton, and the numbers fade into them. The text pages have no colour to bring in, and all their sections come together so that nobody waits for a paragraph.
 - **Newly planned days** grow into their boxes one after another, 45 ms apart and never more than half a second in all, once the dialog has faded. Undone, edited and removed days only change colour.
 - **The toast** rises from the bottom edge and leaves the same way.
 - **Another year** comes in from the side it lies on. **Setup steps** do the same: forward from the right, back from the left.
 - **Controls:** buttons give a little when pressed, the choice in `Segmented` slides, ticks pop, menus grow from their button.
 - **Spinner:** eight spokes that light up in turn, the same as in Stark. It keeps going for as long as the wait does.
-- **Landing page:** the example's days appear in order once, and the palm sways for 2.6 s every 15 s. On the login pages it stands still.
+- **Landing page:** the example's days appear in order once, over a full second, and the palm sways for 2.6 s every 15 s. On the login pages it stands still.
 - **Never animated:** moving between days, and numbers counting up or down.

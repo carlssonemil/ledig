@@ -155,6 +155,16 @@
 @keyframes leave {
   to { opacity: 0; translate: var(--from-x, 0) var(--from-y, 0); }
 }
+/* A page arriving. --delay makes its parts come one after another. */
+@keyframes settle {
+  from { opacity: 0; translate: 0 6px; }
+}
+@keyframes pop {
+  from { scale: 0; }
+}
+@keyframes palm-grow {
+  from { opacity: 0; scale: 0.9; }
+}
 /* One spoke of the spinner (components/ui/spinner.tsx). */
 @keyframes spoke {
   from { opacity: 1; }
@@ -185,8 +195,11 @@
 
   .enter { animation: enter 260ms var(--ease-settle); }
   .leave { animation: leave 160ms ease-out forwards; }
+  .settle { animation: settle 260ms var(--ease-settle) var(--delay, 0s) backwards; }
+  .pop { animation: pop 260ms var(--ease-settle) var(--delay, 0s) backwards; }
   .spoke { animation: spoke 800ms linear infinite; }
-  .palm-sway { transform-origin: 52% 92%; animation: palm-sway 15s ease-in-out 3s infinite; }
+  .palm { transform-origin: 52% 92%; animation: palm-grow 600ms var(--ease-settle) backwards; }
+  .palm-sway { animation: palm-grow 600ms var(--ease-settle) backwards, palm-sway 15s ease-in-out 3s infinite; }
 
   /* A grey box inside a dialog, with controls that stand out from it. */
   .panel { background: var(--cell-empty); }
@@ -225,6 +238,14 @@
     border-radius: inherit;
     background: var(--kind);
     animation: day-grow 260ms var(--ease-settle) var(--delay, 0s) backwards;
+  }
+
+  /* A calendar arriving with its page: the boxes are there from the start, and the rest fades into them. Not an
+     animation, which would run again every time a day gets another class. */
+  .month-title { transition: opacity 0.15s; }
+  @starting-style {
+    .months--first .month-title { opacity: 0; }
+    .months--first .day:not(.day--new) { background-color: var(--cell-empty); color: transparent; }
   }
 
   .day--past { opacity: 0.5; }
