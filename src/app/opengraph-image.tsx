@@ -6,11 +6,11 @@ export const alt = "Ledig. Se hela årets ledighet på en gång."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-const COLORS = { background: "#FFE07A", text: "#3B3000", palm: "#FFCE2B" }
+const COLORS = { background: "#2A2611", text: "#FFFFFF", palm: "#F0C63C" }
 
 const svg = (markup: string) => `data:image/svg+xml;base64,${Buffer.from(markup).toString("base64")}`
 
-/** The picture shown when someone shares a link: the landing page's banner. The palm never runs behind the text. */
+/** The picture shown when someone shares a link: the landing page's banner in the dark theme. The palm never runs behind the text. */
 export default async function Image() {
   const [icon, inter] = await Promise.all([
     readFile(path.join(process.cwd(), "src/app/icon.svg"), "utf8"),
