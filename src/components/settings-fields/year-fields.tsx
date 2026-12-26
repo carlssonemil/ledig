@@ -8,6 +8,8 @@ import { Help, Row, Section, type FieldsProps } from "./section"
 
 const MONTHS = MONTH_NAMES.map((name, i) => ({ value: i + 1, label: name.toLowerCase() }))
 
+const START_SELECT = "h-[46px] w-full sm:h-[42px] sm:w-auto"
+
 export function YearFields({ draft, onChange, current, todayKey, title, help }: FieldsProps & { title: string; help?: string }) {
   const lowest = lowestAllowedAnnualDays(draft, current, todayKey)
   const days = Array.from({ length: daysInAnyYear(draft.accrualMonth) }, (_, i) => ({ value: i + 1, label: String(i + 1) }))
@@ -26,16 +28,17 @@ export function YearFields({ draft, onChange, current, todayKey, title, help }: 
           onChange={(annualDays) => onChange({ ...draft, annualDays })}
         />
       </Row>
-      <Row>
+      {/* The two choices are below the text on a phone, and beside it when there is room. */}
+      <div className="grid gap-2.5 border-t border-hairline py-3.5 sm:flex sm:min-h-16 sm:items-center sm:justify-between sm:gap-4 sm:py-2.5">
         <div>
           <p className="font-medium">Semesteråret börjar</p>
           <Help>Då får du nya dagar.</Help>
         </div>
-        <div className="flex shrink-0 gap-1.5">
-          <Select label="Dag" value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }))} />
-          <Select label="Månad" value={draft.accrualMonth} options={MONTHS} onChange={(month) => onChange(changeStart(draft, { month }))} />
+        <div className="grid shrink-0 grid-cols-[1fr_2fr] gap-1.5 sm:flex">
+          <Select label="Dag" className={START_SELECT} value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }))} />
+          <Select label="Månad" className={START_SELECT} value={draft.accrualMonth} options={MONTHS} onChange={(month) => onChange(changeStart(draft, { month }))} />
         </div>
-      </Row>
+      </div>
     </Section>
   )
 }

@@ -15,6 +15,7 @@ import type { SettingsInput } from "@/lib/settings-check"
 import { totalSentence, workSentence, yearSentence } from "@/lib/setup-copy"
 import { useSubmit } from "@/lib/use-submit"
 import { cn } from "@/lib/utils"
+import { DayTiles } from "./day-tiles"
 
 const START: SettingsInput = {
   annualDays: 25,
@@ -67,7 +68,9 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
   }
 
   const fields = { draft, onChange: setDraft, current: NOTHING_SAVED, todayKey }
-  const total = draft.annualDays + draft.batches.reduce((sum, b) => sum + b.dayCount, 0)
+  const daysIn = (type: "stored" | "extra") => draft.batches.reduce((sum, b) => (b.poolType === type ? sum + b.dayCount : sum), 0)
+  const counts = { normal: draft.annualDays, stored: daysIn("stored"), extra: daysIn("extra") }
+  const total = counts.normal + counts.stored + counts.extra
   const sentence = [yearSentence(draft.annualDays), workSentence(draft.workingDays), totalSentence(total)][step - 1]
 
   return (
@@ -88,6 +91,8 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
         <div key={step} className={cn(direction && "enter")} style={{ "--from-x": `${(direction ?? 0) * 20}px` } as CSSProperties}>
           <h1 ref={heading} tabIndex={-1} aria-live="polite" className={cn("mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]", !direction && "settle")}>{sentence}</h1>
           <div className={cn(!direction && "settle [--delay:50ms]")}>
+            {step === 1 && <DayTiles counts={{ normal: draft.annualDays, stored: 0, extra: 0 }} />}
+            {step === 3 && <DayTiles counts={counts} />}
             {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
             {step === 2 && (
               <>

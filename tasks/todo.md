@@ -270,6 +270,17 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 
 ---
 
+# Livelier setup (2026-12-26)
+
+Chosen from mockups, in two rounds: days as tiles and half-day rules shown as weeks. A suggested first vacation after setup was built, and then dropped by the owner.
+
+- [x] `DayTiles` in steps 1 and 3, as wide as the fields
+- [x] Example weeks in `HalfDayFields`, below the text on a phone (also in settings)
+- [x] The start of the vacation year below its text on a phone (also in settings)
+- [x] Checked in the browser, desktop and phone
+
+---
+
 # Page load animations and error pages (2026-12-26)
 
 Chosen from mockups: text rises first, then the colour arrives, on every page. Error pages: "Written in days".
