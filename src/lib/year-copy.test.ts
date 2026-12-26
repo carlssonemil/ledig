@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, monthSpan, nextSentence, normalDaysNote, viewSpan, yearTitle } from "./year-copy"
+import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, monthSpan, nextSentence, normalDaysNote, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
 
 describe("banner", () => {
   it.each([
@@ -63,5 +63,18 @@ describe("monthSpan", () => {
   it("names the first and last month, or the only one", () => {
     expect(monthSpan([{ year: 2026, month: 3 }, { year: 2026, month: 4 }, { year: 2027, month: 0 }])).toBe("april–januari")
     expect(monthSpan([{ year: 2026, month: 0 }])).toBe("januari")
+  })
+})
+
+describe("a vacation that is split", () => {
+  const parts = [{ start: "2027-07-05", end: "2027-07-13" }, { start: "2027-07-15", end: "2027-07-16" }]
+  it("says so before saving", () => {
+    expect(splitNote(parts.slice(0, 1))).toBeNull()
+    expect(splitNote(parts)).toBe("Blir två ledigheter: 5–13 jul och 15–16 jul.")
+    expect(splitNote([...parts, parts[0], parts[1]])).toBe("Blir 4 ledigheter.")
+  })
+  it("and after", () => {
+    expect(splitToast("Sommar", 2)).toBe("Sommar är delad i två.")
+    expect(splitToast(null, 3)).toBe("Ledigheten är delad i tre.")
   })
 })

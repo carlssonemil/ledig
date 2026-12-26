@@ -15,7 +15,8 @@ import { derivePeriods, nextBreak, periodsInRange, windowBounds, type Period } f
 import { balanceFor, upcomingExpiries } from "@/lib/pool-rules"
 import { staggered } from "@/lib/stagger"
 import { useTodayKey } from "@/lib/use-today-key"
-import { expiryLine, yearTitle } from "@/lib/year-copy"
+import { partsOf } from "@/lib/vacation-edit"
+import { expiryLine, splitToast, yearTitle } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { balanceWindowFor, defaultYear, hasOwnVacationYear, loadedMonths, windowContains, type ViewMode } from "@/lib/year-window"
 import { useYear } from "../_hooks/use-year"
@@ -252,8 +253,9 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
               return result.error
             }
             closeDialog()
+            const parts = partsOf(next, dayMap).length
             showToast({
-              text: next.length > 0 ? "Ändringarna är sparade." : `${label ?? "Ledigheten"} är borttagen.`,
+              text: next.length === 0 ? `${label ?? "Ledigheten"} är borttagen.` : parts > 1 ? splitToast(label, parts) : "Ändringarna är sparade.",
               undo: undo(() => saveVacationAction({ expected: next, next: expected, restore: result.restore })),
             })
             return null
