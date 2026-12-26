@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Tooltip } from "@base-ui/react/tooltip"
+import { Trash2 } from "lucide-react"
 import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
@@ -112,7 +113,8 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
           <DialogActions
             left={
               <Button
-                variant="quiet"
+                variant="soft"
+                className="px-4"
                 pending={pending && removing}
                 disabled={pending}
                 onClick={() => {
@@ -120,6 +122,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                   void submit(() => onSave(original, [], period.label))
                 }}
               >
+                <Trash2 aria-hidden />
                 Ta bort
               </Button>
             }

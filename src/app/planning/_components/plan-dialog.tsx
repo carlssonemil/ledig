@@ -125,8 +125,8 @@ export function PlanDialog({ open, date, start, shown, data: latest, months, tod
             left={
               mark && range && (
                 <Button
-                  variant="quiet"
-                  className="px-2.5 sm:px-3.5"
+                  variant="soft"
+                  className="px-2.5 sm:px-4"
                   pending={pending && marking}
                   disabled={pending}
                   onClick={() => {
