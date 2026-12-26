@@ -1,18 +1,22 @@
 import { Pencil } from "lucide-react"
+import { arrivalStyle, type Arriving } from "@/components/months"
 import { cn } from "@/lib/utils"
 import type { Period } from "@/lib/planning-view"
 import { dateSpan, kindCount } from "@/lib/year-copy"
 
 /** One row per vacation. Without `onOpen` it's a plain list that can't be pressed. */
-export function VacationList({ periods, todayKey, onOpen, onHighlight }: {
+export function VacationList({ periods, todayKey, arriving, onOpen, onHighlight }: {
   periods: Period[]
   todayKey?: string
+  /** Days arriving with the page: a vacation follows its first one. */
+  arriving?: Arriving | null
   onOpen?: (period: Period) => void
   onHighlight?: (period: Period | null) => void
 }) {
   return (
     <ul className="grid gap-1">
       {periods.map((p) => {
+        const first = arriving && p.dates.find((d) => arriving.has(d))
         const past = !!todayKey && p.end < todayKey
         const content = (
           <>
@@ -28,7 +32,7 @@ export function VacationList({ periods, todayKey, onOpen, onHighlight }: {
         )
         const className = "-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[5px_minmax(0,1fr)_auto] gap-x-3 gap-y-px rounded-[14px] p-2.5 text-left"
         return (
-          <li key={p.id}>
+          <li key={p.id} className={first ? "settle" : undefined} style={first ? arrivalStyle(arriving, first) : undefined}>
             {onOpen ? (
               <button
                 type="button"

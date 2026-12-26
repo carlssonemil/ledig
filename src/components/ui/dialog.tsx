@@ -52,12 +52,12 @@ export function Dialog({ open, onClose, title, hideTitle, size, footer, finalFoc
   )
 }
 
-/** The row of buttons at the bottom of a dialog, with an optional one to the left. */
+/** The row of buttons at the bottom of a dialog, with an optional one to the left, or above when they don't all fit. */
 export function DialogActions({ left, children }: { left?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-end gap-0.5 sm:gap-1.5">
-      {left && <div className="mr-auto -ml-3.5 text-ink-mute">{left}</div>}
-      {children}
+    <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2 sm:gap-x-1.5">
+      {left}
+      <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">{children}</div>
     </div>
   )
 }

@@ -34,7 +34,7 @@ const NOTHING_SAVED = { annualDays: 0, pools: [], planned: [] }
 
 export function SetupWizard({ todayKey }: { todayKey: string }) {
   const [step, setStep] = useState(1)
-  /** Which way the last step went. Nothing moves before the first one. */
+  /** Which way the last step went. Before the first one, the page itself arrives. */
   const [direction, setDirection] = useState<1 | -1 | null>(null)
   const [draft, setDraft] = useState(START)
   const { pending, error, submit } = useSubmit()
@@ -81,7 +81,7 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
           <span aria-hidden className="flex gap-1">
             {Array.from({ length: STEPS }, (_, i) => (
               <i key={i} className="size-3.5 rounded-[4px] bg-field">
-                <i className={cn("block size-full rounded-[4px] bg-primary transition-[scale] duration-200 ease-settle", i >= step && "scale-0")} />
+                <i className={cn("block size-full rounded-[4px] bg-primary transition-[scale] duration-200 ease-settle", i === 0 && "pop [--delay:150ms]", i >= step && "scale-0")} />
               </i>
             ))}
           </span>
@@ -89,25 +89,27 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
       </TopBar>
       <main className="mx-auto max-w-[560px] px-5 pt-[22px] pb-10 sm:px-0 sm:pt-11">
         <div key={step} className={cn(direction && "enter")} style={{ "--from-x": `${(direction ?? 0) * 20}px` } as CSSProperties}>
-          <h1 ref={heading} tabIndex={-1} aria-live="polite" className="mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]">{sentence}</h1>
-          {step === 1 && <DayTiles counts={{ normal: draft.annualDays, stored: 0, extra: 0 }} />}
-          {step === 3 && <DayTiles counts={counts} />}
-          {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
-          {step === 2 && (
-            <>
-              <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />
-              <HalfDayFields {...fields} />
-            </>
-          )}
-          {step === 3 && (
-            <BatchFields
-              {...fields}
-              title="Har du fler dagar?"
-              help="Sparade från tidigare år, eller extra från din arbetsgivare. Du kan lägga till dem senare också."
-            />
-          )}
+          <h1 ref={heading} tabIndex={-1} aria-live="polite" className={cn("mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]", !direction && "settle")}>{sentence}</h1>
+          <div className={cn(!direction && "settle [--delay:50ms]")}>
+            {step === 1 && <DayTiles counts={{ normal: draft.annualDays, stored: 0, extra: 0 }} />}
+            {step === 3 && <DayTiles counts={counts} />}
+            {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
+            {step === 2 && (
+              <>
+                <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />
+                <HalfDayFields {...fields} />
+              </>
+            )}
+            {step === 3 && (
+              <BatchFields
+                {...fields}
+                title="Har du fler dagar?"
+                help="Sparade från tidigare år, eller extra från din arbetsgivare. Du kan lägga till dem senare också."
+              />
+            )}
+          </div>
         </div>
-        <div className="mt-[34px] grid gap-4">
+        <div className="settle mt-[34px] grid gap-4 [--delay:100ms]">
           {error && <InlineError>{error}</InlineError>}
           <div className="flex items-center justify-between">
             {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => go(-1)}>Tillbaka</Button> : <span />}

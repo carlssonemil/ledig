@@ -278,3 +278,14 @@ Chosen from mockups, in two rounds: days as tiles and half-day rules shown as we
 - [x] Example weeks in `HalfDayFields`, below the text on a phone (also in settings)
 - [x] The start of the vacation year below its text on a phone (also in settings)
 - [x] Checked in the browser, desktop and phone
+
+---
+
+# Page load animations and error pages (2026-12-26)
+
+Chosen from mockups: text rises first, then the colour arrives, on every page. Error pages: "Written in days".
+
+- [x] Year, landing, login, goodbye, setup, empty setup, privacy and terms
+- [x] Error pages with "404" and "OJ!" written in planned days
+- [x] Checked in a browser: each day appears once and never again after a change, 390px, reduced motion, setup steps
+- [x] tsc, tests, lint, build; DESIGN.md and CLAUDE.md
