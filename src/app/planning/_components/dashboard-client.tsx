@@ -241,7 +241,9 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
                   onChange={() => openDialog({ kind: "save", year: line.year })}
                   onAnswer={async (days) => {
                     const error = await saveLeftover(line.year, { days, expiryDate: yearBatch(line.year, accrual).expiryDate, follows: false })
-                    if (error) onError(error)
+                    if (error) return onError(error)
+                    // The buttons go away with the question.
+                    listHeading.current?.focus({ preventScroll: true })
                   }}
                 />
               ))}

@@ -185,3 +185,12 @@ Then in a browser with made-up data in a local database, never the live one: Dec
 | 3. One batch of normal days per vacation year | Moves every user's planned days, is hard to undo, and gets complicated when the start of the vacation year changes. |
 
 Automatic saving could also have been a nightly job that writes the batches. Working them out when needed means there's no job to fail, and days used late in the year are counted correctly.
+
+## Decided while building
+
+- Settings are checked first. Then the batches of ended years are fixed with the old settings, but with a corrected number of days for that year if the user changed exactly that.
+- Changing only a batch's name also stops it from following its year.
+- A batch from a year that is removed in settings leaves a row with 0 days, so that it doesn't come back.
+- An ended year where the limit is 0 is fixed at 0. Turning automatic saving on in January does save from the year that just ended.
+- "Nej, spara 5" fixes the number at 5.
+- The action is `saveLeftoverAction({ year, to })`, where `to` is null to go back to nothing decided. "Ångra" sends back what the action says was there.
