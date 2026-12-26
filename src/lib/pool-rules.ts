@@ -21,8 +21,11 @@ export type Balance = Record<PoolType, number>
 export type Assignment = { date: string; poolId: string; poolType: PoolType }
 export type PoolExpiry = { poolId: string; pool: "stored" | "extra"; date: string; left: number }
 
-/** The order kinds are used in when planning. */
-export const PLAN_ORDER: readonly PoolType[] = ["stored", "normal", "extra"]
+/**
+ * The order kinds are used in when planning. Saved days that expire before the vacation year ends still go before
+ * the normal ones (`assignDays`).
+ */
+export const PLAN_ORDER: readonly PoolType[] = ["normal", "stored", "extra"]
 export const MAX_RANGE_DAYS = 366
 
 /** Number of calendar days from `from` to `to`, inclusive. */
@@ -36,8 +39,9 @@ export function calendarViewAnchor(viewedYear: number, todayKey: string): string
 }
 
 export const windowOf = (date: string, accrual: Accrual): AccrualWindow => accrualWindowForDate(date, accrual.month, accrual.day)
-const validOn = (p: PoolInfo, date: string) =>
-  p.poolType === "normal" || (p.accrualDate <= date && (p.expiryDate === null || date <= p.expiryDate))
+/** A batch pays for any date until it expires, also dates before it was added: someone may join in the middle of a year. */
+const validOn = (p: PoolInfo, date: string) => p.poolType === "normal" || p.expiryDate === null || date <= p.expiryDate
+const expiresWithin = (p: PoolInfo, window: AccrualWindow) => p.poolType === "stored" && p.expiryDate !== null && p.expiryDate <= window.end
 
 const byExpiry = (a: PoolInfo, b: PoolInfo) =>
   (a.expiryDate ?? "9999-12-31").localeCompare(b.expiryDate ?? "9999-12-31") ||
@@ -52,6 +56,7 @@ export function pickPool(pools: PoolInfo[], used: (p: PoolInfo) => number, date:
 /**
  * Gives each day a pool, in date order, trying its kinds in the given order. Normal days are counted per vacation
  * year, saved and extra days over all time. Days nothing can pay for end up in `missing`.
+ * When a day may use both, saved days that expire before its vacation year ends go before normal ones.
  * `usage` must not contain the days being assigned.
  */
 export function assignDays(
@@ -72,9 +77,14 @@ export function assignDays(
   const assignments: Assignment[] = []
   const missing: string[] = []
   for (const { date, poolTypes } of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
+    const usedOn = (p: PoolInfo) => used.get(keyOf(p.id, date)) ?? 0
     let picked: PoolInfo | null = null
     for (const type of poolTypes) {
-      picked = pickPool(pools, (p) => used.get(keyOf(p.id, date)) ?? 0, date, type)
+      if (type === "normal" && poolTypes.includes("stored")) {
+        const window = windowOf(date, accrual)
+        picked = pickPool(pools.filter((p) => expiresWithin(p, window)), usedOn, date, "stored")
+      }
+      picked ??= pickPool(pools, usedOn, date, type)
       if (picked) break
     }
     if (!picked) {
@@ -97,7 +107,7 @@ export function balanceFor(pools: PoolInfo[], usage: readonly Usage[], window: A
   const expiryFloor = window.start > todayKey ? window.start : todayKey
   const out: Balance = { normal: 0, stored: 0, extra: 0 }
   for (const p of pools) {
-    if (p.poolType !== "normal" && (p.accrualDate > window.end || (p.expiryDate !== null && p.expiryDate < expiryFloor))) continue
+    if (p.poolType !== "normal" && p.expiryDate !== null && p.expiryDate < expiryFloor) continue
     out[p.poolType] += p.total - usedIn(p, usage, window)
   }
   return out
@@ -113,7 +123,13 @@ export function balanceOn(pools: PoolInfo[], usage: readonly Usage[], date: stri
   return out
 }
 
-/** The kinds with a whole day left in a batch that hasn't expired, whether or not it can be used yet. */
+/** True when saved days go before the normal ones on `date`, because they expire before its vacation year ends. */
+export function expiringGoFirst(pools: PoolInfo[], usage: readonly Usage[], date: string, accrual: Accrual): boolean {
+  const window = windowOf(date, accrual)
+  return pickPool(pools.filter((p) => expiresWithin(p, window)), (p) => usedIn(p, usage, window), date, "stored") !== null
+}
+
+/** The kinds with a whole day left in a batch that hasn't expired. */
 export function kindsWithDaysLeft(pools: PoolInfo[], usage: readonly Usage[], todayKey: string): Set<PoolType> {
   const open = pools.filter((p) => p.poolType !== "normal" && (p.expiryDate === null || p.expiryDate >= todayKey))
   return new Set(open.filter((p) => p.total - usage.filter((u) => u.poolId === p.id).length >= 1).map((p) => p.poolType))
