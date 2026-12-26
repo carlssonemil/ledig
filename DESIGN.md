@@ -69,6 +69,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
 - When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
 - Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
+- **Edit dialog:** pressing a day goes to the next kind, then to removed, then back. A removed day keeps its place, grey and crossed out, until saving. "Ta bort allt" deletes the whole vacation.
 - **Landing page:** the example year can be tried out. Pressing a workday plans it, pressing it again takes it away, and the days left, the legend and the list follow. Nothing is saved. For someone logged in, its three buttons lead to their own year and say so.
 - **Login** fills the whole window, however wide. Other pages stop at 1440px.
 - **Error pages** (`ProblemPage`): "404" or "OJ!" written with planned days, and below it what happened and one way out. The word is only a picture (`DayWord`).
@@ -78,7 +79,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 
 - `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. While there is more below, the bottom fades out and a dark button names the next headings (`ScrollArea`). Buttons: a grey (`soft`) destructive or secondary action to the left, its box in line with the content, "Avbryt" and the primary action to the right.
 - `Button`: `primary`, `quiet`, `soft` (grey, for a side step in a dialog), `square`, `icon`, `banner`. While something is saved or fetched (`pending`), a `Spinner` takes the label's place in the button that was pressed. The button keeps its width and never changes its words.
-- **Icons in buttons** mark what stands apart: a bin for "Ta bort", an arrow for "Ladda ner", the menu's own icon for "Logga ut". Save, cancel and continue have none. "Ta bort" is only red when it can't be undone.
+- **Icons in buttons** mark what stands apart: a bin for "Ta bort" and "Ta bort allt", an arrow for "Ladda ner", the menu's own icon for "Logga ut". Save, cancel and continue have none. "Ta bort" is only red when it can't be undone.
 - `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
 - **Suggestions** (`SuggestionList`, in the planning dialog): cards with a small calendar that draws only the days off, Monday to Sunday. They have the grey of a button and an arrow, so that they look pressable without a mouse. Three beside each other, on a phone one per row with the text beside the calendar. Shown only when asked for. The button's icon is four day tiles, vacation around a red day: yellow still means normal days.
 - `Segmented`: a few choices side by side. `NumberField`: − value +, whole steps. `Select` and dates are the browser's own controls.

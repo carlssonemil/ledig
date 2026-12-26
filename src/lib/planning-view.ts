@@ -24,7 +24,7 @@ export type NextBreak =
 export const UNNAMED = "Ledigt"
 
 /** True when every calendar day strictly between a and b is free (weekend, red day or eve). */
-function onlyFreeDaysBetween(dayMap: DayMap, a: string, b: string): boolean {
+export function onlyFreeDaysBetween(dayMap: DayMap, a: string, b: string): boolean {
   for (let d = addDays(a, 1); d < b; d = addDays(d, 1)) {
     const info = dayMap[d]
     if (!info || !isFree(info)) return false

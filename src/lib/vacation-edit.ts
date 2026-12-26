@@ -1,6 +1,7 @@
 import { addDays } from "@/lib/date-key"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { isFree, type DayMap, type PoolType } from "@/lib/day-map"
+import { onlyFreeDaysBetween } from "@/lib/planning-view"
 import { assignDays, usedIn, windowOf, type Accrual, type PoolInfo, type Usage } from "@/lib/pool-rules"
 
 export type VacationDay = { date: string; poolType: PoolType; label: string | null }
@@ -137,15 +138,34 @@ export function moveEdge(draft: VacationDay[], edge: "start" | "end", by: 1 | -1
   return null
 }
 
-/** Switches one day to the next kind that has days left. Returns the same draft when there is no other kind. */
+/**
+ * Switches one day to the next kind that has days left. After the last kind the day is removed, and after that it comes
+ * back. The only day left is never removed. Returns the same draft when nothing else is possible.
+ */
 export function cycleKind(draft: VacationDay[], date: string, ctx: EditContext): VacationDay[] {
-  const at = KIND_CYCLE.indexOf(draft.find((d) => d.date === date)?.poolType ?? "normal")
-  for (const step of [1, 2]) {
-    const poolType = KIND_CYCLE[(at + step) % 3]
-    const next = draft.map((d) => (d.date === date ? { ...d, poolType } : d))
+  const day = draft.find((d) => d.date === date)
+  const others = draft.filter((d) => d !== day)
+  const label = (day ?? ctx.original.find((d) => d.date === date) ?? draft[0]).label
+  for (const poolType of KIND_CYCLE.slice(day ? KIND_CYCLE.indexOf(day.poolType) + 1 : 0)) {
+    const next = [...others, { date, poolType, label }].sort((a, b) => a.date.localeCompare(b.date))
     if (possible(next, ctx)) return next
   }
-  return draft
+  if (!day) return draft
+  if (others.length > 0) return others
+  // The last one goes straight on to the first kind.
+  const next = KIND_CYCLE.filter((k) => k !== day.poolType).map((poolType) => [{ ...day, poolType }]).find((d) => possible(d, ctx))
+  return next ?? draft
+}
+
+/** The vacations the days make up when they all have the same name: a removed workday in the middle gives two. */
+export function partsOf(days: VacationDay[], dayMap: DayMap): Array<{ start: string; end: string }> {
+  const parts: Array<{ start: string; end: string }> = []
+  for (const { date } of days) {
+    const last = parts.at(-1)
+    if (last && onlyFreeDaysBetween(dayMap, last.end, date)) last.end = date
+    else parts.push({ start: date, end: date })
+  }
+  return parts
 }
 
 /** Every day as one kind, or null when that kind doesn't have enough days. */
