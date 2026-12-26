@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/lib/auth/server"
+import { reportServerError } from "@/lib/monitoring/server"
 import { parseYear } from "@/lib/validation"
 import { readSettings } from "@/lib/vacation-state"
 import { loadYearData, query, type YearData } from "@/lib/year-data-loader"
@@ -19,7 +20,7 @@ export async function fetchYearDataAction(year: number): Promise<YearData | { er
     if (!settings) return { error: LOAD_ERROR }
     return await loadYearData(session.user.id, settings, y.value)
   } catch (e) {
-    console.error("fetchYearDataAction failed", e)
+    reportServerError("fetchYearDataAction", e)
     return { error: LOAD_ERROR }
   }
 }

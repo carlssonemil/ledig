@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/lib/auth/server"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { getHolidays } from "@/lib/holidays"
 import { accrualWindowForDate } from "@/lib/planning-utils"
@@ -69,7 +70,7 @@ export async function saveOnboardingAction(input: SettingsInput): Promise<{ erro
       }
     })
   } catch (e) {
-    console.error("saveOnboardingAction failed", e)
+    reportServerError("saveOnboardingAction", e)
     return { error: SAVE_ERROR }
   }
 

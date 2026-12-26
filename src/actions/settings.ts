@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/lib/auth/server"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { checkSettings, type SettingsInput, type SettingsProblem } from "@/lib/settings-check"
 import { halfDayColumns } from "@/lib/settings-row"
@@ -56,7 +57,7 @@ export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: tr
       return { ok: true as const }
     })
   } catch (e) {
-    console.error("saveSettingsAction failed", e)
+    reportServerError("saveSettingsAction", e)
     return { error: "Något gick fel när inställningarna skulle sparas. Försök igen." }
   }
 }

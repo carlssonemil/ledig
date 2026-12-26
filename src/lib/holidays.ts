@@ -1,3 +1,4 @@
+import { reportServerError } from "@/lib/monitoring/server"
 import { sql } from "@/lib/db"
 import { addDays, dayOfWeek } from "@/lib/date-key"
 
@@ -68,7 +69,10 @@ export async function getHolidaysForRange(
   const failedYears: number[] = []
   results.forEach((r, i) => {
     if (r.status === "fulfilled") holidays.push(...r.value)
-    else failedYears.push(years[i])
+    else {
+      failedYears.push(years[i])
+      reportServerError("holidays", r.reason)
+    }
   })
   return { holidays, failedYears }
 }

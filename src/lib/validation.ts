@@ -2,7 +2,7 @@ import { daysInMonth } from "@/lib/date-key"
 import type { PoolType } from "@/lib/day-map"
 import type { HalfDayRule } from "@/lib/holidays"
 import { MAX_RANGE_DAYS } from "@/lib/pool-rules"
-import type { BatchDraft, SettingsInput } from "@/lib/settings-check"
+import { MAX_BATCHES, type BatchDraft, type SettingsInput } from "@/lib/settings-check"
 import type { Restore, VacationDay } from "@/lib/vacation-edit"
 
 /** Typed result of a validator: a value, or a Swedish error message safe to show the user. */
@@ -112,7 +112,6 @@ export function parseRestore(value: unknown): Parsed<Restore[]> {
 
 export const HALF_DAY_RULES: readonly HalfDayRule[] = ["none", "before_all", "before_select"]
 export const MAX_ANNUAL_DAYS = 366
-const MAX_BATCHES = 50
 
 /** A batch of saved or extra days. Half days are let through here: checkSettings only allows them unchanged. */
 function parseBatch(input: Partial<Record<keyof BatchDraft, unknown>> | null | undefined): Parsed<BatchDraft> {

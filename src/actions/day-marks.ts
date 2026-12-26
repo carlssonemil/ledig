@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/lib/auth/server"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import type { DayMark } from "@/lib/day-map"
 import { parseDate, parseOneOf } from "@/lib/validation"
@@ -40,7 +41,7 @@ export async function setDayMarkAction(input: {
       return { ok: true as const, previous }
     })
   } catch (e) {
-    console.error("setDayMarkAction failed", e)
+    reportServerError("setDayMarkAction", e)
     return { error: "Något gick fel. Försök igen om en stund." }
   }
 }

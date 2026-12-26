@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Banner } from "@/components/banner"
 import { PalmBackdrop } from "@/components/brand"
 
-/** Login and sign-up: the banner asks a question the app answers, the form is beside it (below on a phone). */
+/** Login: the banner asks a question the app answers, the form is beside it (below on a phone). */
 export function AuthScreen({ question, title, children }: { question: string; title: string; children: ReactNode }) {
   return (
     <div className="mx-auto grid max-w-[1440px] content-start md:min-h-dvh md:grid-cols-2 md:content-stretch">

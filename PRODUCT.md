@@ -21,18 +21,18 @@ Ledig lets a single employee set up their vacation once (days per year, working 
 ## Operating Context
 
 - **Setup** is three steps without a banner: days per year and when the vacation year starts, working days and half-days, saved and extra days (can be left empty). A plain heading follows the answers ("Du får 25 dagar om året."). The save is atomic: a failed save keeps every answer and shows the message above the buttons.
-- **The year** (`/planning`) is the daily surface: a banner with one sentence (days left, next vacation) and "Planera semester", then twelve months with dates in square cells and the list "Din ledighet" beside them. The legend says how many days are left per kind. Days about to expire are a quiet line under the list. Settings, theme and logout are in the account menu.
+- **The year** (`/planning`) is the daily surface: a banner with one sentence (days left, next vacation) and "Planera semester", then twelve months with dates in square cells and the list "Din ledighet" beside them. The legend says how many days are left per kind. Days about to expire are a quiet line under the list. Settings, theme, account (export, other logins, deletion), problem reports and logout are in the account menu.
 - **Planning** happens in a dialog, opened by the button or by pressing a free day. It says what you get ("4 semesterdagar ger 9 dagar ledigt.") and lets the user leave out kinds of days.
 - **Editing** happens in a dialog, opened by pressing a planned day or a row in the list: name, first and last day, kind per day, delete. Every change can be undone right after.
 - **Marking days:** any workday can be marked as a half-day, and any free day (red day, eve, non-working weekday) as a workday, for people whose job differs from the rules.
 - **Two views** when the vacation year doesn't start on 1 January: Semesterår and Kalenderår. Normal days are always counted per vacation year, and the calendar view says which one.
 - The server picks the exact batch: the one that expires first and still has days. A user can have several batches of saved and extra days.
 - "Today" is always Europe/Stockholm.
-- Trust: users need to feel safe planning honestly. Nothing is shared with an employer.
+- Trust: users need to feel safe planning honestly. Nothing is shared with an employer. Everyone can download or delete everything, and the privacy page says what is saved in plain words.
 
 ## Capabilities and Constraints
 
-- Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `@base-ui/react`, Neon Postgres (raw SQL via `@neondatabase/serverless`), Neon Auth with email and password. A move to Google-only login is planned as a separate project.
+- Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `@base-ui/react`, Neon Postgres (raw SQL via `@neondatabase/serverless`), Neon Auth with Google login only.
 - **A vacation day always costs one whole day, also on a half-day.** Amounts are `numeric(5,1)` so that an existing batch of 4,5 days still works; new amounts are whole days.
 - Half-days are only information in the calendar. They come from the user's rule (none, before every red day, before certain days) or from a mark on a single day.
 - Midsummer Eve, Christmas Eve and New Year's Eve are free by default. That's one switch, independent of half-days.
@@ -43,7 +43,7 @@ Ledig lets a single employee set up their vacation once (days per year, working 
 
 ## Brand Commitments
 
-- Name: **Ledig**. It means "off work" and "free". There is no company; the footer reads "© {year} Emil Carlsson" and links to emilcarlsson.se.
+- Name: **Ledig**. It means "off work" and "free". There is no company; the footer reads "© {year} Emil Carlsson" with links to emilcarlsson.se, the privacy page and the terms.
 - Palm tree logo and the palette "Parasoll" (see `DESIGN.md`).
 - Words: "vanliga", "sparade" and "extra" days, "halvdag", "röd dag", "afton", "ledighet".
 - Tone: short, concrete, slightly warm sentences that say the result.

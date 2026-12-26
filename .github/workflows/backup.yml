@@ -1,0 +1,43 @@
+name: Backup
+
+on:
+  schedule:
+    - cron: "37 2 * * *" # every night, at a time when GitHub isn't busy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  backup:
+    # Until the secret is set, there's nothing to back up with
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pg_dump 17 and age
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17 age
+
+      - name: Save an encrypted copy
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          db/backup.sh "ledig-$(date -u +%F).dump.age"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backup
+          path: "*.dump.age"
+          if-no-files-found: error
+          compression-level: 0
+          # The privacy page promises this number
+          retention-days: 30

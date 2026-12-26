@@ -10,7 +10,8 @@ function getAuth(): Auth {
     const secret = process.env.NEON_AUTH_COOKIE_SECRET
     if (!baseUrl) throw new Error("NEON_AUTH_BASE_URL is not set")
     if (!secret) throw new Error("NEON_AUTH_COOKIE_SECRET is not set")
-    instance = createNeonAuth({ baseUrl, cookies: { secret } })
+    // The default, "strict", leaves the cookies out when Google sends people back, so nobody could log in.
+    instance = createNeonAuth({ baseUrl, cookies: { secret, sameSite: "lax" } })
   }
   return instance
 }
@@ -21,7 +22,7 @@ export const auth: Auth = new Proxy({} as Auth, {
 })
 
 /**
- * Session check for pages the proxy does not cover (/sign-in, /sign-up).
+ * Session check for pages the proxy does not cover (/sign-in).
  * When the session cache cookie has expired, `getSession` refreshes it and
  * Next throws because cookies can't be written while rendering. The proxy
  * re-mints the cookie on /planning, so treating that case as "signed out"

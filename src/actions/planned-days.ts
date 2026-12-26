@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/lib/auth/server"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction, type Tx } from "@/lib/db-tx"
 import { redirect } from "next/navigation"
 import { eachDay } from "@/lib/date-key"
@@ -81,7 +82,7 @@ export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true
       return { ok: true as const, days: assignments.map((a) => ({ date: a.date, poolType: a.poolType, label: label.value })) }
     })
   } catch (e) {
-    console.error("planRangeAction failed", e)
+    reportServerError("planRangeAction", e)
     return { error: GENERIC_ERROR }
   }
 }
@@ -119,7 +120,7 @@ export async function saveVacationAction(
       return { ok: true as const, restore: result.restore }
     })
   } catch (e) {
-    console.error("saveVacationAction failed", e)
+    reportServerError("saveVacationAction", e)
     return { error: GENERIC_ERROR }
   }
 }

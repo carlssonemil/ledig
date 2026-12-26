@@ -1,12 +1,12 @@
 import Link from "next/link"
 import { Banner } from "@/components/banner"
 import { PalmBackdrop, TopBar } from "@/components/brand"
+import { Footer } from "@/components/footer"
 import { Legend } from "@/components/legend"
 import { StaticMonths } from "@/components/months"
 import { buttonVariants } from "@/components/ui/button"
 import { VacationList } from "@/components/vacation-list"
 import { EXAMPLE_YEAR, exampleYear } from "@/lib/example-year"
-import { currentYearStockholm } from "@/lib/stockholm"
 
 // Static page that shows the current year in the footer: refresh daily.
 export const revalidate = 86400
@@ -25,7 +25,7 @@ export default function LandingPage() {
           <p className="max-w-[34ch] text-[17px] leading-[1.45] sm:text-[19px] lg:max-w-[44ch]">
             Röda dagar, halvdagar och din semester i samma kalender. Du ser alltid hur många dagar du har kvar.
           </p>
-          <Link href="/sign-up" className={buttonVariants({ variant: "banner", size: "lg", className: "w-full sm:w-auto" })}>Kom igång</Link>
+          <Link href="/sign-in" className={buttonVariants({ variant: "banner", size: "lg", className: "w-full sm:w-auto" })}>Kom igång</Link>
         </div>
       </Banner>
       <main className="grid items-start gap-9 px-5 pt-6 pb-10 sm:px-9 sm:pt-[30px] lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-11">
@@ -41,10 +41,7 @@ export default function LandingPage() {
           <VacationList periods={periods} />
         </section>
       </main>
-      <footer className="px-5 pb-8 text-[15px] text-ink-mute sm:px-9">
-        © {currentYearStockholm()}{" "}
-        <a href="https://emilcarlsson.se" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Emil Carlsson</a>
-      </footer>
+      <Footer />
     </div>
   )
 }

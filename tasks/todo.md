@@ -225,6 +225,23 @@ Spec: `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`. Plan with al
 - [x] Part 6 login, sign-up, landing, name and icon (task 15)
 - [x] Part 7 clean-up and documents (task 16)
 - [ ] Full check on a copy of the database (task 17), then release: the owner runs `db/migrations/2026-12-25-ledig.sql` just before the new version goes out
-- [ ] Later: drop `planned_days.is_half_day`. Google-only login.
+- [ ] Later: drop `planned_days.is_half_day`. Google-only login (done 2026-12-26, see below).
 
 Review: every screen was checked in a browser against a local in-memory Postgres with made-up data. Not yet verified: Neon Auth, the Neon connection and the owner's real numbers.
+
+---
+
+# Public release (2026-12-26)
+
+Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletion, data export, problem reports. Plus Google-only login.
+
+- [x] Google login instead of email and password
+- [x] Export, sign out other devices, delete account, report a problem
+- [x] Privacy policy, terms, error pages, link preview
+- [x] Sentry, functions moved to Frankfurt, limit on batches
+- [x] Backup, restore and account move scripts, tested on a copy of the database
+- [ ] Owner: own Google client in Neon (production branch)
+- [ ] Owner: `SENTRY_AUTH_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` on Vercel; install the GitHub app on this repo
+- [ ] After merge: owner logs in with Google, then `db/move-user.sql` on production
+- [ ] After the move: turn off email and password, localhost and organizations in Neon Auth on production
+- [ ] Turn on the nightly backup (README, "Backups"), then run it once and restore it
