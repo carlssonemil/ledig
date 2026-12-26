@@ -1,9 +1,68 @@
 -- Ledig DB schema (idempotent: safe to re-run on an empty or existing database).
--- Requires Neon Auth to be enabled first (creates neon_auth schema and neon_auth.user table).
 --
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
 -- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
--- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25).
+-- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25), login.
+
+-- The login. Better Auth (src/lib/auth/server.ts) decides the names of these tables and columns.
+CREATE SCHEMA IF NOT EXISTS better_auth;
+
+CREATE TABLE IF NOT EXISTS better_auth."user" (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name            TEXT NOT NULL,
+  email           TEXT NOT NULL UNIQUE,
+  "emailVerified" BOOLEAN NOT NULL,
+  image           TEXT,
+  "createdAt"     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS better_auth.session (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  token       TEXT NOT NULL UNIQUE,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ NOT NULL,
+  "ipAddress" TEXT,
+  "userAgent" TEXT,
+  "userId"    UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS better_auth.account (
+  id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  "accountId"             TEXT NOT NULL,
+  "providerId"            TEXT NOT NULL,
+  "userId"                UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
+  "accessToken"           TEXT,
+  "refreshToken"          TEXT,
+  "idToken"               TEXT,
+  "accessTokenExpiresAt"  TIMESTAMPTZ,
+  "refreshTokenExpiresAt" TIMESTAMPTZ,
+  scope                   TEXT,
+  password                TEXT,
+  "createdAt"             TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"             TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS better_auth.verification (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  identifier  TEXT NOT NULL,
+  value       TEXT NOT NULL,
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS better_auth."rateLimit" (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  key           TEXT NOT NULL UNIQUE,
+  count         INTEGER NOT NULL,
+  "lastRequest" BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS session_user_id_idx ON better_auth.session ("userId");
+CREATE INDEX IF NOT EXISTS account_user_id_idx ON better_auth.account ("userId");
+CREATE INDEX IF NOT EXISTS verification_identifier_idx ON better_auth.verification (identifier);
 
 DO $$ BEGIN
   CREATE TYPE pool_type AS ENUM ('normal', 'stored', 'extra');
@@ -19,7 +78,7 @@ $$ LANGUAGE plpgsql;
 
 CREATE TABLE IF NOT EXISTS user_settings (
   id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id                   UUID NOT NULL REFERENCES neon_auth.user(id) ON DELETE CASCADE,
+  user_id                   UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
   annual_days               NUMERIC(5,1) NOT NULL DEFAULT 25 CONSTRAINT user_settings_annual_days_check CHECK (annual_days >= 0),
   accrual_day               INT NOT NULL DEFAULT 1 CONSTRAINT user_settings_accrual_day_check CHECK (accrual_day BETWEEN 1 AND 31),
   accrual_month             INT NOT NULL DEFAULT 1 CONSTRAINT user_settings_accrual_month_check CHECK (accrual_month BETWEEN 1 AND 12),
@@ -35,7 +94,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
 
 CREATE TABLE IF NOT EXISTS vacation_day_pools (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id      UUID NOT NULL REFERENCES neon_auth.user(id) ON DELETE CASCADE,
+  user_id      UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
   pool_type    pool_type NOT NULL DEFAULT 'normal',
   label        TEXT,
   day_count    NUMERIC(5,1) NOT NULL DEFAULT 0 CONSTRAINT vacation_day_pools_day_count_check CHECK (day_count >= 0),
@@ -46,7 +105,7 @@ CREATE TABLE IF NOT EXISTS vacation_day_pools (
 
 CREATE TABLE IF NOT EXISTS planned_days (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id     UUID NOT NULL REFERENCES neon_auth.user(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
   date        DATE NOT NULL,
   pool_id     UUID NOT NULL REFERENCES vacation_day_pools(id) ON DELETE RESTRICT,
   label       TEXT,
@@ -57,7 +116,7 @@ CREATE TABLE IF NOT EXISTS planned_days (
 
 -- Days the user marked by hand: a half-day, or an ordinary workday although the settings say otherwise.
 CREATE TABLE IF NOT EXISTS day_marks (
-  user_id UUID NOT NULL REFERENCES neon_auth.user(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
   date    DATE NOT NULL,
   kind    TEXT NOT NULL CONSTRAINT day_marks_kind_check CHECK (kind IN ('half', 'work')),
   PRIMARY KEY (user_id, date)

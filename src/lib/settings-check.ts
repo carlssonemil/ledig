@@ -14,6 +14,9 @@ export type BatchDraft = {
   expiryDate: string | null
 }
 
+/** Far more than anyone needs. Keeps one account from filling the database. */
+export const MAX_BATCHES = 50
+
 export type SettingsInput = {
   annualDays: number
   accrualDay: number
@@ -47,6 +50,9 @@ export function checkSettings(input: SettingsInput, current: CurrentSettings, to
   if (input.annualDays < lowest) return { error: `Du har redan planerat ${lowest} av dem.` }
 
   const saved = current.pools.filter((p) => p.poolType !== "normal")
+  const kept = saved.filter((p) => !input.removed.includes(p.id)).length
+  const added = input.batches.filter((b) => b.id === null).length
+  if (added > 0 && kept + added > MAX_BATCHES) return { error: `Du kan ha högst ${MAX_BATCHES} omgångar sparade och extra dagar.` }
   for (const b of input.batches) {
     const pool = saved.find((p) => p.id === b.id)
     if (b.id !== null && (!pool || pool.poolType !== b.poolType)) return { error: "Dagarna hittades inte. Ladda om sidan." }

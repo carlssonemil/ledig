@@ -1,19 +1,17 @@
 "use server"
 
-import { auth } from "@/lib/auth/server"
+import { requireUser } from "@/lib/auth/session"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { checkSettings, type SettingsInput, type SettingsProblem } from "@/lib/settings-check"
 import { halfDayColumns } from "@/lib/settings-row"
 import { todayStockholm } from "@/lib/stockholm"
 import { parseSettingsInput } from "@/lib/validation"
 import { lockVacationState } from "@/lib/vacation-state"
-import { redirect } from "next/navigation"
 
 /** Saves all settings and batches at once, or nothing. `batchId` tells which batch a problem is about. */
 export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: true } | SettingsProblem> {
-  const { data: session } = await auth.getSession()
-  if (!session?.user) redirect("/sign-in")
-  const userId = session.user.id
+  const { id: userId } = await requireUser()
 
   const parsed = parseSettingsInput(input)
   if (!parsed.ok) return { error: parsed.error }
@@ -56,7 +54,7 @@ export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: tr
       return { ok: true as const }
     })
   } catch (e) {
-    console.error("saveSettingsAction failed", e)
+    reportServerError("saveSettingsAction", e)
     return { error: "Något gick fel när inställningarna skulle sparas. Försök igen." }
   }
 }

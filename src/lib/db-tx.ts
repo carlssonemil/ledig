@@ -7,8 +7,8 @@ export type Tx = {
 
 let pool: Pool | undefined
 
-/** Lazy WebSocket pool (needed for interactive transactions; uses the global WebSocket of Node 22+). */
-function getPool(): Pool {
+/** Lazy WebSocket pool, for transactions and the login. Uses the global WebSocket of Node 22+. */
+export function getPool(): Pool {
   if (!pool) {
     const url = process.env.DATABASE_URL
     if (!url) throw new Error("DATABASE_URL is not set")

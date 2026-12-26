@@ -43,6 +43,8 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
   const [draft, setDraft] = useState(original)
   const [name, setName] = useState(period.label ?? "")
   const { pending, error, submit } = useSubmit()
+  /** The button that was pressed is the one that shows it. */
+  const [removing, setRemoving] = useState(false)
 
   const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
   const ctx: EditContext = { original, dayMap, pools, planned, accrual }
@@ -84,6 +86,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
   const label = name.trim() || null
   const save = () => {
     if (pending) return
+    setRemoving(false)
     const same = label === period.label && JSON.stringify(draft) === JSON.stringify(original)
     if (same) return onClose()
     void submit(() => onSave(original, draft.map((d) => ({ ...d, label })), label))
@@ -100,9 +103,23 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
       footer={
         <div className="grid gap-3">
           {error && <InlineError>{error}</InlineError>}
-          <DialogActions left={<Button variant="quiet" disabled={pending} onClick={() => void submit(() => onSave(original, [], period.label))}>Ta bort</Button>}>
+          <DialogActions
+            left={
+              <Button
+                variant="quiet"
+                pending={pending && removing}
+                disabled={pending}
+                onClick={() => {
+                  setRemoving(true)
+                  void submit(() => onSave(original, [], period.label))
+                }}
+              >
+                Ta bort
+              </Button>
+            }
+          >
             <Button variant="quiet" disabled={pending} onClick={onClose}>Avbryt</Button>
-            <Button disabled={pending} onClick={save}>{pending ? "Sparar…" : "Spara"}</Button>
+            <Button pending={pending && !removing} disabled={pending} onClick={save}>Spara</Button>
           </DialogActions>
         </div>
       }

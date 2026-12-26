@@ -5,6 +5,7 @@ import { eachDay, dayOfWeek } from "@/lib/date-key"
 import type { DayMap } from "@/lib/day-map"
 
 vi.mock("@/lib/auth/client", () => ({ authClient: {} }))
+vi.mock("@/actions/account", () => ({}))
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }))
 
 import { initials } from "./account-menu"

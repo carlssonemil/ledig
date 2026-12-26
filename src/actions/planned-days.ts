@@ -1,8 +1,8 @@
 "use server"
 
-import { auth } from "@/lib/auth/server"
+import { requireUser } from "@/lib/auth/session"
+import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction, type Tx } from "@/lib/db-tx"
-import { redirect } from "next/navigation"
 import { eachDay } from "@/lib/date-key"
 import { createDayClassifier } from "@/lib/day-calendar"
 import type { PoolType } from "@/lib/day-map"
@@ -23,12 +23,6 @@ export interface PlanRangeInput {
 const GENERIC_ERROR = "Något gick fel. Försök igen om en stund."
 const NO_PROFILE = "Slutför uppsättningen av din semester först."
 
-async function requireUserId(): Promise<string> {
-  const { data: session } = await auth.getSession()
-  if (!session?.user) redirect("/sign-in")
-  return session.user.id
-}
-
 async function writeDays(tx: Tx, userId: string, days: Array<{ date: string; poolId: string; label: string | null }>) {
   if (days.length === 0) return
   await tx.query(
@@ -41,7 +35,7 @@ async function writeDays(tx: Tx, userId: string, days: Array<{ date: string; poo
 
 /** Plans every workday in the range that isn't planned yet. Returns the new days, so that they can be undone. */
 export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true; days: VacationDay[] } | { error: string }> {
-  const userId = await requireUserId()
+  const { id: userId } = await requireUser()
 
   const from = parseDate(input?.from, "Första dagen")
   if (!from.ok) return { error: from.error }
@@ -81,7 +75,7 @@ export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true
       return { ok: true as const, days: assignments.map((a) => ({ date: a.date, poolType: a.poolType, label: label.value })) }
     })
   } catch (e) {
-    console.error("planRangeAction failed", e)
+    reportServerError("planRangeAction", e)
     return { error: GENERIC_ERROR }
   }
 }
@@ -94,7 +88,7 @@ export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true
 export async function saveVacationAction(
   input: { expected: VacationDay[]; next: VacationDay[]; restore?: Restore[] },
 ): Promise<{ ok: true; restore: Restore[] } | { error: string }> {
-  const userId = await requireUserId()
+  const { id: userId } = await requireUser()
 
   const expected = parseVacationDays(input?.expected)
   if (!expected.ok) return { error: expected.error }
@@ -119,7 +113,7 @@ export async function saveVacationAction(
       return { ok: true as const, restore: result.restore }
     })
   } catch (e) {
-    console.error("saveVacationAction failed", e)
+    reportServerError("saveVacationAction", e)
     return { error: GENERIC_ERROR }
   }
 }

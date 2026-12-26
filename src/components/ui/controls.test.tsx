@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import { Legend } from "@/components/legend"
 import { VacationList } from "@/components/vacation-list"
 import type { Period } from "@/lib/planning-view"
+import { Button } from "./button"
 import { InlineError } from "./inline-error"
 import { KindTile } from "./kind-tile"
 import { NumberField } from "./number-field"
@@ -19,6 +20,19 @@ const buttons = (el: ReactElement) =>
     on: tag.includes('aria-pressed="true"'),
   }))
 const textOf = (el: ReactElement) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+
+describe("Button", () => {
+  it("keeps its name while it waits, and can't be pressed again", () => {
+    const [button] = buttons(<Button pending>Spara</Button>)
+    expect(button).toMatchObject({ text: "Spara", off: true })
+    expect(button.tag).toContain('aria-busy="true"')
+  })
+  it("says nothing about waiting otherwise", () => {
+    const [button] = buttons(<Button>Spara</Button>)
+    expect(button.off).toBe(false)
+    expect(button.tag).not.toContain(' aria-busy=')
+  })
+})
 
 describe("NumberField", () => {
   it("names its buttons and shows halves with a comma", () => {

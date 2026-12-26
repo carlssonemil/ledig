@@ -225,7 +225,7 @@ Spec: `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`. Plan with al
 - [x] Part 6 login, sign-up, landing, name and icon (task 15)
 - [x] Part 7 clean-up and documents (task 16)
 - [ ] Full check on a copy of the database (task 17), then release: the owner runs `db/migrations/2026-12-25-ledig.sql` just before the new version goes out
-- [ ] Later: drop `planned_days.is_half_day`. Google-only login.
+- [ ] Later: drop `planned_days.is_half_day`. Google-only login (done 2026-12-26, see below).
 
 Review: every screen was checked in a browser against a local in-memory Postgres with made-up data. Not yet verified: Neon Auth, the Neon connection and the owner's real numbers.
 
@@ -235,3 +235,23 @@ Chosen from mockups: days one after another, toast rising, year and setup steps 
 
 - [x] Year screen, toast, setup, controls, landing page
 - [x] Checked in the browser with in-memory actions: plan, undo, year change, setup on a phone, reduced motion
+
+---
+
+# Public release (2026-12-26)
+
+Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletion, data export, problem reports. Plus Google-only login.
+
+- [x] Google login instead of email and password
+- [x] Export, sign out other devices, delete account, report a problem
+- [x] Privacy policy, terms, error pages, link preview
+- [x] Sentry, functions moved to Frankfurt, limit on batches
+- [x] Backup, restore and account migration, tested on a copy of the database
+- [x] The login runs in the app (Better Auth) instead of at Neon, so that Google shows the site's own address
+- [ ] Owner: Google client, its id and secret on Vercel
+- [x] `SENTRY_AUTH_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` on Vercel; install the GitHub app on this repo
+- [ ] Just before the merge: `db/migrations/2026-12-26-login.sql` on production, and the owner's Google address in `better_auth."user"`
+- [ ] After the first login: turn off Neon Auth and delete `neon_auth`, which still holds the old account. Remove `NEON_AUTH_*` from Vercel
+- [x] Nightly backup: read-only `backup` login on production, `BACKUP_DATABASE_URL` and `BACKUP_ENABLED` set on GitHub. It starts when the workflow is on `main`
+- [ ] After merge: run the backup once by hand on GitHub and restore it
+- [ ] After merge: a new thread to explore suggesting vacations, the dates that give the most days off per vacation day

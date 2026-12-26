@@ -1,14 +1,17 @@
 "use client"
 
-import { useState, type Ref } from "react"
+import { useCallback, useImperativeHandle, useRef, useState, type Ref } from "react"
 import { useRouter } from "next/navigation"
 import { Popover } from "@base-ui/react/popover"
-import { LogOut, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react"
+import { LogOut, MessageSquareWarning, Monitor, Moon, SlidersHorizontal, Sun, UserRound } from "lucide-react"
 import { InlineError } from "@/components/ui/inline-error"
+import { Spinner } from "@/components/ui/spinner"
 import { Segmented } from "@/components/ui/segmented"
 import { authClient } from "@/lib/auth/client"
 import type { ThemePreference } from "@/lib/theme"
 import { useThemePreference } from "@/lib/use-theme-preference"
+import { AccountDialog } from "./account-dialog"
+import { ReportDialog } from "./report-dialog"
 
 const THEMES: Array<{ value: ThemePreference; label: string; icon: React.ReactNode }> = [
   { value: "light", label: "Ljust", icon: <Sun aria-hidden /> },
@@ -37,6 +40,20 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
   const [theme, setTheme] = useThemePreference()
   const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState(false)
+  // Every opening gets a new id and starts afresh; the content stays while it fades out.
+  const [dialog, setDialog] = useState<{ kind: "account" | "report"; id: number; open: boolean } | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useImperativeHandle(buttonRef, () => trigger.current!)
+
+  const openDialog = (kind: "account" | "report") => {
+    setOpen(false)
+    setDialog((d) => ({ kind, id: (d?.id ?? 0) + 1, open: true }))
+  }
+  const finalFocus = useCallback(() => trigger.current ?? true, [])
+  const dialogProps = dialog && {
+    open: dialog.open,
+    onClose: () => setDialog((d) => d && { ...d, open: false }),
+  }
 
   async function signOut() {
     setLeaving(true)
@@ -53,52 +70,64 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
-        ref={buttonRef}
-        aria-label="Konto"
-        className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_10%,transparent)] text-[13px] font-semibold hover:bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
-      >
-        {initials(name, email)}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner align="end" sideOffset={8} collisionPadding={16} className="z-30">
-          <Popover.Popup
-            initialFocus={(how) => how === "keyboard"}
-            aria-label="Konto"
-            className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0"
-          >
-            <div className="min-w-0 text-[15px] text-ink-mute">
-              {name.trim() && <p className="truncate font-semibold tracking-[-0.02em] text-ink">{name}</p>}
-              <p className="truncate">{email}</p>
-            </div>
-            <div className="grid gap-[7px]">
-              <p aria-hidden className="text-[15px] font-medium">Utseende</p>
-              <Segmented label="Utseende" value={theme} options={THEMES} onChange={setTheme} />
-            </div>
-            {error && <InlineError>Det gick inte att logga ut. Försök igen.</InlineError>}
-            <div className="-mx-2 -mb-2 grid">
-              {onSettings && (
-                <button
-                  type="button"
-                  className={ITEM}
-                  onClick={() => {
-                    setOpen(false)
-                    onSettings()
-                  }}
-                >
-                  <SlidersHorizontal aria-hidden />
-                  Inställningar
+    <>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger
+          ref={trigger}
+          aria-label="Konto"
+          className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_10%,transparent)] text-[13px] font-semibold hover:bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+        >
+          {initials(name, email)}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="end" sideOffset={8} collisionPadding={16} className="z-30">
+            <Popover.Popup
+              initialFocus={(how) => how === "keyboard"}
+              aria-label="Konto"
+              className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0"
+            >
+              <div className="min-w-0 text-[15px] text-ink-mute">
+                {name.trim() && <p className="truncate font-semibold tracking-[-0.02em] text-ink">{name}</p>}
+                <p className="truncate">{email}</p>
+              </div>
+              <div className="grid gap-[7px]">
+                <p aria-hidden className="text-[15px] font-medium">Utseende</p>
+                <Segmented label="Utseende" value={theme} options={THEMES} onChange={setTheme} />
+              </div>
+              {error && <InlineError>Det gick inte att logga ut. Försök igen.</InlineError>}
+              <div className="-mx-2 -mb-2 grid">
+                {onSettings && (
+                  <button
+                    type="button"
+                    className={ITEM}
+                    onClick={() => {
+                      setOpen(false)
+                      onSettings()
+                    }}
+                  >
+                    <SlidersHorizontal aria-hidden />
+                    Inställningar
+                  </button>
+                )}
+                <button type="button" className={ITEM} onClick={() => openDialog("account")}>
+                  <UserRound aria-hidden />
+                  Konto
                 </button>
-              )}
-              <button type="button" className={ITEM} disabled={leaving} onClick={signOut}>
-                <LogOut aria-hidden />
-                {leaving ? "Loggar ut…" : "Logga ut"}
-              </button>
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+                <button type="button" className={ITEM} onClick={() => openDialog("report")}>
+                  <MessageSquareWarning aria-hidden />
+                  Rapportera ett problem
+                </button>
+                <button type="button" className={ITEM} disabled={leaving} aria-busy={leaving || undefined} onClick={signOut}>
+                  {leaving ? <Spinner /> : <LogOut aria-hidden />}
+                  Logga ut
+                </button>
+              </div>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      {dialog?.kind === "account" && dialogProps && <AccountDialog key={dialog.id} {...dialogProps} finalFocus={finalFocus} />}
+      {dialog?.kind === "report" && dialogProps && <ReportDialog key={dialog.id} {...dialogProps} finalFocus={finalFocus} />}
+    </>
   )
 }

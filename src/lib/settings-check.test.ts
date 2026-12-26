@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import type { PoolInfo } from "./pool-rules"
-import { checkSettings, lowestAllowedAnnualDays, type BatchDraft, type SettingsInput } from "./settings-check"
+import { checkSettings, MAX_BATCHES, lowestAllowedAnnualDays, type BatchDraft, type SettingsInput } from "./settings-check"
 
 const TODAY = "2027-04-08"
 const pool = (id: string, poolType: PoolType, total: number, label: string | null = null): PoolInfo => ({ id, poolType, label, total, accrualDate: "2026-01-01", expiryDate: null })
@@ -21,6 +21,12 @@ describe("checkSettings", () => {
   })
   it("a batch added somewhere else since the dialog opened is left alone, planned days or not", () => {
     expect(checkSettings(input({ batches: [] }), current(planned(3, "s", "Sommar")), TODAY)).toBeNull()
+  })
+  it("an account can't collect more than the maximum of batches", () => {
+    const added = (n: number) => Array.from({ length: n }, () => batch({ id: null }))
+    expect(checkSettings(input({ batches: added(MAX_BATCHES - 1) }), current(), TODAY)).toBeNull()
+    expect(checkSettings(input({ batches: added(MAX_BATCHES) }), current(), TODAY)?.error).toContain("högst 50")
+    expect(checkSettings(input({ batches: added(MAX_BATCHES), removed: ["s"] }), current(), TODAY)).toBeNull()
   })
   it("a batch with planned days can't be removed; the message names the vacations once each", () => {
     const p = [...planned(3, "s", "Sommar"), ...planned(1, "s", "Höstlov", "10"), ...planned(1, "s", null, "11")]

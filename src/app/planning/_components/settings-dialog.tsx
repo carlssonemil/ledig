@@ -76,7 +76,7 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
             {elsewhere && <InlineError>{problem.error}</InlineError>}
             <DialogActions>
               <Button variant="quiet" disabled={pending} onClick={close}>Avbryt</Button>
-              <Button disabled={pending || draft.workingDays.length === 0} onClick={() => void save()}>{pending ? "Sparar…" : "Spara"}</Button>
+              <Button pending={pending} disabled={draft.workingDays.length === 0} onClick={() => void save()}>Spara</Button>
             </DialogActions>
           </div>
         )

@@ -1,5 +1,5 @@
 -- Reset script: DROPS all Semester-owned objects (and their data). It does NOT recreate them:
--- run db/schema.sql afterwards. neon_auth.* is left untouched.
+-- run db/schema.sql afterwards. The accounts in better_auth are left untouched.
 
 DROP TABLE IF EXISTS day_marks CASCADE;
 DROP TABLE IF EXISTS planned_days CASCADE;

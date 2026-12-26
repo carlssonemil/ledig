@@ -1,10 +1,11 @@
 import type { ComponentProps } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 /** Also used on links that look like buttons. */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md whitespace-nowrap transition-[background-color,filter,opacity,scale] not-disabled:active:scale-[0.97] disabled:opacity-35 [&_svg]:size-[18px] [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md whitespace-nowrap transition-[background-color,filter,opacity,scale] not-disabled:active:scale-[0.97] disabled:opacity-35 aria-busy:opacity-100 [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -20,7 +21,31 @@ export const buttonVariants = cva(
   },
 )
 
-export function Button({ className, variant, size, ...props }: ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
+type ButtonProps = ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    /** Work is under way: a spinner takes the label's place, and the button can't be pressed again. */
+    pending?: boolean
+  }
+
+export function Button({ className, variant, size, pending, disabled, children, ...props }: ButtonProps) {
   const fallback = variant === "quiet" ? "quiet" : variant === "square" || variant === "icon" ? "square" : "md"
-  return <button type="button" className={cn(buttonVariants({ variant, size: size ?? fallback }), className)} {...props} />
+  return (
+    <button
+      type="button"
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      className={cn(buttonVariants({ variant, size: size ?? fallback }), className)}
+      {...props}
+    >
+      {pending ? (
+        <>
+          {/* Keeps the button's width, and its name for screen readers */}
+          <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
+          <Spinner className="absolute" />
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  )
 }
