@@ -31,7 +31,7 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
       if ("error" in result) setProblem({ job, text: String(result.error) })
       else done(result)
     } catch (e) {
-      // The login page is on its way, so the buttons stay off.
+      // Another page is on its way, so the buttons stay off.
       if (isRedirecting(e)) return
       setProblem({ job, text: CONNECTION })
     }

@@ -41,7 +41,7 @@ export async function signOutOthersAction(): Promise<{ ok: true } | { error: str
   }
 }
 
-/** Deletes the account and everything in it, or nothing. Redirects to the login page when it worked. */
+/** Deletes the account and everything in it, or nothing. Redirects to the goodbye page when it worked. */
 export async function deleteAccountAction(): Promise<{ error: string }> {
   const user = await requireUser()
   try {
@@ -56,7 +56,7 @@ export async function deleteAccountAction(): Promise<{ error: string }> {
   }
   // Clears the cookies. The login itself went with the account.
   await auth.api.signOut({ headers: await headers() }).catch((e: unknown) => reportServerError("deleteAccountAction/cookies", e))
-  redirect("/sign-in?borttaget")
+  redirect("/account-deleted")
 }
 
 /** Publishes what the user wrote as an issue on GitHub. */

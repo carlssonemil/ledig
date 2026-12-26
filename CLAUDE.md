@@ -28,6 +28,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind v4, `@base-ui/react`, Neon
 |---|---|
 | `/` | Landing page. Never redirects. |
 | `/sign-in` | `src/app/(auth)`. Google only; the first login creates the account. `/sign-up` redirects here |
+| `/account-deleted` | `src/app/(auth)`. The goodbye after deleting the account |
 | `/privacy`, `/terms` | `src/app/(public)`, open to everyone. They make promises: see "Privacy" |
 | `/onboarding` | Setup in 3 steps: vacation year, working days and half-days, saved/extra batches. Completed users are redirected to `/planning`. |
 | `/planning` | The year (server component fetches, `DashboardClient` renders). `?year=&view=accrual\|calendar` |
