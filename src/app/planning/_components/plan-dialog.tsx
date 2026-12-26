@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { PlanRangeInput } from "@/actions/planned-days"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
@@ -11,11 +11,15 @@ import { TextField } from "@/components/ui/text-field"
 import type { DayMark, MonthRange, PoolType } from "@/lib/day-map"
 import { markAction } from "@/lib/day-marks"
 import { leftFor, planHeadline, previewPlan } from "@/lib/plan-preview"
+import { suggestVacations, type Suggestion } from "@/lib/suggestions"
 import { useSubmit } from "@/lib/use-submit"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
 import { countDays, KINDS, longDate } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { DatePicker, type PickedRange } from "./date-picker"
+import { SuggestionIcon, SuggestionList } from "./suggestion-list"
+
+const FIRST_LENGTH = "En vecka"
 
 export type PlanDialogProps = {
   open: boolean
@@ -23,6 +27,8 @@ export type PlanDialogProps = {
   date: string | null
   /** The date to open the months on when no day was pressed. */
   start: string
+  /** The first and last date on screen: suggestions are for that year. */
+  shown: { startKey: string; endKey: string }
   data: YearData
   months: MonthRange[]
   todayKey: string
@@ -33,7 +39,7 @@ export type PlanDialogProps = {
   finalFocus?: FinalFocus
 }
 
-export function PlanDialog({ open, date, start, data: latest, months, todayKey, onClose, onPlan, onMark, finalFocus }: PlanDialogProps) {
+export function PlanDialog({ open, date, start, shown, data: latest, months, todayKey, onClose, onPlan, onMark, finalFocus }: PlanDialogProps) {
   // Kept as it was when the dialog opened, so that nothing jumps while it closes after saving.
   const [{ dayMap, pools, planned, settings }] = useState(latest)
   const [range, setRange] = useState<PickedRange | null>(date ? { from: date, to: null } : null)
@@ -47,6 +53,32 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
   const input = range && { ...range, use, dayMap, pools, planned, accrual }
   const preview = input && previewPlan(input)
   const { title, detail } = planHeadline(preview, input)
+
+  const [groups] = useState(() => suggestVacations({ data: latest, todayKey, ...shown }))
+  const [listing, setListing] = useState(false)
+  const [length, setLength] = useState(FIRST_LENGTH)
+  /** The suggestion the picked days came from, until other days are picked. */
+  const [suggested, setSuggested] = useState<Suggestion | null>(null)
+  const headline = useRef<HTMLParagraphElement>(null)
+
+  /** The calendar and the list replace each other, so focus goes to the headline, which stays. */
+  const show = (list: boolean) => {
+    setListing(list)
+    headline.current?.focus()
+  }
+  /** Other days than the suggested ones: its name goes too, unless the user has changed it. */
+  const pick = (next: PickedRange | null) => {
+    setRange(next)
+    setSuggested(null)
+    if (suggested && name === suggested.name) setName("")
+  }
+  const pickSuggestion = (s: Suggestion) => {
+    setRange({ from: s.from, to: s.to })
+    setUse([...KINDS])
+    setSuggested(s)
+    if (!name.trim()) setName(s.name)
+    show(false)
+  }
 
   const left = leftFor(range, start, pools, planned, accrual)
 
@@ -111,36 +143,66 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
       }
     >
       <div className="grid gap-[18px]">
-        <div aria-live="polite">
-          <p className={cn("text-xl leading-[1.3] font-semibold tracking-[-0.03em]", tooFew && "text-error")}>{title}</p>
-          <p className="mt-0.5 text-[15px] text-ink-mute">{detail}</p>
-        </div>
-        <DatePicker months={months} start={date ?? start} dayMap={dayMap} todayKey={todayKey} range={range} preview={preview} onChange={setRange} />
-        <div>
-          <div role="group" aria-label="Vilka dagar som får användas" className="grid grid-cols-3 gap-1.5">
-            {KINDS.map((kind) => (
-              <KindTile
-                key={kind}
-                pool={kind}
-                faded
-                checked={use.includes(kind) && left[kind] > 0}
-                disabled={left[kind] === 0}
-                detail={detailOf(kind)}
-                onClick={() => toggle(kind)}
-              />
-            ))}
+        <div className="grid items-center gap-3.5 sm:flex sm:justify-between sm:gap-6">
+          <div aria-live="polite">
+            <p ref={headline} tabIndex={-1} className={cn("text-xl leading-[1.3] font-semibold tracking-[-0.03em]", tooFew && "text-error")}>
+              {listing ? "Förslag på ledighet" : title}
+            </p>
+            <p className="mt-0.5 text-[15px] text-ink-mute">
+              {listing ? "Tryck på ett förslag för att fylla i dagarna." : detail}
+              {!listing && suggested && (
+                <>
+                  {" "}
+                  <button type="button" disabled={pending} className="underline underline-offset-3 hover:text-ink" onClick={() => { pick(null); show(true) }}>
+                    Andra förslag
+                  </button>
+                </>
+              )}
+            </p>
           </div>
-          <p className="mt-[9px] text-sm text-ink-mute">Sparade dagar används först. Tryck på en typ för att hoppa över den.</p>
+          {listing ? (
+            <Button variant="soft" className="px-4" onClick={() => show(false)}>Visa kalendern</Button>
+          ) : (
+            groups.length > 0 && !range && (
+              <Button variant="soft" className="px-4" onClick={() => show(true)}>
+                <SuggestionIcon />
+                Visa förslag
+              </Button>
+            )
+          )}
         </div>
-        <TextField
-          label="Namn (valfritt)"
-          placeholder="Till exempel Midsommar"
-          autoComplete="off"
-          maxLength={MAX_LABEL_LENGTH}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && save()}
-        />
+        {listing ? (
+          <SuggestionList groups={groups} length={length} dayMap={dayMap} onLength={setLength} onPick={pickSuggestion} />
+        ) : (
+          <>
+            <DatePicker months={months} start={suggested?.from ?? date ?? start} dayMap={dayMap} todayKey={todayKey} range={range} preview={preview} onChange={pick} />
+            <div>
+              <div role="group" aria-label="Vilka dagar som får användas" className="grid grid-cols-3 gap-1.5">
+                {KINDS.map((kind) => (
+                  <KindTile
+                    key={kind}
+                    pool={kind}
+                    faded
+                    checked={use.includes(kind) && left[kind] > 0}
+                    disabled={left[kind] === 0}
+                    detail={detailOf(kind)}
+                    onClick={() => toggle(kind)}
+                  />
+                ))}
+              </div>
+              <p className="mt-[9px] text-sm text-ink-mute">Sparade dagar används först. Tryck på en typ för att hoppa över den.</p>
+            </div>
+            <TextField
+              label="Namn (valfritt)"
+              placeholder="Till exempel Midsommar"
+              autoComplete="off"
+              maxLength={MAX_LABEL_LENGTH}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+            />
+          </>
+        )}
       </div>
     </Dialog>
   )

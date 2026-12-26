@@ -71,8 +71,9 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 ## Components (`src/components/ui`)
 
 - `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. Buttons: a quiet destructive or secondary action to the left, "Avbryt" and the primary action to the right.
-- `Button`: `primary`, `quiet`, `square`, `icon`, `banner`. While something is saved or fetched (`pending`), a `Spinner` takes the label's place in the button that was pressed. The button keeps its width and never changes its words.
+- `Button`: `primary`, `quiet`, `soft` (grey, for a side step in a dialog), `square`, `icon`, `banner`. While something is saved or fetched (`pending`), a `Spinner` takes the label's place in the button that was pressed. The button keeps its width and never changes its words.
 - `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
+- **Suggestions** (`SuggestionList`, in the planning dialog): cards with a small calendar that draws only the days off, Monday to Sunday. They have the grey of a button and an arrow, so that they look pressable without a mouse. Three beside each other, on a phone one per row with the text beside the calendar. Shown only when asked for. The button's icon is four day tiles, vacation around a red day: yellow still means normal days.
 - `Segmented`: a few choices side by side. `NumberField`: − value +, whole steps. `Select` and dates are the browser's own controls.
 - Every text field has a visible label above it. Placeholders are only examples.
 - `Toast` confirms a change and offers "Ångra". It goes away after 6 seconds unless hovered or focused. An undone change is confirmed too.

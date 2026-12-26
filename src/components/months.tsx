@@ -12,7 +12,7 @@ export const monthDates = ({ year, month }: MonthRange): string[] =>
   Array.from({ length: daysInMonth(year, month + 1) }, (_, i) => `${year}-${pad2(month + 1)}-${pad2(i + 1)}`)
 
 /** Which weekday column a date belongs in, 1 = Monday. */
-const columnOf = (date: string) => ((dayOfWeek(date) + 6) % 7) + 1
+export const columnOf = (date: string) => ((dayOfWeek(date) + 6) % 7) + 1
 
 /** The days of a month in seven columns. The caller draws each day. */
 export function MonthDays({ range, children, className }: { range: MonthRange; children: (date: string) => ReactNode; className?: string }) {

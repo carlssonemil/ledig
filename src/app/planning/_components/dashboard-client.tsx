@@ -199,6 +199,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
           finalFocus={finalFocus}
           date={dialog.date}
           start={showsToday ? todayKey : startKey}
+          shown={{ startKey, endKey }}
           months={loadedMonths(year, accrual)}
           onPlan={async (input) => {
             const result = await run(() => planRangeAction(input))
