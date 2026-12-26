@@ -267,3 +267,14 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 - [x] 3. `PlanDialog`: "Visa förslag", "Visa kalendern", "Andra förslag", name and kinds, focus. `DashboardClient` passes the first and last date on screen.
 - [x] 4. `DESIGN.md`, `PRODUCT.md`, code map in `CLAUDE.md`.
 - [x] 5. `tsc`, tests, lint, build, and a check in the browser: light/dark, desktop/phone, keyboard.
+
+---
+
+# Livelier setup (2026-12-26)
+
+Chosen from mockups, in two rounds: days as tiles and half-day rules shown as weeks. A suggested first vacation after setup was built, and then dropped by the owner.
+
+- [x] `DayTiles` in steps 1 and 3, as wide as the fields
+- [x] Example weeks in `HalfDayFields`, below the text on a phone (also in settings)
+- [x] The start of the vacation year below its text on a phone (also in settings)
+- [x] Checked in the browser, desktop and phone

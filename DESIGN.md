@@ -64,6 +64,8 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - **Top bar** (`TopBar`): the logo, which links to the landing page, and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right, or "Ditt år" when logged in. Login has no logo.
 - **Palm backdrop** (`PalmBackdrop`): the big yellow palm in the banner on the landing and login pages, cut off by the banner's edges. It never runs behind text, so the landing page hides it on phones.
 - **Banner:** inset 12px from the window (8px on phone). One sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
+- **Setup:** one coloured tile per vacation day under the heading in steps 1 and 3, as wide as the fields: ten per row on a phone, otherwise fifteen. That way the kinds are known before the calendar is seen.
+- **Fields in setup and settings:** the half-day rules are shown as small weeks with real day cells. On a phone, the weeks and the start of the vacation year stand below their text instead of beside it.
 - **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
 - When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
 - Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
@@ -91,7 +93,7 @@ Short and quiet, and only where something would otherwise appear out of nowhere.
 
 - **Newly planned days** grow into their boxes one after another, 45 ms apart and never more than half a second in all, once the dialog has faded. Undone, edited and removed days only change colour.
 - **The toast** rises from the bottom edge and leaves the same way.
-- **Another year** comes in from the side it lies on. **Setup steps** do the same: forward from the right, back from the left.
+- **Another year** comes in from the side it lies on. **Setup steps** do the same: forward from the right, back from the left. A tile added in setup grows into place.
 - **Controls:** buttons give a little when pressed, the choice in `Segmented` slides, ticks pop, menus grow from their button.
 - **Spinner:** eight spokes that light up in turn, the same as in Stark. It keeps going for as long as the wait does.
 - **Landing page:** the example's days appear in order once, and the palm sways for 2.6 s every 15 s. On the login pages it stands still.

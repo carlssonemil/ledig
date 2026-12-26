@@ -40,3 +40,9 @@ Solved for good on 2026-12-26: the proxy is gone, and pages and actions check th
 - **Mistake:** Emil listed what bothered them about the landing page's yellow card, and one solution was built straight into the code.
 - **Rule:** when the feedback leaves the design open, show 3 options as mockups outside the app and wait for a choice. Build directly only when the change itself is spelled out.
 - **Check:** before editing a component for a visual complaint, ask whether there is more than one reasonable way to solve it.
+
+## Look at the space, not only at whether it fits
+
+- **Mistake:** the first version of the livelier setup passed at 390px without sideways scrolling, but was sent as done although text was squeezed into narrow columns beside controls, the tiles stopped halfway across the column on desktop, and an added tip packed four text styles and two buttons into the banner.
+- **Rule:** on a phone, a control wider than about a third of the row goes below its text, not beside it. Content that has a row to itself fills the column. Add something to an existing box only if it still has as much air as before.
+- **Check:** in the screenshots, look for labels that wrap beside a control, edges that don't line up, and boxes with more kinds of text than the ones around them.
