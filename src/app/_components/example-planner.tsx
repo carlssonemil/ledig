@@ -1,10 +1,9 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
-import Link from "next/link"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { Legend } from "@/components/legend"
 import type { Arriving } from "@/components/months"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { VacationList } from "@/components/vacation-list"
 import { YearGrid } from "@/components/year-grid"
 import type { DayMap, MonthRange } from "@/lib/day-map"
@@ -15,8 +14,8 @@ import { daysLeftSentence } from "@/lib/year-copy"
 
 const nothing = () => {}
 
-/** The example year on the landing page. Visitors can plan in it, and it's forgotten when they leave. */
-export function ExamplePlanner({ months, dayMap: example }: { months: MonthRange[]; dayMap: DayMap }) {
+/** The example year on the landing page. Visitors can plan in it, and it's forgotten when they leave. The children are the button to the real one. */
+export function ExamplePlanner({ months, dayMap: example, children }: { months: MonthRange[]; dayMap: DayMap; children: ReactNode }) {
   const year = months[0].year
   const [dayMap, setDayMap] = useState(example)
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
@@ -52,7 +51,7 @@ export function ExamplePlanner({ months, dayMap: example }: { months: MonthRange
             >
               Börja om
             </Button>
-            <Link href="/sign-in" className={buttonVariants({ className: "hover:brightness-95" })}>Planera ditt eget år</Link>
+            {children}
           </div>
         </div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 sm:mb-6">
