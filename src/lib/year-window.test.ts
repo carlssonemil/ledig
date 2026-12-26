@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { eachDay } from "./date-key"
 import { buildMonths } from "./planning-utils"
 import {
-  balanceWindowFor, defaultYear, hasOwnVacationYear, loadedMonths, parseView, parseYearParam, windowContains, yearAfterViewSwitch,
+  balanceWindowFor, defaultYear, expiryHorizon, hasOwnVacationYear, loadedMonths, parseView, parseYearParam, windowContains, yearAfterViewSwitch,
 } from "./year-window"
 
 const JAN = { month: 1, day: 1 }
@@ -66,6 +66,14 @@ describe("loadedMonths", () => {
     expect(months.at(-1)).toEqual({ year: 2028, month: 5 })
     expect(months).toHaveLength(19)
     expect(loadedMonths(2027, JAN)).toHaveLength(16)
+  })
+})
+
+describe("expiryHorizon", () => {
+  it("is the end of the third month after the year on screen", () => {
+    expect(expiryHorizon("2026-12-31")).toBe("2027-03-31")
+    expect(expiryHorizon("2027-03-31")).toBe("2027-06-30")
+    expect(expiryHorizon("2026-11-30")).toBe("2027-02-28")
   })
 })
 

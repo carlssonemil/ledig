@@ -3,7 +3,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../../db", file), "utf8")
-const table = (sql: string) => sql.match(/CREATE TABLE IF NOT EXISTS day_marks \([\s\S]*?\n\);/)?.[0]
+const table = (sql: string, name = "day_marks") => sql.match(new RegExp(`CREATE TABLE IF NOT EXISTS ${name} \\([\\s\\S]*?\\n\\);`))?.[0]
 
 describe("2026-12-25 migration", () => {
   const migration = read("migrations/2026-12-25-ledig.sql")
@@ -31,5 +31,19 @@ describe("2026-12-26 login migration", () => {
     expect(migration).toMatch(/^BEGIN;$/m)
     expect(migration.trimEnd()).toMatch(/COMMIT;$/)
     expect(migration).not.toMatch(/\bDROP (TABLE|SCHEMA)\b|\bDELETE FROM\b/i)
+  })
+})
+
+describe("2026-12-26 migration for days per year", () => {
+  const migration = read("migrations/2026-12-26-annual-days.sql")
+  it("creates the same table as the schema", () => {
+    expect(table(migration, "annual_days")).toBeDefined()
+    expect(table(migration, "annual_days")).toBe(table(read("schema.sql"), "annual_days"))
+    expect(read("reset_db.sql")).toContain("annual_days")
+  })
+  it("is one transaction and drops nothing", () => {
+    expect(migration).toMatch(/^BEGIN;$/m)
+    expect(migration.trimEnd()).toMatch(/COMMIT;$/)
+    expect(migration).not.toMatch(/\bDROP\b|\bDELETE FROM\b|\bUPDATE\b/i)
   })
 })

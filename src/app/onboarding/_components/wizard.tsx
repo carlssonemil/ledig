@@ -9,6 +9,7 @@ import { WorkdayFields } from "@/components/settings-fields/workday-fields"
 import { YearFields } from "@/components/settings-fields/year-fields"
 import { Button } from "@/components/ui/button"
 import { InlineError } from "@/components/ui/inline-error"
+import { annualRows } from "@/lib/annual-days"
 import { DEFAULT_WORKING_DAYS } from "@/lib/planner-constants"
 import { isRedirecting } from "@/lib/redirecting"
 import type { SettingsInput } from "@/lib/settings-check"
@@ -17,8 +18,9 @@ import { useSubmit } from "@/lib/use-submit"
 import { cn } from "@/lib/utils"
 import { DayTiles } from "./day-tiles"
 
-const START: SettingsInput = {
-  annualDays: 25,
+/** The vacation year is the calendar year until the user says otherwise. */
+const start = (todayKey: string): SettingsInput => ({
+  annual: annualRows(25, [], Number(todayKey.slice(0, 4)), false),
   accrualDay: 1,
   accrualMonth: 1,
   workingDays: [...DEFAULT_WORKING_DAYS],
@@ -26,17 +28,17 @@ const START: SettingsInput = {
   evesAreFullDaysOff: true,
   batches: [],
   removed: [],
-}
+})
 const STEPS = 3
 
 /** Nothing is saved or planned yet, so there are no lower limits. */
-const NOTHING_SAVED = { annualDays: 0, pools: [], planned: [] }
+const NOTHING_SAVED = { pools: [], planned: [] }
 
 export function SetupWizard({ todayKey }: { todayKey: string }) {
   const [step, setStep] = useState(1)
   /** Which way the last step went. Before the first one, the page itself arrives. */
   const [direction, setDirection] = useState<1 | -1 | null>(null)
-  const [draft, setDraft] = useState(START)
+  const [draft, setDraft] = useState(() => start(todayKey))
   const { pending, error, submit } = useSubmit()
   const heading = useRef<HTMLHeadingElement>(null)
   const shownStep = useRef(step)
@@ -69,9 +71,10 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
 
   const fields = { draft, onChange: setDraft, current: NOTHING_SAVED, todayKey }
   const daysIn = (type: "stored" | "extra") => draft.batches.reduce((sum, b) => (b.poolType === type ? sum + b.dayCount : sum), 0)
-  const counts = { normal: draft.annualDays, stored: daysIn("stored"), extra: daysIn("extra") }
+  const [thisYear, later] = draft.annual.map((r) => r.days)
+  const counts = { normal: thisYear, stored: daysIn("stored"), extra: daysIn("extra") }
   const total = counts.normal + counts.stored + counts.extra
-  const sentence = [yearSentence(draft.annualDays), workSentence(draft.workingDays), totalSentence(total)][step - 1]
+  const sentence = [yearSentence(thisYear, later), workSentence(draft.workingDays), totalSentence(total)][step - 1]
 
   return (
     <div className="mx-auto max-w-[1440px]">
@@ -91,9 +94,9 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
         <div key={step} className={cn(direction && "enter")} style={{ "--from-x": `${(direction ?? 0) * 20}px` } as CSSProperties}>
           <h1 ref={heading} tabIndex={-1} aria-live="polite" className={cn("mb-1.5 text-[32px] leading-[1.12] sm:mb-3.5 sm:text-[38px]", !direction && "settle")}>{sentence}</h1>
           <div className={cn(!direction && "settle [--delay:50ms]")}>
-            {step === 1 && <DayTiles counts={{ normal: draft.annualDays, stored: 0, extra: 0 }} />}
+            {step === 1 && <DayTiles counts={{ normal: thisYear, stored: 0, extra: 0 }} />}
             {step === 3 && <DayTiles counts={counts} />}
-            {step === 1 && <YearFields {...fields} title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
+            {step === 1 && <YearFields {...fields} oneNumber title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
             {step === 2 && (
               <>
                 <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />

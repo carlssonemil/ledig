@@ -1,7 +1,8 @@
+import { daysInYear, type AnnualDays } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import type { HalfDayRule } from "@/lib/holidays"
 import { UNNAMED } from "@/lib/planning-view"
-import { lowestAnnualDays, type PoolInfo } from "@/lib/pool-rules"
+import { mostPlanned, type PoolInfo } from "@/lib/pool-rules"
 import { countDays, joinSwedish, KIND_WORDS } from "@/lib/year-copy"
 
 /** A batch of saved or extra days as edited in settings and setup. */
@@ -18,7 +19,8 @@ export type BatchDraft = {
 export const MAX_BATCHES = 50
 
 export type SettingsInput = {
-  annualDays: number
+  /** Two or three vacation years in a row. The last number also applies to all later years. */
+  annual: AnnualDays[]
   accrualDay: number
   accrualMonth: number
   workingDays: number[]
@@ -29,25 +31,26 @@ export type SettingsInput = {
   removed: string[]
 }
 
-export type CurrentSettings = { annualDays: number; pools: PoolInfo[]; planned: readonly PlannedEntry[] }
+export type CurrentSettings = { pools: PoolInfo[]; planned: readonly PlannedEntry[] }
 export type SettingsProblem = { batchId?: string; error: string }
 
 export const batchName = (b: Pick<PoolInfo, "label" | "poolType">) => b.label?.trim() || KIND_WORDS[b.poolType].title
 
-/** The lowest number of yearly days that can be saved: what is planned, or today's number if it is already below that. */
-export function lowestAllowedAnnualDays(
-  start: Pick<SettingsInput, "accrualMonth" | "accrualDay">,
-  current: CurrentSettings,
-  todayKey: string,
-): number {
+/** The lowest number that can be saved for a row: what is planned, or today's number if it is already below that. */
+export function lowestDays(input: Pick<SettingsInput, "annual" | "accrualMonth" | "accrualDay">, index: number, current: CurrentSettings): number {
+  const { fromYear } = input.annual[index]
   const dates = current.planned.filter((p) => p.poolType === "normal").map((p) => p.date)
-  return Math.min(current.annualDays, lowestAnnualDays(dates, { month: start.accrualMonth, day: start.accrualDay }, todayKey))
+  const planned = mostPlanned(dates, { month: input.accrualMonth, day: input.accrualDay }, fromYear, index === input.annual.length - 1)
+  const normal = current.pools.find((p) => p.poolType === "normal")
+  return normal ? Math.min(planned, daysInYear(normal.total, normal.annual ?? [], fromYear)) : planned
 }
 
 /** The first thing standing in the way of saving, or null. Used in the dialog and again on the server. */
-export function checkSettings(input: SettingsInput, current: CurrentSettings, todayKey: string): SettingsProblem | null {
-  const lowest = lowestAllowedAnnualDays(input, current, todayKey)
-  if (input.annualDays < lowest) return { error: `Du har redan planerat ${lowest} av dem.` }
+export function checkSettings(input: SettingsInput, current: CurrentSettings): SettingsProblem | null {
+  for (const [i, { days }] of input.annual.entries()) {
+    const lowest = lowestDays(input, i, current)
+    if (days < lowest) return { error: `Du har redan planerat ${lowest} av dem.` }
+  }
 
   const saved = current.pools.filter((p) => p.poolType !== "normal")
   const kept = saved.filter((p) => !input.removed.includes(p.id)).length

@@ -15,10 +15,11 @@ import { derivePeriods, nextBreak, periodsInRange, windowBounds, type Period } f
 import { balanceFor, upcomingExpiries } from "@/lib/pool-rules"
 import { staggered } from "@/lib/stagger"
 import { useTodayKey } from "@/lib/use-today-key"
+import { bannerText } from "@/lib/year-end"
 import { partsOf } from "@/lib/vacation-edit"
 import { expiryLine, splitToast, yearTitle } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
-import { balanceWindowFor, defaultYear, hasOwnVacationYear, loadedMonths, windowContains, type ViewMode } from "@/lib/year-window"
+import { balanceWindowFor, defaultYear, expiryHorizon, hasOwnVacationYear, loadedMonths, windowContains, type ViewMode } from "@/lib/year-window"
 import { useYear } from "../_hooks/use-year"
 import { AccountMenu } from "./account-menu"
 import { CalendarBar } from "./calendar-bar"
@@ -39,7 +40,7 @@ const ARRIVE_AFTER_MS = 120
 /** By then the last of them is in place. */
 const ARRIVED_MS = 1000
 
-const accrualOf = (s: YearData["settings"]) => ({ month: s.accrualMonth, day: s.accrualDay })
+const accrualOf = (s: Pick<YearData["settings"], "accrualMonth" | "accrualDay">) => ({ month: s.accrualMonth, day: s.accrualDay })
 
 export interface DashboardProps {
   name: string
@@ -72,7 +73,8 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
   const periodOn = useMemo(() => new Map(periods.flatMap((p) => p.dates.map((d) => [d, p]))), [periods])
   const listed = periodsInRange(periods, startKey, endKey)
-  const expiries = upcomingExpiries(pools, planned, todayKey).filter((e) => e.date >= startKey && e.date <= endKey)
+  const upcoming = upcomingExpiries(pools, planned, todayKey)
+  const expiries = upcoming.filter((e) => e.date >= startKey && e.date <= expiryHorizon(endKey))
   const usedKinds = useMemo(
     () => Object.entries(dayMap).flatMap(([date, d]) => (d.plannedPoolType && date >= startKey && date <= endKey ? [d.plannedPoolType] : [])),
     [dayMap, startKey, endKey],
@@ -85,6 +87,15 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const balanceWindow = balanceWindowFor(view, year, accrual, todayKey)
   const balance = balanceFor(pools, planned, balanceWindow, todayKey)
   const showsToday = windowContains(year, view, accrual, todayKey)
+  const banner = bannerText({
+    balance,
+    window: balanceWindow,
+    year: yearTitle(Number(balanceWindow.start.slice(0, 4)), "accrual", accrual),
+    todayKey,
+    next: showsToday ? nextBreak(periods, todayKey, planned) : null,
+    used: planned.filter((p) => p.date >= balanceWindow.start && p.date <= balanceWindow.end).length,
+    expiring: upcoming.reduce((sum, e) => (e.date <= balanceWindow.end ? sum + e.left : sum), 0),
+  })
 
   const [pointed, setPointed] = useState<Period | null>(null)
   const [pointer] = useState(() => lingering(setPointed, LINGER_MS))
@@ -153,8 +164,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   return (
     <div className="mx-auto max-w-[1440px]">
       <YearBanner
-        left={balance.normal + balance.stored + balance.extra}
-        next={showsToday ? nextBreak(periods, todayKey, planned) : null}
+        {...banner}
         planRef={planButton}
         onPlan={() => openDialog({ kind: "plan", date: null })}
         account={<AccountMenu name={name} email={email} buttonRef={accountButton} onSettings={() => openDialog({ kind: "settings" })} />}

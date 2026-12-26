@@ -25,10 +25,10 @@ const planned = (date: string): PlannedEntry => ({ id: date, date, label: null, 
 const say = (i: PlanInput) => planHeadline(previewPlan(i), i)
 
 describe("previewPlan", () => {
-  it("counts the whole stretch off and uses saved, then normal days", () => {
+  it("counts the whole stretch off and uses normal, then saved days", () => {
     const p = previewPlan(input({ days: { "2027-06-25": eve } }))
-    expect(p).toMatchObject({ needed: 4, daysOff: 9, missing: [], took: { stored: 1, normal: 3, extra: 0 }, available: { stored: 1, normal: 25, extra: 4 } })
-    expect(p.picks).toEqual({ "2027-06-21": "stored", "2027-06-22": "normal", "2027-06-23": "normal", "2027-06-24": "normal" })
+    expect(p).toMatchObject({ needed: 4, daysOff: 9, missing: [], took: { stored: 0, normal: 4, extra: 0 }, available: { stored: 1, normal: 25, extra: 4 } })
+    expect(p.picks).toEqual({ "2027-06-21": "normal", "2027-06-22": "normal", "2027-06-23": "normal", "2027-06-24": "normal" })
   })
   it("a day marked as a workday ends the stretch", () => {
     const work: Partial<DayInfo> = { ruleState: "holiday", mark: "work", holidayName: "Midsommarafton" }

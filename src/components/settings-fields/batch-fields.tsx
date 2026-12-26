@@ -20,7 +20,7 @@ const TYPES: Array<{ value: BatchDraft["poolType"]; label: string; icon: React.R
 const MAX_BATCH_DAYS = 1000
 
 /** Saved and extra days. Each batch is a row that opens for editing; one at a time. */
-export function BatchFields({ draft, onChange, current, todayKey, problem, title, help }: FieldsProps & { title: string; help?: string }) {
+export function BatchFields({ draft, onChange, current, problem, title, help }: FieldsProps & { title: string; help?: string }) {
   const { batches } = draft
   // The position identifies a batch, since a new one has no id yet.
   const [editing, setEditing] = useState<number | null>(null)
@@ -49,7 +49,7 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
   const remove = (index: number) => {
     const { id } = batches[index]
     const next = { ...draft, batches: batches.filter((_, i) => i !== index), removed: id ? [...draft.removed, id] : draft.removed }
-    const found = checkSettings(next, current, todayKey)
+    const found = checkSettings(next, current)
     if (found?.batchId && found.batchId === id) return setBlocked(found.error)
     onChange(next)
     edit(null, "[data-add]")

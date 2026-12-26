@@ -10,12 +10,12 @@ import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
 import type { DayMark, MonthRange, PoolType } from "@/lib/day-map"
 import { markAction } from "@/lib/day-marks"
-import { kindsWithDaysLeft } from "@/lib/pool-rules"
+import { expiringGoFirst, kindsWithDaysLeft, PLAN_ORDER } from "@/lib/pool-rules"
 import { leftFor, planHeadline, previewPlan } from "@/lib/plan-preview"
 import { suggestVacations, type Suggestion } from "@/lib/suggestions"
 import { useSubmit } from "@/lib/use-submit"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
-import { countDays, KINDS, longDate } from "@/lib/year-copy"
+import { countDays, KIND_WORDS, KINDS, longDate } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { DatePicker, type PickedRange } from "./date-picker"
 import { SuggestionIcon, SuggestionList } from "./suggestion-list"
@@ -86,6 +86,10 @@ export function PlanDialog({ open, date, start, shown, data: latest, months, tod
   // Empty kinds are left out. A batch that only isn't valid on the picked days stays, so that nothing jumps.
   const withDays = kindsWithDaysLeft(pools, planned, todayKey)
   const kinds = KINDS.filter((k) => k === "normal" || withDays.has(k) || left[k] > 0)
+  const goesFirst =
+    use.includes("stored") && expiringGoFirst(pools, planned, range?.from ?? start, accrual)
+      ? "Sparade dagar som går ut"
+      : `${KIND_WORDS[PLAN_ORDER.find((k) => use.includes(k) && left[k] > 0) ?? "normal"].title} dagar`
 
   const tooFew = !!preview && preview.missing.length > 0
   const canSave = !!preview && preview.needed > 0 && !tooFew
@@ -197,7 +201,7 @@ export function PlanDialog({ open, date, start, shown, data: latest, months, tod
               </div>
               {kinds.length > 1 && (
                 <p className="mt-[9px] text-sm text-ink-mute">
-                  {kinds.includes("stored") ? "Sparade" : "Vanliga"} dagar används först. Tryck på en typ för att hoppa över den.
+                  {goesFirst} används först. Tryck på en typ för att hoppa över den.
                 </p>
               )}
             </div>

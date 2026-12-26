@@ -308,6 +308,280 @@ Chosen from three mockups: pressing a day in the edit dialog goes round ordinary
 
 ---
 
+# When the vacation year changes (2026-12-26)
+
+**Goal:** Every vacation year has its own number of days, and leftover normal days are saved to the next year automatically.
+
+**Spec:** `docs/superpowers/specs/2026-12-26-vacation-year-change-design.md` (behaviour, wins) and the mockups beside it (looks). Read both first.
+
+**Architecture:** One ledger in `pool-rules.ts` answers "what is left in this batch on this date" for the preview, the suggestions and the server. The normal pool carries its days per year. An automatically saved batch is worked out when data is read and only gets a row when a day from it is planned.
+
+**Two releases, two pull requests.** Release 1 (tasks 1–5) goes out before 31 December. Release 2 (tasks 6–11) follows on a new branch.
+
+### Rules for every task
+
+- Test first: write the test, see it fail, implement, see it pass. Then `npx tsc --noEmit && npm test && npm run lint`, and commit.
+- Copy is Swedish and taken word for word from the spec. Tokens only, no raw colours.
+- Never run a migration on Neon, never use the live database. The owner runs migrations just before each merge.
+- Leave the edit dialog, the calendar grid's layout and `use-year.ts` alone.
+- Client components only import types from server modules (list in `CLAUDE.md`).
+
+### Look out for
+
+Each has a test in the task named.
+
+- The dialog is open over New Year: years are sent as numbers, never as "current" and "next" (task 4).
+- The start of the vacation year is moved while the numbers per year are being edited: every number stays with its own year, also after saving and moving back (task 4). In setup they stay with this year and the next.
+- A vacation over New Year uses both 2026 and what is saved from it: the same day is never paid with twice (task 7).
+- A raise saved in January doesn't change what was saved from the year before (task 9).
+- Two tabs plan the first saved day at the same time: one batch, not two (task 8).
+
+---
+
+## Release 1
+
+### Task 1. Saved and extra days on earlier dates, and the order
+
+**Files:** `src/lib/pool-rules.ts`, `example-plan.ts`, `plan-dialog.tsx`, their tests.
+
+**Produces:** `PLAN_ORDER = ["normal", "stored", "extra"]`. `assignDays` keeps its signature: when a day allows both normal and stored, a stored batch with `expiryDate <= window.end` is tried before normal.
+
+- [x] Branch brought up to date with `main`
+- [x] Tests, `pool-rules.test.ts`:
+  - a stored batch added 2026-12-26 pays for 2026-11-02, and `balanceOn` counts it there
+  - `balanceFor` for 2026 and `balanceOn` on 2026-11-02 agree about it
+  - with `PLAN_ORDER`: 25 normal and 5 stored without expiry → normal. Stored expiring 2026-12-31 → stored. Stored expiring 2027-01-31 → normal in December 2026, stored in January 2027
+  - only `["stored"]` allowed → stored, as before
+  - a vacation year from 1 April: stored expiring 2027-03-31 goes first on 2027-02-01
+- [x] Update the old tests that expect "not yet accrued" for batches added by hand
+- [x] `validOn` and `balanceFor` stop looking at `accrualDate`. Implement the order inside `assignDays`
+- [x] `example-plan.test.ts`: normal, then stored, then extra
+- [x] Planning dialog: "Vanliga dagar används först. Tryck på en typ för att hoppa över den.", or "Sparade dagar som går ut används först. Tryck på en typ för att hoppa över den." when a stored batch with days left expires in the vacation year of the first picked day (or of `start`)
+- [x] Commit
+
+### Task 2. Expiring batches after the year on screen
+
+**Files:** `src/lib/year-window.ts`, `dashboard-client.tsx`, `year-window.test.ts`.
+
+**Produces:** `expiryHorizon(endKey: string): string`, the last day of the third month after `endKey`.
+
+- [x] Tests: `2026-12-31` → `2027-03-31`; `2027-03-31` → `2027-06-30`; `2026-11-30` → `2027-02-28`
+- [x] The filter on `expiries` uses it instead of `endKey`
+- [x] Commit
+
+### Task 3. The banner at the end of a year and after it
+
+**Files:** create `src/lib/year-end.ts` and its test. Modify `year-copy.ts`, `year-banner.tsx`, `calendar-bar.tsx`, `legend.tsx`, `dashboard-client.tsx`, `year-screen.test.tsx`.
+
+**Produces:**
+
+```ts
+export type YearPhase = "open" | "ending" | "past"
+/** "ending": today is one of the last 61 days of the vacation year. */
+export function yearPhase(window: AccrualWindow, todayKey: string): YearPhase
+// year-copy.ts
+export function endingSentence(atRisk: number, left: number, endKey: string): string
+export function pastSentence(left: number, year: string): string
+```
+
+`YearBanner` takes `title: string` and `detail: string | null` instead of `left` and `next`. `Legend` takes `counts: boolean`.
+
+- [x] Tests, `yearPhase`, window 2026: 31 Oct → open, 1 Nov → ending, 31 Dec → ending, 1 Jan 2027 → past. A future year → open
+- [x] Tests, copy:
+  - `endingSentence(7, 12, "2026-12-31")` → "7 av dem gäller till 31 december."
+  - `(7, 7, …)` → "De gäller till 31 december." and `(1, 1, …)` → "Den gäller till 31 december."
+  - `pastSentence(2, "2026")` → "2 vanliga dagar blev över 2026.", `(1, …)` → "1 vanlig dag blev över 2026."
+  - `(0, …)` → "Du använde alla dina vanliga dagar 2026.", `(-2, …)` → "Du planerade 2 dagar för mycket 2026."
+- [x] Dashboard: "past" uses the normal balance only and `yearTitle` of the counted year. "ending" with normal days left replaces the next vacation. In this release all normal days left are at risk. The legend has no numbers in "past"
+- [x] Test, rendered: the banner in all three phases, and a past calendar view with a vacation year from April
+- [x] Commit
+
+### Task 4. Days per year: rules and database
+
+**Files:** create `src/lib/annual-days.ts` and its test, `db/migrations/2026-12-26-annual-days.sql`. Modify `pool-rules.ts`, `settings-check.ts`, `settings-draft.ts`, `validation.ts`, `vacation-state.ts`, `export-data.ts`, `actions/settings.ts`, `actions/onboarding.ts`, `db/schema.sql`, `db/reset_db.sql`, `README.md`, `migration.test.ts`.
+
+**Produces:**
+
+```ts
+export type AnnualDays = { fromYear: number; days: number }
+export const yearOf = (date: string, accrual: Accrual): number        // the year the vacation year starts in
+export function daysInYear(base: number, rows: readonly AnnualDays[], year: number): number
+/** The rows settings show: this year and the next, and the previous one when asked for. */
+export function annualRows(base: number, rows: readonly AnnualDays[], year: number, previous: boolean): AnnualDays[]
+/** Earlier rows are kept, later ones replaced, and rows that change nothing are dropped. */
+export function mergeAnnual(base: number, saved: readonly AnnualDays[], edited: readonly AnnualDays[]): AnnualDays[]
+```
+
+- `PoolInfo` gets `annual?: AnnualDays[]`, set on the normal pool by `readPools`. Its `total` is the base, `user_settings.annual_days`. `assignDays`, `balanceFor` and `balanceOn` use `daysInYear` for it.
+- `SettingsInput.annualDays` becomes `annual: AnnualDays[]`. `CurrentSettings` becomes `{ pools, planned }`.
+- `changeStart(draft, change, todayKey, current)` keeps saved numbers with their own year. In setup it moves them by position.
+- `lowestDays(row, isLast, start, current): number` replaces `lowestAllowedAnnualDays`.
+
+- [x] Tests, `annual-days`:
+  - base 25, `[{2027, 30}]`: 2025 → 25, 2026 → 25, 2027 → 30, 2040 → 30
+  - a short first year: base 12, `[{2027, 25}]`
+  - `mergeAnnual(25, [], [{2026,25},{2027,30}])` → `[{2027,30}]`
+  - `mergeAnnual(25, [{2027,30}], [{2027,30},{2028,30}])` → `[{2027,30}]`
+  - `mergeAnnual(25, [], [{2026,30},{2027,30}])` → `[{2026,30}]`, so 2025 keeps 25
+- [x] Tests, `pool-rules`: 8 days used in 2026 and a raise to 30 from 2027 → 17 left in 2026, 30 in 2027. A vacation over New Year uses each year's own number
+- [x] Tests, `settings-check`: the lowest number per row, the last row covers all later years, a number that is already too low may stay
+- [x] Tests, `validation`: 2–3 rows in a row by year, the first between the current year − 2 and the current year + 1 so that a dialog open over New Year can be saved, otherwise "Ogiltiga inställningar."
+- [x] Test, `changeStart`: on 2027-02-10, from 1 January to 1 April, `[2027: 25, 2028: 30]` becomes `[2026: 25, 2027: 30]` in setup
+- [x] Migration 1 from the spec, in one transaction, and the same table in `schema.sql`. Test: identical, one transaction, drops nothing. Add it to `reset_db.sql` and the order in `README.md`
+- [x] Settings: replace the user's rows with `mergeAnnual`, and leave `annual_days` and the normal pool's `day_count` alone. Setup: the base is the first number
+- [x] Export: the rows are in the JSON file
+- [x] Commit
+
+### Task 5. Days per year in settings and setup, and release 1
+
+**Files:** `year-fields.tsx`, `settings-dialog.tsx`, `wizard.tsx`, `setup-copy.ts` and its test, `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md`.
+
+- [x] Settings show "2026" and "2027 och framåt" as in the mockup, with "Du har redan planerat 18 av dem." at the limit. The previous year is there during the first three months, if it has planned normal days
+- [x] Setup: one number that sets both rows, and the link "Annat antal i år" that shows them separately
+- [x] Test, `yearSentence`: "Du får 25 dagar om året.", and "Du får 12 dagar i år och sedan 25 om året."
+- [x] Docs: the order, days per year, batches on earlier dates, the banner's phases
+- [x] `npm run build`
+- [x] Browser check (below) and both runs of the migration on the local database
+- [ ] Pull request. **Owner:** run `2026-12-26-annual-days.sql` just before the merge
+
+---
+
+## Release 2
+
+### Task 6. The ledger
+
+**Files:** `src/lib/pool-rules.ts` and its test.
+
+**Produces:**
+
+```ts
+// PoolInfo gets
+savedFrom?: number | null   // the vacation year the days come from
+followsYear?: boolean       // the number follows what is left in that year; `total` is then the highest it can be
+// and
+export type Ledger = { left(pool: PoolInfo, date: string): number; charge(poolId: string, date: string): void }
+export function createLedger(pools: PoolInfo[], usage: readonly Usage[], accrual: Accrual): Ledger
+```
+
+For year Y: normal left = `daysInYear(Y)` − normal used in Y − for each batch saved from Y: days used (`followsYear`), otherwise its `total`. Left in a following batch = min(`total` − used, normal left in Y).
+
+`assignDays`, `balanceFor`, `balanceOn`, `upcomingExpiries` and `kindsWithDaysLeft` go through it. The last two get `accrual` as their last parameter. Batches with `savedFrom` have a first day again (`accrualDate`), others don't.
+
+- [ ] Tests, 25 days, 18 used in 2026, a following batch with total 5:
+  - left: 7 normal in 2026, 5 stored in 2027, 0 stored on a date in 2026
+  - 3 planned from the batch in 2027 → 4 normal left in 2026, 2 in the batch
+  - 6 more used in 2026 → 1 left in the batch
+  - the same batch fixed at 5 → 2 normal left in 2026, whatever is planned
+  - one `assignDays` call over New Year never uses more than 7 days in all
+- [ ] All existing tests still pass unchanged apart from the new parameter
+- [ ] Commit
+
+### Task 7. How many days are saved
+
+**Files:** create `src/lib/saved-days.ts` and its test. Modify `settings-row.ts`.
+
+**Produces:**
+
+```ts
+export const AUTO_SAVE_SINCE = "2026-12-26" // set to the release date: years that ended before it are never saved from
+export type SaveRules = { autoSave: boolean; autoSaveLimit: number | null } // also part of Settings
+export type SavedYear = { year: number; days: number; blocked: null | "off" | "nothing-planned" | "saved-used" | "decided" | "too-old" | "ask" }
+export const yearBatchId = (year: number) => `year:${year}`
+export function savedYear(year: number, ctx: SaveContext): SavedYear
+/** Following batches with their number worked out, and those without a row yet. */
+export function withYearBatches(pools: PoolInfo[], ctx: Omit<SaveContext, "pools">): PoolInfo[]
+export function lawLimit(daysPerYear: number): number // max(0, days - 20)
+export type SaveContext = { pools: PoolInfo[]; planned: readonly PlannedEntry[]; settings: Settings; todayKey: string }
+```
+
+A blocked batch that already has planned days keeps exactly those as its `total`. The order of `blocked` is the order in the type.
+
+- [ ] Tests:
+  - 25 days, 18 planned → 5. 23 planned → 2. 20 a year → 0. 30 a year, 18 planned → 10
+  - own limit 7 → 7, limit 0 → 0
+  - each reason in `blocked`. "ask": a stored batch added 2026-10-01 or 2027-03-31 blocks 2026, one added 2026-09-30 or 2027-04-01 doesn't
+  - label "Från 2026", or "Från 2026/27" from April. Usable from the first day of the next vacation year. Expires 2031-12-31, or 2032-03-31
+  - a start on 29 February
+  - turned off with 3 days planned → 3
+  - 2027 is never saved from before it has started
+  - a vacation from 28 December to 8 January: no day is paid with twice
+- [ ] Commit
+
+### Task 8. Database, reading and planning
+
+**Files:** create `db/migrations/2026-12-26-saved-days.sql`. Modify `schema.sql`, `README.md`, `migration.test.ts`, `vacation-state.ts`, `year-data-loader.ts`, `actions/planned-days.ts`, `actions/account.ts`, `export-data.ts`.
+
+**Produces:** `ensureYearBatches(tx, userId, pools, poolIds): Promise<Map<string, string>>` in `vacation-state.ts`: inserts a row for each `year:` id that is used and returns the real ids. The insert is `ON CONFLICT (user_id, saved_from) WHERE saved_from IS NOT NULL DO UPDATE SET saved_from = EXCLUDED.saved_from RETURNING id`.
+
+- [ ] Migration 2 from the spec, with the same tests as migration 1. `ADD COLUMN IF NOT EXISTS` with its `CHECK` must be safe to run twice
+- [ ] `readPools` reads the new columns. `lockVacationState` and `loadYearData` return `withYearBatches`
+- [ ] `planRangeAction` and `saveVacationAction` swap `year:` ids for real ones before `writeDays`
+- [ ] Export: the new fields, and batches without a row
+- [ ] Local database: plan the first saved day in two sessions at once → one batch. Plan and undo → the numbers are back
+- [ ] Commit
+
+### Task 9. Settings and `saveLeftoverAction`
+
+**Files:** create `src/actions/saved-days.ts`. Modify `saved-days.ts`, `settings-check.ts`, `settings-draft.ts`, `validation.ts`, `actions/settings.ts`, their tests.
+
+**Produces:**
+
+```ts
+// lib/saved-days.ts
+/** Batches of ended years that still follow, with the number they are to be fixed at. */
+export function toSettle(ctx: SaveContext): Array<{ poolId: string; year: number; days: number }>
+export type Leftover = { days: number; expiryDate: string | null; follows: boolean }
+export function checkLeftover(year: number, wanted: Leftover | null, ctx: SaveContext): string | null
+// actions/saved-days.ts
+export async function saveLeftoverAction(input: { year: number; days: number; expiryDate: string | null } | { year: number; restore: Leftover | null }):
+  Promise<{ ok: true; previous: Leftover | null } | { error: string }>
+```
+
+`BatchDraft` gets `savedFrom: number | null`. `SettingsInput` gets `autoSave` and `autoSaveLimit`. Batch ids may be a UUID or `year:NNNN`.
+
+- [ ] Tests, `toSettle`: on 2027-01-10, 2026 is settled at 5. On 2026-12-26 nothing is. A year blocked by "ask" isn't settled, so the question stays
+- [ ] Tests, settling before each of these leaves 2026 at 5: a raise from 25 to 30, another limit, turning it off, a new start date
+- [ ] Tests, `checkLeftover`: 0 and 7 of 7 are fine. 8 → "Du har bara 7 dagar kvar 2026." 2 when 3 are planned → "Du har redan planerat 3 av dem." Undo to nothing when days are planned gives the same error
+- [ ] Tests, settings: an untouched automatic batch still follows. A changed number or date fixes it. Removing it saves 0. Raising it can't take more than is left in its year. The lowest days per year includes fixed saved days
+- [ ] `saveSettingsAction`: settle with the old settings first, map `year:` ids to the new rows, then check and save, all in one transaction. The limit is stored as null when it equals `lawLimit` for the current year
+- [ ] Batches with 0 days that come from a year are left out of the settings list and the legend
+- [ ] Commit
+
+### Task 10. What the user sees
+
+**Files:** create `src/app/planning/_components/save-dialog.tsx` and `saved-line.tsx`. Modify `dashboard-client.tsx`, `year-banner.tsx`, `plan-dialog.tsx`, `batch-fields.tsx`, `year-copy.ts`, `pool-rules.ts`, their tests.
+
+**Produces:** `SaveDialog({ open, year, data, todayKey, onClose, onSave, finalFocus })`, `SavedLine({ saved, phase, onChange, onAnswer })`, `usableFrom(pools, usage, date, kind, accrual): string | null` in `pool-rules.ts`.
+
+- [ ] Banner: at risk = normal days left minus what is saved automatically. When that is 0 the banner looks as usual. "Spara dagar" stands before "Planera semester", and below it on a phone. A past year with days left over has it too
+- [ ] The line under "Din ledighet" in both years, and the question with "Ja" and "Nej, spara 5", as in the spec
+- [ ] The dialog as in the mockup, with "Ångra" in the toast through `saveLeftoverAction`
+- [ ] Settings: the switch, "Högst per år" (hidden when off) and "sparas automatiskt" in the list
+- [ ] Planning dialog: the tile says "från 1 jan" when the days can only be used later
+- [ ] Tests: every sentence with 1 and several days, the banner with 7 left and 5 saved, the switch on and off, `usableFrom`
+- [ ] Commit
+
+### Task 11. Release 2
+
+- [ ] Privacy page: "Dina inställningar" mentions whether days are saved automatically. New date
+- [ ] `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md` (domain rules, code map, limits)
+- [ ] Set `AUTO_SAVE_SINCE` to the release date
+- [ ] `npx tsc --noEmit && npm test && npm run lint && npm run build`
+- [ ] Browser check, and both runs of the migration on the local database
+- [ ] Pull request. **Owner:** run `2026-12-26-saved-days.sql` just before the merge
+
+---
+
+### Browser check (both releases)
+
+The Neon driver can't talk to an ordinary Postgres. In a throwaway copy of the repo in the scratchpad, `db.ts` and `db-tx.ts` use `pg` against a local Postgres made from `schema.sql`, with a made-up user and a signed session cookie. Nothing of this is committed.
+
+- [ ] Dates: 26 December 2026, 5 January 2027, a past year, a vacation year from 1 April
+- [ ] Desktop and 390 px, light and dark, keyboard only, no sideways scrolling
+- [ ] Look at the space, not only at whether it fits (`tasks/lessons.md`)
+
+---
+
 # The year on a phone (2026-12-26)
 
 Chosen from mockups: A, one big month per row, starting with this month. Tablet and desktop stay as they are.

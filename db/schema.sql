@@ -2,7 +2,8 @@
 --
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
 -- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
--- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25), login.
+-- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25), login,
+-- annual-days (both 2026-12-26).
 
 -- The login. Better Auth (src/lib/auth/server.ts) decides the names of these tables and columns.
 CREATE SCHEMA IF NOT EXISTS better_auth;
@@ -90,6 +91,15 @@ CREATE TABLE IF NOT EXISTS user_settings (
   created_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id)
+);
+
+-- Days per year from a vacation year (the calendar year it starts in) until the next row.
+-- Without a row, user_settings.annual_days applies.
+CREATE TABLE IF NOT EXISTS annual_days (
+  user_id   UUID NOT NULL REFERENCES better_auth."user"(id) ON DELETE CASCADE,
+  from_year INT NOT NULL CONSTRAINT annual_days_from_year_check CHECK (from_year BETWEEN 1999 AND 2101),
+  days      NUMERIC(5,1) NOT NULL CONSTRAINT annual_days_days_check CHECK (days >= 0),
+  PRIMARY KEY (user_id, from_year)
 );
 
 CREATE TABLE IF NOT EXISTS vacation_day_pools (

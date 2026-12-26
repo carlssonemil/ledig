@@ -11,10 +11,10 @@ describe("trying out the example year", () => {
   it("starts with days left of every kind", () => {
     expect(left(dayMap)).toEqual({ normal: 6, stored: 2, extra: 1 })
   })
-  it("uses saved days first, then normal, then extra, and then nothing more", () => {
+  it("uses normal days first, then saved, then extra, and then nothing more", () => {
     const days = ["02-01", "02-02", "02-03", "02-04", "02-05", "02-08", "02-09", "02-10", "02-11"].map((d) => `2027-${d}`)
     const full = press(...days)
-    expect(days.map((d) => full[d].state)).toEqual(["stored", "stored", "normal", "normal", "normal", "normal", "normal", "normal", "extra"])
+    expect(days.map((d) => full[d].state)).toEqual(["normal", "normal", "normal", "normal", "normal", "normal", "stored", "stored", "extra"])
     expect(left(full)).toEqual({ normal: 0, stored: 0, extra: 0 })
     expect(pressExampleDay(full, "2027-02-12")).toBe(full)
   })

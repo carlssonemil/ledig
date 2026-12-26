@@ -6,6 +6,7 @@ import type { PoolType } from "@/lib/day-map"
 import type { Accrual, AccrualWindow, Balance } from "@/lib/pool-rules"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
 import { normalDaysNote, viewSpan } from "@/lib/year-copy"
+import { yearPhase } from "@/lib/year-end"
 import { hasOwnVacationYear, yearAfterViewSwitch, type ViewMode } from "@/lib/year-window"
 
 const VIEWS: Array<{ value: ViewMode; label: string }> = [
@@ -92,7 +93,7 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
             Din ledighet
           </Button>
         </div>
-        <Legend balance={balance} used={usedKinds} eves={eves} halfDays={halfDays} />
+        <Legend balance={balance} used={usedKinds} counts={yearPhase(balanceWindow, todayKey) !== "past"} eves={eves} halfDays={halfDays} />
       </div>
       {choices && view === "calendar" && <p className="text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}
     </div>

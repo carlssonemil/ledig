@@ -89,16 +89,23 @@ describe("CalendarBar", () => {
     expect(bar({ view: "calendar" })).toContain("Vanliga dagar gäller semesteråret 1 april 2026 till 31 mars 2027.")
     expect(bar()).not.toContain("gäller semesteråret")
   })
+  it("the legend has no days left for a vacation year that is over, whichever view is on", () => {
+    expect(bar({ balanceWindow: { start: "2027-04-01", end: "2028-03-31" } })).toContain("5 vanliga kvar")
+    const past = bar({ view: "calendar", balance: { normal: 5, stored: 2, extra: 0 }, usedKinds: ["extra"] })
+    expect(past).not.toContain("kvar")
+    expect(past).toContain("Vanlig Extra")
+    expect(past).not.toContain("Sparad")
+  })
 })
 
 describe("YearBanner", () => {
-  const banner = (props: Pick<ComponentProps<typeof YearBanner>, "left" | "next">) => plain(renderToStaticMarkup(<YearBanner {...props} account={null} onPlan={nothing} />))
-  it("says the days left, and nothing about a next vacation in another year", () => {
-    expect(banner({ left: 9.5, next: null })).toBe("Ledig Du har 9,5 dagar kvar. Planera semester")
-    expect(banner({ left: 1, next: null })).toContain("Du har 1 dag kvar.")
+  it("has one sentence or two", () => {
+    const banner = (title: string, detail: string | null) => plain(renderToStaticMarkup(<YearBanner title={title} detail={detail} account={null} onPlan={nothing} />))
+    expect(banner("Du har 9,5 dagar kvar.", null)).toBe("Ledig Du har 9,5 dagar kvar. Planera semester")
+    expect(banner("Du har 1 dag kvar.", "Den gäller till 31 december.")).toBe("Ledig Du har 1 dag kvar. Den gäller till 31 december. Planera semester")
   })
   it("the logo, on its yellow tile, and the account are above the yellow box", () => {
-    const html = renderToStaticMarkup(<YearBanner left={4} next={null} account={<i>konto</i>} onPlan={nothing} />)
+    const html = renderToStaticMarkup(<YearBanner title="Du har 4 dagar kvar." detail={null} account={<i>konto</i>} onPlan={nothing} />)
     const [above, box] = html.split("bg-banner ")
     expect(above).toContain("bg-primary")
     expect(plain(above)).toMatch(/^Ledig konto/)

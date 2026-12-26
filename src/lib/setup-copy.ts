@@ -3,7 +3,8 @@ import { WEEKDAYS } from "@/lib/planner-constants"
 import { countDays, joinSwedish } from "@/lib/year-copy"
 
 /** The headings in setup: they follow what the user picks. */
-export const yearSentence = (annualDays: number) => `Du får ${countDays(annualDays)} om året.`
+export const yearSentence = (thisYear: number, later: number) =>
+  thisYear === later ? `Du får ${countDays(later)} om året.` : `Du får ${countDays(thisYear)} i år och sedan ${later} om året.`
 
 export function workSentence(workingDays: number[]): string {
   const days = WEEKDAYS.filter((d) => workingDays.includes(d))

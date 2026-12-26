@@ -25,7 +25,7 @@ export type SettingsDialogProps = {
 export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, finalFocus }: SettingsDialogProps) {
   // Kept as it was when the dialog opened, so that nothing jumps while it closes after saving.
   const [{ settings, pools, planned }] = useState(latest)
-  const [initial] = useState(() => draftFrom(settings, pools))
+  const [initial] = useState(() => draftFrom(settings, pools, planned, todayKey))
   const [draft, setDraft] = useState(initial)
   const [problem, setProblem] = useState<SettingsProblem | null>(null)
   const [pending, setPending] = useState(false)
@@ -51,7 +51,7 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
     setPending(false)
   }
 
-  const fields = { draft, onChange: change, current: { annualDays: settings.annualDays, pools, planned }, todayKey, problem }
+  const fields = { draft, onChange: change, current: { pools, planned }, todayKey, problem }
   // A problem with a batch is shown at that batch, as long as it's still in the list.
   const elsewhere = problem && !draft.batches.some((b) => b.id !== null && b.id === problem.batchId)
 
@@ -83,7 +83,7 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
       }
     >
       <div className="-mt-5">
-        <YearFields title="Varje år" {...fields} />
+        <YearFields title="Semesterdagar" {...fields} />
         <BatchFields title="Sparade och extra dagar" {...fields} />
         <WorkdayFields title="Arbetsdagar" {...fields} />
         <HalfDayFields {...fields} />

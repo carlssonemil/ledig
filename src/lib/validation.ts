@@ -1,3 +1,4 @@
+import { yearOf, type AnnualDays } from "@/lib/annual-days"
 import { daysInMonth } from "@/lib/date-key"
 import type { PoolType } from "@/lib/day-map"
 import type { HalfDayRule } from "@/lib/holidays"
@@ -129,14 +130,25 @@ function parseBatch(input: Partial<Record<keyof BatchDraft, unknown>> | null | u
 }
 
 /** Everything settings and setup save. Feb 29 is a valid start (clamped to Feb 28 in non-leap years). */
-export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, unknown>> | null | undefined): Parsed<SettingsInput> {
+export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, unknown>> | null | undefined, todayKey: string): Parsed<SettingsInput> {
   if (!input || typeof input !== "object") return fail("Ogiltiga inställningar.")
-  const annualDays = parseInteger(input.annualDays, 0, MAX_ANNUAL_DAYS, "Antal semesterdagar")
-  if (!annualDays.ok) return annualDays
   const accrualMonth = parseInteger(input.accrualMonth, 1, 12, "Månaden")
   if (!accrualMonth.ok) return accrualMonth
   const accrualDay = parseInteger(input.accrualDay, 1, daysInMonth(2000, accrualMonth.value), "Dagen")
   if (!accrualDay.ok) return accrualDay
+
+  // A dialog that was open over New Year still has the years from when it was opened.
+  const year = yearOf(todayKey, { month: accrualMonth.value, day: accrualDay.value })
+  if (!Array.isArray(input.annual) || input.annual.length < 2 || input.annual.length > 3) return fail("Ogiltiga inställningar.")
+  const annual: AnnualDays[] = []
+  for (const item of input.annual) {
+    const previous = annual.at(-1)?.fromYear
+    const fromYear = parseInteger(item?.fromYear, previous ? previous + 1 : year - 2, previous ? previous + 1 : year + 1, "Året")
+    if (!fromYear.ok) return fromYear
+    const days = parseInteger(item.days, 0, MAX_ANNUAL_DAYS, "Antal semesterdagar")
+    if (!days.ok) return days
+    annual.push({ fromYear: fromYear.value, days: days.value })
+  }
 
   const wd = input.workingDays
   if (!Array.isArray(wd) || wd.length === 0 || wd.length > 7 || !wd.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
@@ -166,7 +178,7 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
   }
 
   return ok({
-    annualDays: annualDays.value,
+    annual,
     accrualDay: accrualDay.value,
     accrualMonth: accrualMonth.value,
     workingDays: [...new Set(wd as number[])].sort((a, b) => a - b),
