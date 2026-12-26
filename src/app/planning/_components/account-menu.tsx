@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Popover } from "@base-ui/react/popover"
 import { LogOut, MessageSquareWarning, Monitor, Moon, SlidersHorizontal, Sun, UserRound } from "lucide-react"
 import { InlineError } from "@/components/ui/inline-error"
+import { Spinner } from "@/components/ui/spinner"
 import { Segmented } from "@/components/ui/segmented"
 import { authClient } from "@/lib/auth/client"
 import type { ThemePreference } from "@/lib/theme"
@@ -116,9 +117,9 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
                   <MessageSquareWarning aria-hidden />
                   Rapportera ett problem
                 </button>
-                <button type="button" className={ITEM} disabled={leaving} onClick={signOut}>
-                  <LogOut aria-hidden />
-                  {leaving ? "Loggar ut…" : "Logga ut"}
+                <button type="button" className={ITEM} disabled={leaving} aria-busy={leaving || undefined} onClick={signOut}>
+                  {leaving ? <Spinner /> : <LogOut aria-hidden />}
+                  Logga ut
                 </button>
               </div>
             </Popover.Popup>

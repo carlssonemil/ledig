@@ -57,8 +57,8 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
             <p className="font-medium">Vill du ta bort kontot och allt du har planerat? Det går inte att ångra.</p>
             {failed("delete")}
             <DialogActions>
-              <Button variant="quiet" className="text-error" disabled={busy !== null} onClick={() => run("delete", deleteAccountAction, () => {})}>
-                {busy === "delete" ? "Tar bort…" : "Ta bort kontot"}
+              <Button variant="quiet" className="text-error" pending={busy === "delete"} disabled={busy !== null} onClick={() => run("delete", deleteAccountAction, () => {})}>
+                Ta bort kontot
               </Button>
               <Button autoFocus disabled={busy !== null} onClick={() => setAsking(false)}>Behåll kontot</Button>
             </DialogActions>
@@ -74,11 +74,11 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
         <Section title="Dina uppgifter">
           <Row>
             <span>Semesterdagar<Help>En rad per dag, till Excel eller Numbers.</Help></span>
-            <Button variant="quiet" className="bg-field" disabled={busy !== null} onClick={() => save("csv")}>{busy === "csv" ? "Hämtar…" : "Ladda ner"}</Button>
+            <Button variant="quiet" className="bg-field" pending={busy === "csv"} disabled={busy !== null} onClick={() => save("csv")}>Ladda ner</Button>
           </Row>
           <Row>
             <span>Fullständig kopia<Help>Allt du har sparat, som JSON.</Help></span>
-            <Button variant="quiet" className="bg-field" disabled={busy !== null} onClick={() => save("json")}>{busy === "json" ? "Hämtar…" : "Ladda ner"}</Button>
+            <Button variant="quiet" className="bg-field" pending={busy === "json"} disabled={busy !== null} onClick={() => save("json")}>Ladda ner</Button>
           </Row>
           {failed("csv", "json")}
         </Section>
@@ -88,8 +88,8 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
               Andra enheter
               <Help>{othersOut ? "De är utloggade." : "Om du har glömt att logga ut någonstans."}</Help>
             </span>
-            <Button variant="quiet" className="bg-field" disabled={busy !== null || othersOut} onClick={() => run("others", signOutOthersAction, () => setOthersOut(true))}>
-              {busy === "others" ? "Loggar ut…" : "Logga ut"}
+            <Button variant="quiet" className="bg-field" pending={busy === "others"} disabled={busy !== null || othersOut} onClick={() => run("others", signOutOthersAction, () => setOthersOut(true))}>
+              Logga ut
             </Button>
           </Row>
           {failed("others")}

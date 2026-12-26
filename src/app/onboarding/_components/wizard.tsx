@@ -106,8 +106,8 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
           {error && <InlineError>{error}</InlineError>}
           <div className="flex items-center justify-between">
             {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => go(-1)}>Tillbaka</Button> : <span />}
-            <Button disabled={pending || (step === 2 && draft.workingDays.length === 0)} onClick={next}>
-              {pending ? "Sparar…" : step === STEPS ? "Visa mitt år" : "Fortsätt"}
+            <Button pending={pending} disabled={step === 2 && draft.workingDays.length === 0} onClick={next}>
+              {step === STEPS ? "Visa mitt år" : "Fortsätt"}
             </Button>
           </div>
         </div>

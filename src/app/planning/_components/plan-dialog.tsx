@@ -40,6 +40,8 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
   const [use, setUse] = useState<PoolType[]>([...KINDS])
   const [name, setName] = useState("")
   const { pending, error, submit } = useSubmit()
+  /** The button that was pressed is the one that shows it. */
+  const [marking, setMarking] = useState(false)
 
   const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
   const input = range && { ...range, use, dayMap, pools, planned, accrual }
@@ -67,6 +69,7 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
 
   const save = () => {
     if (!range || !canSave || pending) return
+    setMarking(false)
     void submit(() => onPlan({ from: range.from, to: range.to ?? range.from, poolTypes: use, label: name.trim() || null }))
   }
 
@@ -84,15 +87,24 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
           <DialogActions
             left={
               mark && range && (
-                <Button variant="quiet" className="px-2.5 sm:px-3.5" disabled={pending} onClick={() => void submit(() => onMark(range.from, mark.kind, `${longDate(range.from)} ${mark.done}.`))}>
+                <Button
+                  variant="quiet"
+                  className="px-2.5 sm:px-3.5"
+                  pending={pending && marking}
+                  disabled={pending}
+                  onClick={() => {
+                    setMarking(true)
+                    void submit(() => onMark(range.from, mark.kind, `${longDate(range.from)} ${mark.done}.`))
+                  }}
+                >
                   {mark.label}
                 </Button>
               )
             }
           >
             <Button variant="quiet" className="px-2.5 sm:px-3.5" disabled={pending} onClick={onClose}>Avbryt</Button>
-            <Button className="px-4 sm:px-5" disabled={!canSave || pending} onClick={save}>
-              {pending ? "Sparar…" : canSave ? `Planera ${countDays(preview.needed)}` : "Planera"}
+            <Button className="px-4 sm:px-5" pending={pending && !marking} disabled={!canSave || pending} onClick={save}>
+              {canSave ? `Planera ${countDays(preview.needed)}` : "Planera"}
             </Button>
           </DialogActions>
         </div>

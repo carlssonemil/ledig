@@ -1,12 +1,21 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { InlineError } from "@/components/ui/inline-error"
 import { authClient } from "@/lib/auth/client"
 
 export function GoogleButton() {
   const [state, setState] = useState<"idle" | "leaving" | "failed">("idle")
+
+  // Going back from Google can show this page as it was left.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setState("idle")
+    }
+    window.addEventListener("pageshow", onPageShow)
+    return () => window.removeEventListener("pageshow", onPageShow)
+  }, [])
 
   async function signIn() {
     setState("leaving")
@@ -27,9 +36,9 @@ export function GoogleButton() {
   return (
     <>
       {state === "failed" && <InlineError>Det gick inte att nå Google. Kontrollera anslutningen och försök igen.</InlineError>}
-      <Button disabled={state === "leaving"} onClick={signIn} className="h-[50px] w-full">
+      <Button pending={state === "leaving"} onClick={signIn} className="h-[50px] w-full">
         <GoogleMark />
-        {state === "leaving" ? "Öppnar Google…" : "Fortsätt med Google"}
+        Fortsätt med Google
       </Button>
     </>
   )

@@ -44,7 +44,7 @@ export function ReportDialog({ open, onClose, finalFocus }: { open: boolean; onC
             {error && <InlineError>{error}</InlineError>}
             <DialogActions>
               <Button variant="quiet" disabled={pending} onClick={onClose}>Avbryt</Button>
-              <Button disabled={pending || !text.trim()} onClick={() => void send()}>{pending ? "Skickar…" : "Skicka"}</Button>
+              <Button pending={pending} disabled={!text.trim()} onClick={() => void send()}>Skicka</Button>
             </DialogActions>
           </div>
         )

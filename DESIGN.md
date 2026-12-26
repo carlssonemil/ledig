@@ -71,7 +71,7 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 ## Components (`src/components/ui`)
 
 - `Dialog`: 400, 560 or 640px wide, a bottom sheet under 640px. Long content scrolls inside and the buttons stay visible. Buttons: a quiet destructive or secondary action to the left, "Avbryt" and the primary action to the right.
-- `Button`: `primary`, `quiet`, `square`, `icon`, `banner`.
+- `Button`: `primary`, `quiet`, `square`, `icon`, `banner`. While something is saved or fetched (`pending`), a `Spinner` takes the label's place in the button that was pressed. The button keeps its width and never changes its words.
 - `KindTile`: a kind of day. On is a ticked box, a coloured border and a tint; off is an empty box.
 - `Segmented`: a few choices side by side. `NumberField`: − value +, whole steps. `Select` and dates are the browser's own controls.
 - Every text field has a visible label above it. Placeholders are only examples.
@@ -89,5 +89,6 @@ Short and quiet, and only where something would otherwise appear out of nowhere.
 - **The toast** rises from the bottom edge and leaves the same way.
 - **Another year** comes in from the side it lies on. **Setup steps** do the same: forward from the right, back from the left.
 - **Controls:** buttons give a little when pressed, the choice in `Segmented` slides, ticks pop, menus grow from their button.
+- **Spinner:** eight spokes that light up in turn, the same as in Stark. It keeps going for as long as the wait does.
 - **Landing page:** the example's days appear in order once, and the palm sways for 2.6 s every 15 s. On the login pages it stands still.
 - **Never animated:** moving between days, and numbers counting up or down.
