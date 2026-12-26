@@ -72,3 +72,13 @@ export const normalDaysNote = (w: AccrualWindow) =>
 export const legendParts = (pool: PoolType, left: number) => ({ count: formatDays(left), words: `${KIND_WORDS[pool][left === 1 ? "one" : "many"]} kvar` })
 
 export const expiryLine = (e: PoolExpiry) => `${kindCount(e.pool, e.left)} ${dayWord(e.left)} går ut ${shortDateYear(e.date)}.`
+
+const countWord = (n: number) => ({ 2: "två", 3: "tre" })[n] ?? String(n)
+
+/** What a removed day in the middle leads to, or null when the vacation is still one. */
+export function splitNote(parts: ReadonlyArray<{ start: string; end: string }>): string | null {
+  if (parts.length < 2) return null
+  const spans = parts.length > 3 ? "" : `: ${joinSwedish(parts.map((p) => dateSpan(p.start, p.end)))}`
+  return `Blir ${countWord(parts.length)} ledigheter${spans}.`
+}
+export const splitToast = (label: string | null, parts: number) => `${label ?? "Ledigheten"} är delad i ${countWord(parts)}.`

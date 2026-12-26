@@ -270,6 +270,7 @@
   /* Days in the edit dialog: wider, on a white or dark dialog. */
   .day-strip { --cell-empty: var(--field); }
   .day-strip .day { aspect-ratio: 1.5; border-radius: 9px; font-size: 14px; }
+  .day-strip .day--removed { color: var(--ink-mute); text-decoration: line-through; }
 
   /* The two months in the planning dialog: no boxes, so that the picked days stand out. */
   .picker .day { aspect-ratio: 1.22; border-radius: 9px; font-size: 14px; background: none; color: var(--ink); }

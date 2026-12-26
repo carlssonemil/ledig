@@ -3,7 +3,7 @@ import type { PlannedEntry } from "./day-calendar"
 import type { BaseState, DayMap, PoolType } from "./day-map"
 import { addDays, dayOfWeek, eachDay } from "./date-key"
 import type { PoolInfo } from "./pool-rules"
-import { cycleKind, moveEdge, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "./vacation-edit"
+import { cycleKind, moveEdge, partsOf, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "./vacation-edit"
 
 const accrual = { month: 1, day: 1 }
 const pool = (id: string, poolType: PoolType, total: number, expiryDate: string | null = null): PoolInfo => ({
@@ -129,16 +129,36 @@ describe("moveEdge", () => {
 
 describe("kinds", () => {
   const two = span("2027-07-12", 2)
-  it("cycles normal, saved, extra", () => {
-    const ctx = context(two)
-    const a = cycleKind(two, "2027-07-12", ctx)
-    const b = cycleKind(a, "2027-07-12", ctx)
-    expect([a, b, cycleKind(b, "2027-07-12", ctx)].map((d) => d[0].poolType)).toEqual(["stored", "extra", "normal"])
+  const press = (draft: VacationDay[], date: string, times: number, ctx: EditContext) =>
+    Array.from({ length: times }).reduce<VacationDay[]>((d) => cycleKind(d, date, ctx), draft)
+
+  it("goes round normal, saved, extra and removed", () => {
+    const kinds = [1, 2, 3, 4].map((times) => press(two, "2027-07-12", times, context(two)).find((d) => d.date === "2027-07-12")?.poolType)
+    expect(kinds).toEqual(["stored", "extra", undefined, "normal"])
+    expect(press(two, "2027-07-12", 4, context(two))).toEqual(two)
   })
-  it("skips kinds that can't pay and leaves the draft alone when only one works", () => {
+  it("skips kinds that can't pay", () => {
     const pools = [pool("n", "normal", 25), pool("s", "stored", 0), pool("e", "extra", 1)]
     expect(cycleKind(two, "2027-07-12", context(two, { pools }))[0].poolType).toBe("extra")
-    expect(cycleKind(two, "2027-07-12", context(two, { pools: pools.slice(0, 1) }))).toBe(two)
+  })
+  it("takes a day away and puts it back when there is only one kind", () => {
+    const week = span("2027-07-12", 5)
+    const ctx = context(week, { pools: [pool("n", "normal", 5)] })
+    const without = cycleKind(week, "2027-07-14", ctx)
+    expect(dates(without)).toEqual(["2027-07-12", "2027-07-13", "2027-07-15", "2027-07-16"])
+    expect(cycleKind(without, "2027-07-14", ctx)).toEqual(week)
+  })
+  it("brings back a saved day even when its batch has expired", () => {
+    const own = [day("2027-07-12", "stored"), day("2027-07-13", "normal")]
+    const ctx = context(own, { pools: [pool("n", "normal", 1), pool("s", "stored", 0, "2027-01-31")] })
+    const without = cycleKind(own, "2027-07-12", ctx)
+    expect(dates(without)).toEqual(["2027-07-13"])
+    expect(cycleKind(without, "2027-07-12", ctx)).toEqual(own)
+  })
+  it("never removes the last day", () => {
+    const one = span("2027-07-12", 1)
+    expect(cycleKind(one, "2027-07-12", context(one, { pools: [pool("n", "normal", 25)] }))).toBe(one)
+    expect(press(one, "2027-07-12", 3, context(one))).toEqual(one)
   })
   it("switches every day at once only when that kind can pay for all of them", () => {
     expect(setAllKinds(two, "stored", context(two))?.map((d) => d.poolType)).toEqual(["stored", "stored"])
@@ -146,5 +166,33 @@ describe("kinds", () => {
     const mixed = [day("2027-07-12", "extra"), day("2027-07-13", "normal")]
     const pools = [pool("n", "normal", 25), pool("e", "extra", 2)]
     expect(setAllKinds(mixed, "extra", context(mixed, { pools }))).not.toBeNull()
+  })
+})
+
+describe("a gap", () => {
+  const week = [...span("2027-07-12", 2), day("2027-07-14", "stored"), ...span("2027-07-15", 2)]
+  const without = week.filter((d) => d.date !== "2027-07-14")
+
+  it("makes two vacations, but a weekend or a red day doesn't", () => {
+    const span2 = (d: VacationDay[], free?: string[]) => partsOf(d, context(week, { free }).dayMap)
+    expect(span2(week)).toEqual([{ start: "2027-07-12", end: "2027-07-16" }])
+    expect(span2(without)).toEqual([{ start: "2027-07-12", end: "2027-07-13" }, { start: "2027-07-15", end: "2027-07-16" }])
+    expect(span2(without, ["2027-07-14"])).toHaveLength(1)
+    expect(span2([...week, day("2027-07-19", "normal")])).toHaveLength(1)
+  })
+  it("is saved, and undoing it gives the day its old batch back", () => {
+    const pools = [pool("n", "normal", 25), pool("old", "stored", 0, "2027-01-31"), pool("new", "stored", 5)]
+    const planned = week.map((d) => entry(d.date, d.poolType === "stored" ? "old" : "n", d.poolType))
+    const saved = resolveVacationEdit({ planned, expected: week, next: without, pools, accrual })
+    expect(saved).toMatchObject({ ok: true, remove: ["2027-07-14"] })
+    const after = planned.filter((p) => p.date !== "2027-07-14")
+    const back = resolveVacationEdit({ planned: after, expected: without, next: week, pools, accrual, restore: saved.ok ? saved.restore : [] })
+    expect(back.ok && back.write.map((w) => w.poolId)).toEqual(["n", "n", "old", "n", "n"])
+  })
+  it("can be closed from the edge, one day at a time", () => {
+    const ctx = context(week)
+    const first = moveEdge(moveEdge(without, "end", -1, ctx)!, "end", -1, ctx)!
+    expect(dates(first)).toEqual(["2027-07-12", "2027-07-13"])
+    expect(moveEdge(first, "end", 1, ctx)?.at(-1)).toEqual(day("2027-07-14", "stored"))
   })
 })

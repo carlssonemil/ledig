@@ -289,3 +289,19 @@ Chosen from mockups: text rises first, then the colour arrives, on every page. E
 - [x] Error pages with "404" and "OJ!" written in planned days
 - [x] Checked in a browser: each day appears once and never again after a change, 390px, reduced motion, setup steps
 - [x] tsc, tests, lint, build; DESIGN.md and CLAUDE.md
+
+---
+
+# Remove a day in the middle of a vacation (2026-12-26)
+
+Chosen from three mockups: pressing a day in the edit dialog goes round ordinary, saved, extra and **removed**. The others were marking days and then choosing what happens (more presses to change kind), and a button for the day pressed in the year (one day at a time, not from the list). Moving a vacation is left out: it needs its own rules for red days, neighbours and expiring days, and deleting and planning again works.
+
+- The server action already saves a gap, and undo gives the days their old batches back. No change there.
+- A removed day stays in the dialog, crossed out, until saving. Pressing it again brings it back. The last day can only be removed with "Ta bort allt".
+- A gap makes two vacations with the same name: said in the dialog before saving, two rows in the list, and "Sommar är delad i två." in the toast.
+
+- [x] 1. Tests first: `cycleKind` with removal, `partsOf`, saving a gap and undoing it, the sentences
+- [x] 2. `vacation-edit.ts`, `year-copy.ts`
+- [x] 3. `EditDialog` and the toast
+- [x] 4. `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md`
+- [x] 5. `tsc`, tests, lint, build, and a check in the browser with a local database: desktop, phone, keyboard, light/dark

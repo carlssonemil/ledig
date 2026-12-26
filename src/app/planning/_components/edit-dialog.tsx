@@ -12,14 +12,15 @@ import { TextField } from "@/components/ui/text-field"
 import { DOW_SHORT } from "@/lib/calendar-names"
 import { dayOfWeek, eachDay } from "@/lib/date-key"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
-import type { DayInfo } from "@/lib/day-map"
+import { isFree, type DayInfo } from "@/lib/day-map"
 import { formatDays, UNNAMED, type Period } from "@/lib/planning-view"
 import { WEEKDAYS } from "@/lib/planner-constants"
 import { balanceOn } from "@/lib/pool-rules"
 import { useSubmit } from "@/lib/use-submit"
+import { cn } from "@/lib/utils"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
-import { cycleKind, moveEdge, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "@/lib/vacation-edit"
-import { countDays, KINDS, shortDate } from "@/lib/year-copy"
+import { cycleKind, moveEdge, partsOf, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "@/lib/vacation-edit"
+import { countDays, KINDS, shortDate, splitNote } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 
 const tip = createDayTooltip()
@@ -46,6 +47,8 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
     return planned.filter((p) => own.has(p.date)).map(({ date, poolType, label }) => ({ date, poolType, label }))
   })
   const [draft, setDraft] = useState(original)
+  /** Days that have been pressed: they stay in the strip when they are removed, so that they can be put back. */
+  const [touched, setTouched] = useState<string[]>([])
   const [name, setName] = useState(period.label ?? "")
   const { pending, error, submit } = useSubmit()
   /** The button that was pressed is the one that shows it. */
@@ -53,6 +56,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
 
   const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
   const ctx: EditContext = { original, dayMap, pools, planned, accrual }
+  const own = new Set(original.map((d) => d.date))
   const start = draft[0].date
   const end = draft[draft.length - 1].date
 
@@ -67,7 +71,6 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
 
   // Days left with the draft as it is now.
   const result = resolveVacationEdit({ planned, expected: original, next: draft, pools, accrual })
-  const own = new Set(original.map((d) => d.date))
   const usage = [...planned.filter((p) => !own.has(p.date)), ...(result.ok ? result.write : [])]
   const left = balanceOn(pools, usage, start, accrual)
 
@@ -81,14 +84,20 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
   const someTile = tiles.some((t) => t.next)
 
   const kindOn = new Map(draft.map((d) => [d.date, d.poolType]))
-  const range = eachDay(start, end)
-  const weekdays = WEEKDAYS.filter((w) => settings.workingDays.includes(w) || draft.some((d) => dayOfWeek(d.date) === w))
+  const shown = [...own, ...touched, ...kindOn.keys()].sort()
+  const range = eachDay(shown[0], shown[shown.length - 1])
+  const weekdays = WEEKDAYS.filter((w) => settings.workingDays.includes(w) || shown.some((d) => dayOfWeek(d) === w))
   /** The day as it would look with the draft saved. */
   const infoOf = (date: string): DayInfo => {
     const base = dayMap[date]
     const kind = kindOn.get(date)
     return { ...base, state: kind ?? base.baseState, plannedPoolType: kind, plannedLabel: null }
   }
+
+  const split = splitNote(partsOf(draft, dayMap))
+  const several = kinds.length > 1
+  const pressHint = draft.length > 1 ? (several ? "byta typ eller ta bort" : "ta bort") : "byta typ"
+  const canPress = several || draft.length > 1
 
   const label = name.trim() || null
   const save = () => {
@@ -123,7 +132,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                 }}
               >
                 <Trash2 aria-hidden />
-                Ta bort
+                Ta bort allt
               </Button>
             }
           >
@@ -162,8 +171,25 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                 const className = dayClassName(dayLook(info), { today: false, past: false })
                 const style = i === 0 ? { gridColumnStart: weekdays.indexOf(dayOfWeek(date)) + 1 } : undefined
                 const text = dayLabel(date, info, todayKey)
-                return kindOn.has(date) ? (
-                  <button key={date} type="button" className={className} style={style} aria-label={`${text}, byt typ`} disabled={pending} onClick={() => setDraft(cycleKind(draft, date, ctx))}>
+                const removed = !kindOn.has(date)
+                // Its place may have been given to another day.
+                const stuck = removed ? cycleKind(draft, date, ctx) === draft : !canPress
+                const hint = removed ? "lägg tillbaka" : pressHint
+                return !removed || own.has(date) || !isFree(info) ? (
+                  <button
+                    key={date}
+                    type="button"
+                    className={cn(className, removed && "day--removed")}
+                    style={style}
+                    aria-label={[text, ...(removed ? ["borttagen"] : []), ...(stuck ? [] : [hint])].join(", ")}
+                    aria-disabled={stuck || undefined}
+                    disabled={pending}
+                    onClick={() => {
+                      if (stuck) return
+                      setTouched([...touched, date])
+                      setDraft(cycleKind(draft, date, ctx))
+                    }}
+                  >
                     {Number(date.slice(8))}
                   </button>
                 ) : (
@@ -184,7 +210,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
           </div>
           <DayTooltip handle={tip} />
           <p className="mt-[9px] text-sm text-ink-mute" aria-live="polite">
-            <b className="font-semibold text-ink">{countDays(draft.length)}.</b>{kinds.length > 1 && ` Tryck på en dag för att byta typ${someTile ? ", eller byt alla" : ""}.`}
+            <b className="font-semibold text-ink">{countDays(draft.length)}.</b>{split && ` ${split}`}{canPress && ` Tryck på en dag för att ${pressHint} den.`}
           </p>
         </div>
         {someTile && (
