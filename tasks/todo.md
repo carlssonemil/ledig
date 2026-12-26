@@ -255,3 +255,15 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 - [x] Nightly backup: read-only `backup` login on production, `BACKUP_DATABASE_URL` and `BACKUP_ENABLED` set on GitHub. It starts when the workflow is on `main`
 - [ ] After merge: run the backup once by hand on GitHub and restore it
 - [ ] After merge: a new thread to explore suggesting vacations, the dates that give the most days off per vacation day
+
+---
+
+# Suggestions in "Planera semester" (2026-12-26)
+
+**Spec:** `docs/superpowers/specs/2026-12-26-vacation-suggestions-design.md` (behaviour, wins) and the prototype beside it (looks). No database or server action changes.
+
+- [x] 1. `src/lib/suggestions.ts` + test: `suggestVacations({ data, todayKey, startKey, endKey }): SuggestionGroup[]`, only lengths with suggestions, empty when holidays are missing. Tests first: the 2027 table, 2030 and 2035, ordinary weeks, planned/used up/past/marked days, eves not free, Monday–Thursday, New Year, a vacation year from April, same numbers as `previewPlan`.
+- [x] 2. `suggestion-list.tsx` + test: length choice and cards with small calendars; the tile icon.
+- [x] 3. `PlanDialog`: "Visa förslag", "Visa kalendern", "Andra förslag", name and kinds, focus. `DashboardClient` passes the first and last date on screen.
+- [x] 4. `DESIGN.md`, `PRODUCT.md`, code map in `CLAUDE.md`.
+- [x] 5. `tsc`, tests, lint, build, and a check in the browser: light/dark, desktop/phone, keyboard.

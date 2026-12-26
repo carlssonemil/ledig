@@ -1,0 +1,94 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Suggestions prototype</title><style>:root{--foreground:var(--ink);--muted-foreground:var(--mute);--bg:#fff;--surface:#fff;--field:#F0F0EE;--ink:#262622;--mute:#66665F;--hair:#E4E4E0;--empty:#F8F8F6;--off:#C6C6C1;--n:#FFCE2B;--on-n:#2E2600;--s:#5F92E8;--on-s:#07152F;--seg:#fff;--banner:#FFE07A;--on-banner:#3B3000;--bb:#3B3000;--on-bb:#FFE9A3}
+@media(prefers-color-scheme:dark){:root{--bg:#131312;--surface:#232321;--field:#32322F;--ink:#EDEDE8;--mute:#A3A39B;--hair:#33332F;--empty:#1E1E1C;--off:#55554F;--n:#F0C63C;--on-n:#241D00;--s:#6A99E6;--seg:#55554F;--banner:#2A2611;--on-banner:#fff;--bb:#F0C63C;--on-bb:#241D00}}
+*{box-sizing:border-box}
+.L{font:400 15px/1.35 Inter,system-ui,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.L button{font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.L button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card{background:var(--surface);border-radius:22px;padding:20px;box-shadow:0 0 0 1px var(--hair)}
+.page{background:var(--bg);border-radius:22px;padding:20px;box-shadow:0 0 0 1px var(--hair)}
+.h{font-weight:600;font-size:19px;letter-spacing:-.035em;line-height:1.25;margin:0}
+.m{color:var(--mute);font-size:14px;margin:0}
+.d{display:grid;place-items:center;aspect-ratio:1;border-radius:18%;font-size:11px;line-height:1;min-width:0;background:var(--empty)}
+.d.we{background:none;color:var(--mute)}.d.red{background:var(--off)}
+.d.n{background:var(--n);color:var(--on-n);font-weight:600}.d.s{background:var(--s);color:var(--on-s);font-weight:600}
+.d.hint{box-shadow:inset 0 0 0 2px var(--n);font-weight:600}.d.dim{opacity:.25}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.mt{font-weight:600;font-size:13px;margin:0 0 6px}
+.cap{margin:34px 0 12px}.cap:first-child{margin-top:4px}
+.cap b{font-size:17px;letter-spacing:-.02em;color:var(--foreground)}.cap p{margin:3px 0 0;color:var(--muted-foreground);font-size:14px;line-height:1.45}
+.btn{height:42px;padding:0 18px!important;border-radius:12px;font-weight:500!important}
+.btn.p{background:var(--n)!important;color:var(--on-n)!important}
+body{background:var(--bg)}</style></head><body><script>const HOL={"2026-12-24":1,"2026-12-25":1,"2026-12-31":1,"2027-01-01":1,"2027-01-06":1,"2027-03-26":1,"2027-03-28":1,"2027-03-29":1,"2027-05-01":1,"2027-05-06":1,"2027-05-16":1,"2027-06-06":1,"2027-06-25":1,"2027-06-26":1,"2027-11-06":1,"2027-12-24":1,"2027-12-25":1,"2027-12-26":1,"2027-12-31":1,"2028-01-01":1,"2028-01-06":1};
+const add=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const dow=k=>new Date(k+'T00:00:00Z').getUTCDay();
+const free=k=>HOL[k]||dow(k)%6===0;
+const range=(a,b)=>{const o=[];for(let k=a;k<=b;k=add(k,1))o.push(k);return o};
+const MN=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const MS=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const span=(a,b)=>{const[,m,d]=a.split('-').map(Number),[,n,e]=b.split('-').map(Number);return a===b?`${d} ${MS[m-1]}`:m===n?`${d}–${e} ${MS[m-1]}`:`${d} ${MS[m-1]}–${e} ${MS[n-1]}`};
+function calc(a,b){const w=range(a,b).filter(k=>!free(k));let s=a,e=b;while(free(add(s,-1)))s=add(s,-1);while(free(add(e,1)))e=add(e,1);return{cost:w.length,s,e,off:range(s,e).length,work:w}}
+const kindOf=(w)=>{let left=4;return Object.fromEntries(w.map(k=>[k,k<='2027-03-31'&&left-->0?'s':'n']))};
+const cls=(k,kinds)=>kinds[k]?kinds[k]:HOL[k]?'red':dow(k)%6===0?'we':'';
+const day=(k,kinds,extra='')=>`<span class="d ${cls(k,kinds)} ${extra}">${+k.slice(8)}</span>`;
+function month(y,m,kinds,fx=()=>''){const p=`${y}-${String(m).padStart(2,'0')}-`;const n=new Date(Date.UTC(y,m,0)).getUTCDate();let h='';for(let i=1;i<=n;i++){const k=p+String(i).padStart(2,'0');h+=`<div${i===1?` style="grid-column-start:${(dow(k)+6)%7+1}"`:''}>${day(k,kinds,fx(k))}</div>`}return `<div><p class="mt">${MN[m-1]}</p><div class="mg">${h}</div></div>`}
+</script><style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.when{font-size:13px;color:var(--muted-foreground);margin:0 0 7px 4px}
+.card{padding:18px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:14px}
+.soft{background:var(--field)!important;border-radius:10px;height:34px;padding:0 12px!important;font-size:14px!important;font-weight:500!important;white-space:nowrap}
+.lnk{padding:0!important;text-decoration:underline;text-underline-offset:3px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--field);border-radius:12px;padding:3px}
+.seg button{height:34px;border-radius:9px;font-size:14px;font-weight:500;padding:0;color:var(--mute)}.seg [aria-pressed=true]{background:var(--seg);color:var(--ink)}
+.cal{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cal .mt{text-align:center}.cal .d{background:none;aspect-ratio:1.05}
+.cal .d.red{color:var(--mute);text-decoration:underline;text-decoration-color:var(--off);text-decoration-thickness:3px;text-underline-offset:3px}
+.cal .d.n{background:var(--n)}.cal .d.s{background:var(--s)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:14px 0 12px}.kinds div{border-radius:12px;padding:8px 9px;font-size:13px;font-weight:500;background:color-mix(in srgb,var(--k) 24%,var(--surface));box-shadow:inset 0 0 0 2px var(--k)}.kinds span{font-size:12px;font-weight:400}.kinds .x{opacity:.35;background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.fld{background:var(--field);border-radius:12px;height:40px;display:flex;align-items:center;padding:0 13px;margin-top:5px}
+.act{display:flex;justify-content:flex-end;gap:4px;margin-top:14px}.btn[disabled]{opacity:.4;cursor:default}
+.sug{display:grid;grid-template-columns:1fr auto;gap:1px 10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px!important;border-radius:14px;text-align:left}
+.sug:hover{background:var(--empty)!important}.sug b{font-weight:600;letter-spacing:-.025em}
+.bar{grid-column:1/-1;display:flex;gap:2px;margin-top:5px}.bar i{height:9px;flex:0 0 9px;border-radius:2px;background:var(--hair)}.bar .red{background:var(--off)}.bar .n{background:var(--n)}.bar .s{background:var(--s)}
+.help{margin-top:14px}.help .m{margin-bottom:6px}.stepper{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.stepper .soft{width:34px;padding:0!important;font-size:18px!important}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+
+.dlg{width:100%;max-width:640px;margin:0 auto;background:var(--surface);border-radius:26px;padding:24px;box-shadow:0 0 0 1px var(--hair)}
+.dlg .h{font-size:20px}.dlg .m{font-size:15px}.top{align-items:center;gap:24px;margin-bottom:18px}
+.dlg .cal{gap:28px}.dlg .cal .d{font-size:14px;border-radius:9px;aspect-ratio:1.08}.dlg .cal .mg{gap:4px}.dlg .cal .mt{font-size:15px;margin-bottom:10px}
+.dlg .kinds div{font-size:14px;padding:10px 12px}.dlg .fld{height:46px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:42px;padding:0 16px!important;border-radius:12px;font-weight:500!important;white-space:nowrap;background:var(--field)!important;flex:none}
+.b svg{width:18px;height:18px;flex:none}.gl{display:inline-flex;gap:2px}.gl i{width:7px;height:7px;border-radius:2px;background:var(--n)}.gl i:nth-child(3){background:var(--mute);opacity:.55}
+.b.y{background:var(--banner)!important;color:var(--on-banner)!important}.b.y .gl i{background:currentColor}.b.y .gl i:nth-child(3){opacity:.35;background:currentColor}
+.hd{display:block;width:100%;max-width:640px;margin:0 auto 10px}.hd .dlg{padding:20px 24px;border-radius:20px;cursor:pointer}.hd .top{margin:0}.hd.on .dlg{box-shadow:0 0 0 2px var(--ink)}
+.hd .when{margin-left:24px}
+.wide .sug{grid-template-columns:150px 1fr auto;align-items:center;padding:10px!important}.wide .bar{grid-column:2;grid-row:1/3;margin:0;gap:3px}.wide .bar i{height:auto;aspect-ratio:1;flex:0 1 17px;border-radius:4px}.wide .sug>span:nth-child(2){grid-column:3;grid-row:1/3}.wide .sug>span:nth-child(4){display:none}
+.ph{max-width:390px;margin:0 auto}.ph .dlg{padding:22px 20px;border-radius:28px 28px 26px 26px}.ph .top{display:grid;gap:14px;justify-content:stretch}.ph .top .b{width:100%;height:46px}.ph .cal{grid-template-columns:1fr}.ph .cal>div+div{display:none}.ph .cal .d{aspect-ratio:1.22}.ph .kinds div{padding:9px 8px;font-size:13px}
+@media(max-width:560px){.top{display:grid;gap:14px;justify-content:stretch}.top .b{width:100%}.cal{grid-template-columns:1fr!important}.cal>div+div{display:none}.wide .sug{grid-template-columns:1fr auto}.wide .bar{grid-column:1/-1;grid-row:auto}.wide .sug>span:nth-child(2){grid-column:2;grid-row:1}}
+.W{font-size:11px;color:var(--mute);text-align:center;line-height:1}
+.Y .g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.Y .sg{background:var(--empty)!important;border-radius:16px;padding:14px!important;display:flex;flex-direction:column;gap:12px}.Y .sg:hover{box-shadow:0 0 0 1.5px var(--mute)}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;width:100%}.mini .d{font-size:11.5px;background:none}.mini .d.red{background:var(--off)}.mini .d.n{background:var(--n)}.mini .d.s{background:var(--s)}.mini .W{padding-bottom:3px}
+.Y .m{font-size:14px}.ph .Y .g{grid-template-columns:1fr 1fr;gap:8px}.ph .Y .sg{padding:11px!important}.ph .mini{gap:2px}.ph .Y .mini .d{font-size:11px}.Y .sg{text-align:left}.Y b{font-weight:600;letter-spacing:-.025em}@media(max-width:560px){.Y .g{grid-template-columns:1fr 1fr}}</style>
+<div class="cap"><b>Desktop</b><p>2027, Monday–Friday, 25 normal days and 4 saved that expire on 31 March.</p></div><div class="L wide"><div class="dlg" id="full"></div></div>
+<div class="cap"><b>On a phone</b></div><div class="L ph"><div class="dlg" id="phone"></div></div>
+<script>
+const G={'Långhelg':[['Trettonhelgen','2027-01-04','2027-01-05'],['Påsk','2027-03-30','2027-03-30'],['Kristi himmelsfärd','2027-05-07','2027-05-07'],['Midsommar','2027-06-28','2027-06-28'],['Jul','2027-12-27','2027-12-27'],['Nyår','2027-12-30','2027-12-30']],
+'En vecka':[['Trettonhelgen','2027-01-04','2027-01-08'],['Påsk','2027-03-30','2027-04-02'],['Kristi himmelsfärd','2027-05-03','2027-05-07'],['Midsommar','2027-06-21','2027-06-24'],['Jul och nyår','2027-12-27','2027-12-30']],
+'Två veckor':[['Trettonhelgen','2027-01-04','2027-01-13'],['Påsk','2027-03-22','2027-04-02'],['Jul och nyår','2027-12-27','2028-01-07']]};
+const dg=n=>n===1?'1 dag':n+' dagar',sd=n=>n===1?'1 semesterdag':n+' semesterdagar';
+
+const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const bulb=sv('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>');
+const star=sv('<path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M19 3v4M17 5h4M19 17v3"/>');
+const gl='<span class="gl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+const V=[['A. Text only','','',],['B. Lightbulb',bulb,''],['C. Sparkle',star,''],['D. Day tiles: vacation around a red day (recommended)',gl,''],['E. Its own colour',gl,'y']];
+let cur=3;const B=(i,a)=>`<button class="b ${V[i][2]}" ${a}>${V[i][1]}Visa förslag</button>`;
+const segH=(o,on)=>`<div class="seg">${o.map(k=>`<button data-len="${k}" aria-pressed="${k===on}">${k}</button>`).join('')}</div>`;
+const mini=(c,k)=>`<span class="mini">${['M','T','O','T','F','L','S'].map(w=>`<span class="W">${w}</span>`).join('')}${range(c.s,c.e).map((x,i)=>`<span${i?'':` style="grid-column-start:${(dow(c.s)+6)%7+1}"`}>${day(x,k)}</span>`).join('')}</span>`;const ds=[];
+function mount(el){const s={list:false,len:'En vecka',pick:null};const draw=()=>{const p=s.pick===null?null:G[s.len][s.pick],c=p&&calc(p[1],p[2]),k=c?kindOf(c.work):{},st=c?c.work.filter(x=>k[x]==='s').length:0,nn=c?c.cost-st:0;
+ let h=`<div class="top"><div><p class="h">${s.list?'Förslag på ledighet':c?`${sd(c.cost)} ger ${dg(c.off)} ledigt.`:'När vill du vara ledig?'}</p><p class="m">${s.list?'Tryck på ett förslag för att fylla i dagarna.':c?`${span(p[1],p[2])}. <button class="lnk" data-open>Andra förslag</button>`:'Tryck på första och sista dagen.'}</p></div>${s.list?'<button class="b" data-close>Visa kalendern</button>':c?'':B(cur,'data-open')}</div>`;
+ if(s.list)h+=segH(Object.keys(G),s.len)+'<div class="Y" style="margin-top:12px"><div class="g">'+G[s.len].map(([n,a,b],i)=>{const q=calc(a,b),kk=kindOf(q.work);return `<button class="sg" data-pick="${i}"><span><b>${n}</b><br><span class="m">${span(a,b)}</span></span>${mini(q,kk)}<span style="margin-top:auto"><b>${dg(q.off)} ledigt</b><br><span class="m">${sd(q.cost)}</span></span></button>`}).join('')+'</div></div>';
+ else{const a=p?p[1]:'2027-01-01',[y,m]=a.split('-').map(Number),gone=a>'2027-03-31';h+=`<div class="cal">${month(y,m,k)}${month(m===12?y+1:y,m===12?1:m+1,k)}</div><div class="kinds"><div style="--k:var(--n)">Vanliga<br><span>${nn?`tar ${nn} av 25`:'25 kvar'}</span></div><div class="${gone?'x':''}" style="--k:var(--s)">Sparade<br><span>${st?`tar ${st} av 4`:gone?'inga kvar':'4 kvar'}</span></div><div class="x">Extra<br><span>inga kvar</span></div></div><span style="font-size:14px;font-weight:500">Namn (valfritt)</span><div class="fld">${p?p[0]:'<span class="m">Till exempel Midsommar</span>'}</div>`}
+ h+=`<div class="act"><button class="btn" data-reset>Avbryt</button><button class="btn p" ${c?'':'disabled'}>${c?`Planera ${dg(c.cost)}`:'Planera'}</button></div>`;el.innerHTML=h};
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('open'in d){s.list=true;s.pick=null}else if('close'in d)s.list=false;else if(d.len)s.len=d.len;else if(d.pick){s.pick=+d.pick;s.list=false}else if('reset'in d){s.list=false;s.pick=null}else return;draw()};ds.push(draw);draw()}
+mount(full);mount(phone);
+</script></body></html>

@@ -71,7 +71,8 @@ export function leftFor(range: { from: string; to: string | null } | null, start
   }
 }
 
-const vacationDays = (n: number) => `${n} ${n === 1 ? "semesterdag" : "semesterdagar"}`
+/** "4 semesterdagar" */
+export const vacationDays = (n: number) => `${n} ${n === 1 ? "semesterdag" : "semesterdagar"}`
 
 /** The line at the top of the planning dialog. */
 export function planHeadline(p: PlanPreview | null, input: PlanInput | null): { title: string; detail: string } {
