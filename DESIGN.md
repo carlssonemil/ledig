@@ -45,17 +45,18 @@ Rules:
 
 Inter, 400 for text, 500 for labels and buttons, 600 for headings. Headings are tight (`--tracking-heading`, -0.045em). Tabular numerals everywhere.
 
-Banner sentence 31px (28px on phone), page titles 31–38px, section titles 18–22px, text 15–16px, help text 14–15px, dates in cells 13px (11.5px on phone).
+Banner sentence 31px (28px on phone), page titles 31–38px, section titles 18–22px, text 15–16px, help text 14–15px, dates in cells 13px (15px in the year on a phone, where month names are 18px).
 
 ## Shape
 
-`rounded-md` 12px for buttons and inputs, `lg` 16px for grey boxes, `banner` 20px for the banner and menu, `dialog` 26px. `xs` and `sm` are 6 and 8px: these are not Tailwind's defaults. Day cells have corners of 18% of their size. Shadows are only for things that float (`shadow-pop`).
+`rounded-md` 12px for buttons and inputs, `lg` 16px for grey boxes, `banner` 20px for the banner and menu, `dialog` 26px. `xs` and `sm` are 6 and 8px: these are not Tailwind's defaults. Day cells have corners of 18% of their size, 9px where they are wider than high. Shadows are only for things that float (`shadow-pop`).
 
 ## Day cells
 
 Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `globals.css`.
 
 - Ordinary workdays have a barely visible box, weekends none. Red days and free eves are grey. A half-day has a grey corner. Planned days are filled with their kind.
+- Square, except in the year on a phone: there they are about 47×39px (43×35px at 360px), as in the planning dialog, so that it's easy to hit the right day.
 - Past ordinary days lose their box. Today has a 2px outline.
 - Pointing at a vacation, in the list or in the calendar, makes all other days step back. With the keyboard this happens when moving with Tab or the arrow keys, not when a dialog gives focus back. The highlight stays for 250 ms after the pointer leaves and holds over weekends inside the vacation, so it doesn't flicker.
 
@@ -66,7 +67,8 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - **Banner:** inset 12px from the window (8px on phone). One sentence and "Planera semester" on the same row (below each other on phone). Never in setup.
 - **Setup:** one coloured tile per vacation day under the heading in steps 1 and 3, as wide as the fields: ten per row on a phone, otherwise fifteen. That way the kinds are known before the calendar is seen.
 - **Fields in setup and settings:** the half-day rules are shown as small weeks with real day cells. On a phone, the weeks and the start of the vacation year stand below their text instead of beside it.
-- **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 2 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
+- **Year:** title with arrows, legend joined with days left per kind, then the months: 4 columns from 1280px, 3 from 640px, 1 on phone. A vacation year that starts mid-month shows a thirteenth month. "Din ledighet" sits beside them, below on small screens. Expiring days are a quiet line under the list.
+- **Year on a phone:** it starts with this month. The passed ones are behind a grey button, "Visa januari–november", and stay open once opened, also with Back. They are hidden with CSS, so the page never scrolls by itself or changes shape when it opens. "Din ledighet" beside the year goes straight to the list, which is far down early in the year. The price is that the whole year isn't seen at once: that glance belongs to bigger screens.
 - When the vacation year doesn't start on 1 January, the year in the title is a menu with "Semesterår" and "Kalenderår" and the months each one covers. Otherwise it's only a title.
 - Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
 - **Landing page:** the example year can be tried out. Pressing a workday plans it, pressing it again takes it away, and the days left, the legend and the list follow. Nothing is saved. For someone logged in, its three buttons lead to their own year and say so.

@@ -109,6 +109,13 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const accountButton = useRef<HTMLButtonElement>(null)
   const opener = useRef<Element | null>(null)
 
+  // Focus follows, so that Tab goes on from the list.
+  const listHeading = useRef<HTMLHeadingElement>(null)
+  const goToList = () => {
+    listHeading.current?.focus({ preventScroll: true })
+    listHeading.current?.scrollIntoView()
+  }
+
   const openDialog = useCallback(
     (next: DialogRequest) => {
       opener.current = next.kind === "settings" ? accountButton.current : document.activeElement
@@ -167,6 +174,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             halfDays={halfDays}
             onStep={stepYear}
             onView={changeView}
+            onList={goToList}
           />
           {holidayWarning && <InlineError className="mb-5">{holidayWarning}</InlineError>}
           <YearGrid
@@ -182,7 +190,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         </div>
 
         <section aria-labelledby="vacations">
-          <h2 id="vacations" className="settle mb-4 text-[22px] leading-[34px] [--delay:80ms]">Din ledighet</h2>
+          <h2 ref={listHeading} id="vacations" tabIndex={-1} className="settle mb-4 scroll-mt-4 text-[22px] leading-[34px] [--delay:80ms]">Din ledighet</h2>
           {listed.length > 0 ? (
             <VacationList periods={listed} todayKey={todayKey} arriving={arriving === entrance ? arriving : null} onHighlight={pointer.set} onOpen={(period) => openDialog({ kind: "edit", period })} />
           ) : (

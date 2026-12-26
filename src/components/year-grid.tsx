@@ -1,23 +1,32 @@
 "use client"
 
-import { memo, useMemo, useState, type CSSProperties } from "react"
+import { memo, useCallback, useMemo, useState, type CSSProperties } from "react"
 import { Tooltip } from "@base-ui/react/tooltip"
+import { ChevronDown } from "lucide-react"
 import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { arrivalStyle, MONTHS_GRID, monthDates, MonthDays, MonthTitle, type Arriving } from "@/components/months"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import { isFree, type DayMap, type MonthRange } from "@/lib/day-map"
+import { passedMonths } from "@/lib/planning-utils"
 import { movedByKey, useRovingDate } from "@/lib/use-roving-date"
+import { monthSpan } from "@/lib/year-copy"
 
 // One tooltip for the whole year; every day only hands over its text.
 const tip = createDayTooltip()
+
+/** The year (its first day) whose passed months were last opened on a phone, so that they still are after Back. */
+let lastOpened: string | null = null
 
 type MonthProps = {
   range: MonthRange
   titleYear: number
   dayMap: DayMap
   todayKey: string
+  /** A passed month that a phone doesn't show. */
+  folded: boolean
   /** The highlighted days in this month, joined, so that only months with a change are drawn again. */
   hits: string
   arriving: Arriving | null
@@ -30,9 +39,9 @@ type MonthProps = {
   onPoint: (date: string | null) => void
 }
 
-const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, arriving, tabDate, toggles, register, onFocusDate, onPick, onPoint }: MonthProps) {
+const Month = memo(function Month({ range, titleYear, dayMap, todayKey, folded, hits, arriving, tabDate, toggles, register, onFocusDate, onPick, onPoint }: MonthProps) {
   return (
-    <div role="group" aria-label={`${MONTH_NAMES[range.month]} ${range.year}`}>
+    <div role="group" aria-label={`${MONTH_NAMES[range.month]} ${range.year}`} className={folded ? "max-sm:hidden" : undefined}>
       <MonthTitle range={range} titleYear={titleYear} />
       <MonthDays range={range}>
         {(date) => {
@@ -69,7 +78,7 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ar
   )
 })
 
-/** The twelve months. Every day can be pressed; the arrow keys move between days and Tab leaves the calendar. */
+/** The twelve months. A phone starts with this month and has the passed ones behind a button. Every day can be pressed; the arrow keys move between days and Tab leaves the calendar. */
 export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed, toggles = false, onPickDate, onPointDate }: {
   months: MonthRange[]
   dayMap: DayMap
@@ -86,10 +95,27 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
   onPointDate: (date: string | null) => void
 }) {
   const visible = useMemo(() => months.flatMap(monthDates), [months])
-  const { tabStop, register, onKeyDown, onFocusDate } = useRovingDate({ visible, start: todayKey })
+  const first = visible[0]
+
+  const passed = passedMonths(months, todayKey)
+  const [opened, setOpened] = useState(lastOpened)
+  const folded = passed > 0 && opened !== first
+  const open = useCallback((year: string | null) => {
+    lastOpened = year
+    setOpened(year)
+  }, [])
+
+  const { tabStop, register, onKeyDown, onFocusDate: setTabStop } = useRovingDate({ visible, start: todayKey, onLeave: () => open(first) })
+  // The day that Tab reaches is never in a hidden month, also when a wide screen becomes narrow.
+  const onFocusDate = useCallback(
+    (date: string) => {
+      setTabStop(date)
+      if (passed > 0 && date.slice(0, 7) < todayKey.slice(0, 7)) open(first)
+    },
+    [setTabStop, passed, todayKey, open, first],
+  )
 
   // Another year comes in from the side it lies on. The first one arrives with the page.
-  const first = visible[0]
   const [shown, setShown] = useState({ first, from: 0 })
   if (shown.first !== first) setShown({ first, from: first > shown.first ? 14 : -14 })
 
@@ -103,7 +129,20 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
       className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40", shown.from === 0 ? "months--first" : "enter")}
       style={{ "--from-x": `${shown.from}px` } as CSSProperties}
     >
-      {months.map((range) => {
+      {passed > 0 && (
+        <Button
+          variant="soft"
+          className="h-12 justify-between px-4 sm:hidden"
+          onClick={() => {
+            open(folded ? first : null)
+            setTabStop(todayKey)
+          }}
+        >
+          {folded ? "Visa" : "Dölj"} {monthSpan(months.slice(0, passed))}
+          <ChevronDown aria-hidden className={cn("text-ink-mute", !folded && "rotate-180")} />
+        </Button>
+      )}
+      {months.map((range, i) => {
         const prefix = monthDates(range)[0].slice(0, 8)
         return (
           <Month
@@ -112,6 +151,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
             titleYear={months[0].year}
             dayMap={dayMap}
             todayKey={todayKey}
+            folded={folded && i < passed}
             hits={highlight?.filter((d) => d.startsWith(prefix)).join() ?? ""}
             arriving={arriving}
             tabDate={tabStop?.startsWith(prefix) ? tabStop : null}

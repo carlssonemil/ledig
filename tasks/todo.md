@@ -289,3 +289,18 @@ Chosen from mockups: text rises first, then the colour arrives, on every page. E
 - [x] Error pages with "404" and "OJ!" written in planned days
 - [x] Checked in a browser: each day appears once and never again after a change, 390px, reduced motion, setup steps
 - [x] tsc, tests, lint, build; DESIGN.md and CLAUDE.md
+
+---
+
+# The year on a phone (2026-12-26)
+
+Chosen from mockups: A, one big month per row, starting with this month. Tablet and desktop stay as they are.
+
+- [x] One month per row under 640px, with days of about 47×39px (`MONTHS_GRID`, `.months .day`)
+- [x] Passed months behind "Visa januari–november", only when today is in the year. Hidden with CSS, so nothing flashes or scrolls when the page opens
+- [x] Keyboard: arrow left from the first day shown opens the passed months, and the tab stop is never on a hidden day
+- [x] The passed months stay open when another year is shown and with Back
+- [x] "Din ledighet" beside the year goes to the list and moves focus there
+- [x] The skeleton has the same shape
+- [x] `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md`
+- [x] tsc, tests, lint, build, and a browser check at 360, 390 and desktop, light and dark, against a local database

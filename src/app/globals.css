@@ -223,6 +223,10 @@
   @media (min-width: 640px) {
     .day { font-size: 13px; }
   }
+  /* One month per row on a phone: big enough to hit the right day. */
+  @media (max-width: 639px) {
+    .months .day { aspect-ratio: 1.22; border-radius: 9px; font-size: 15px; }
+  }
   .day--weekend { background: none; color: var(--ink-mute); }
   .day--off { background: var(--cell-off); color: var(--ink); }
   .day--half { background: linear-gradient(315deg, var(--cell-off) 32%, var(--cell-empty) 32%); }

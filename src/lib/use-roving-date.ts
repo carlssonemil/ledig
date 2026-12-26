@@ -44,8 +44,9 @@ export function useRovingDate({ visible, all = visible, start, onLeave }: {
     const next = nextGridDate(all, from, e.key as ArrowKey)
     setStop(next)
     const button = buttons.current.get(next)
-    if (button) button.focus()
-    else {
+    button?.focus()
+    // Not drawn, or hidden: a hidden button can't take focus.
+    if (!button || document.activeElement !== button) {
       waiting.current = next
       onLeave?.(next)
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { accrualWindowForDate } from "./planning-utils"
+import { accrualWindowForDate, buildMonths, passedMonths } from "./planning-utils"
 
 describe("accrualWindowForDate", () => {
   it("returns the accrual year containing the date (April start)", () => {
@@ -37,5 +37,18 @@ describe("accrualWindowForDate with accrual day", () => {
     const w = accrualWindowForDate("2026-11-16", 6, 10)
     expect(accrualWindowForDate(w.end, 6, 10)).toEqual(w)
     expect(accrualWindowForDate("2027-06-10", 6, 10).start).toBe("2027-06-10")
+  })
+})
+
+describe("passedMonths", () => {
+  const april = buildMonths(2026, "accrual", { month: 4, day: 1 })
+  it("counts the months before the one with today", () => {
+    expect(passedMonths(april, "2026-04-30")).toBe(0)
+    expect(passedMonths(april, "2026-12-26")).toBe(8)
+    expect(passedMonths(april, "2027-03-01")).toBe(11)
+  })
+  it("none when today is in another year", () => {
+    expect(passedMonths(april, "2026-03-31")).toBe(0)
+    expect(passedMonths(april, "2027-04-01")).toBe(0)
   })
 })
