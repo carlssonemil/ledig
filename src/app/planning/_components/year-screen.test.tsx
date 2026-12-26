@@ -26,7 +26,7 @@ const dayMap: DayMap = Object.fromEntries(
 describe("YearGrid", () => {
   const grid = (o: Partial<ComponentProps<typeof YearGrid>> = {}) =>
     renderToStaticMarkup(
-      <YearGrid months={Array.from({ length: 12 }, (_, month) => ({ year: 2027, month }))} dayMap={dayMap} todayKey="2027-03-10" highlight={null} dimmed={false} onPickDate={nothing} onPointDate={nothing} {...o} />,
+      <YearGrid months={Array.from({ length: 12 }, (_, month) => ({ year: 2027, month }))} dayMap={dayMap} todayKey="2027-03-10" highlight={null} arriving={null} dimmed={false} onPickDate={nothing} onPointDate={nothing} {...o} />,
     )
   const cell = (html: string, date: string) => html.match(new RegExp(`<button[^>]*data-date="${date}"[^>]*>`))?.[0] ?? ""
 
@@ -44,6 +44,12 @@ describe("YearGrid", () => {
     const html = grid({ highlight: ["2027-07-12", "2027-07-13"] })
     expect(html.match(/day--hit/g)).toHaveLength(2)
     expect(html).toContain("months--focus")
+  })
+  it("newly planned days wait for their turn, and nothing moves otherwise", () => {
+    const html = grid({ arriving: new Map([["2027-07-12", 120], ["2027-07-13", 165]]) })
+    expect(html.match(/day--new/g)).toHaveLength(2)
+    expect(cell(html, "2027-07-13")).toContain("--delay:165ms")
+    expect(grid()).not.toMatch(/day--new|--delay|\benter\b/)
   })
 })
 

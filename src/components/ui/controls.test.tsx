@@ -62,8 +62,8 @@ describe("InlineError", () => {
 describe("KindTile", () => {
   it("shows that it's on with a tick, not only with colour", () => {
     const tile = (checked: boolean) => renderToStaticMarkup(<KindTile pool="stored" detail="3 kvar" checked={checked} faded onClick={nothing} />)
-    expect(tile(true)).toContain("<svg")
-    expect(tile(false)).not.toContain("<svg")
+    expect(tile(true)).toMatch(/<svg(?![^>]*opacity-0)/)
+    expect(tile(false)).toMatch(/<svg[^>]*opacity-0/)
     expect(tile(true)).toContain('aria-pressed="true"')
     expect(tile(true)).toContain("kind-stored")
   })

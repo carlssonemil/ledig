@@ -228,3 +228,10 @@ Spec: `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`. Plan with al
 - [ ] Later: drop `planned_days.is_half_day`. Google-only login.
 
 Review: every screen was checked in a browser against a local in-memory Postgres with made-up data. Not yet verified: Neon Auth, the Neon connection and the owner's real numbers.
+
+# Subtle animations (2026-12-26)
+
+Chosen from mockups: days one after another, toast rising, year and setup steps sliding, small controls, the landing page's year filling in, plus the palm swaying every 15 s. The rules are in `DESIGN.md` under Motion.
+
+- [x] Year screen, toast, setup, controls, landing page
+- [x] Checked in the browser with in-memory actions: plan, undo, year change, setup on a phone, reduced motion

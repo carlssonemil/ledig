@@ -1,8 +1,8 @@
 "use client"
 
-import { memo, useMemo } from "react"
+import { memo, useMemo, useState, type CSSProperties } from "react"
 import { Tooltip } from "@base-ui/react/tooltip"
-import { MONTHS_GRID, monthDates, MonthDays, MonthTitle } from "@/components/months"
+import { arrivalStyle, MONTHS_GRID, monthDates, MonthDays, MonthTitle, type Arriving } from "@/components/months"
 import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
@@ -19,6 +19,7 @@ type MonthProps = {
   todayKey: string
   /** The highlighted days in this month, joined, so that only months with a change are drawn again. */
   hits: string
+  arriving: Arriving | null
   /** The day that can be reached with Tab, when it's in this month. */
   tabDate: string | null
   register: (date: string, el: HTMLButtonElement | null) => void
@@ -27,7 +28,7 @@ type MonthProps = {
   onPoint: (date: string | null) => void
 }
 
-const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, tabDate, register, onFocusDate, onPick, onPoint }: MonthProps) {
+const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, arriving, tabDate, register, onFocusDate, onPick, onPoint }: MonthProps) {
   return (
     <div role="group" aria-label={`${MONTH_NAMES[range.month]} ${range.year}`}>
       <MonthTitle range={range} titleYear={titleYear} />
@@ -46,7 +47,8 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ta
               aria-label={dayLabel(date, info, todayKey)}
               aria-current={today ? "date" : undefined}
               aria-haspopup="dialog"
-              className={cn(dayClassName(dayLook(info), { today, past: date < todayKey }), hits.includes(date) && "day--hit")}
+              className={cn(dayClassName(dayLook(info), { today, past: date < todayKey }), hits.includes(date) && "day--hit", arriving?.has(date) && "day--new")}
+              style={arrivalStyle(arriving, date)}
               onClick={() => onPick(date)}
               onFocus={() => onFocusDate(date)}
               onKeyUp={(e) => movedByKey(e.key) && onPoint(date)}
@@ -64,12 +66,14 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, hits, ta
 })
 
 /** The twelve months. Every day can be pressed; the arrow keys move between days and Tab leaves the calendar. */
-export function YearGrid({ months, dayMap, todayKey, highlight, dimmed, onPickDate, onPointDate }: {
+export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed, onPickDate, onPointDate }: {
   months: MonthRange[]
   dayMap: DayMap
   todayKey: string
   /** The days of the vacation being pointed at. All other days step back. */
   highlight: string[] | null
+  /** Days that were just planned. */
+  arriving: Arriving | null
   /** Another year is loading. */
   dimmed: boolean
   onPickDate: (date: string) => void
@@ -78,13 +82,20 @@ export function YearGrid({ months, dayMap, todayKey, highlight, dimmed, onPickDa
   const visible = useMemo(() => months.flatMap(monthDates), [months])
   const { tabStop, register, onKeyDown, onFocusDate } = useRovingDate({ visible, start: todayKey })
 
+  // Another year comes in from the side it lies on. The first one is just there.
+  const first = visible[0]
+  const [shown, setShown] = useState({ first, from: 0 })
+  if (shown.first !== first) setShown({ first, from: first > shown.first ? 14 : -14 })
+
   return (
     <div
+      key={first}
       role="group"
       aria-label="Kalender"
       aria-busy={dimmed}
       onKeyDown={onKeyDown}
-      className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40")}
+      className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40", shown.from !== 0 && "enter")}
+      style={{ "--from-x": `${shown.from}px` } as CSSProperties}
     >
       {months.map((range) => {
         const prefix = monthDates(range)[0].slice(0, 8)
@@ -96,6 +107,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, dimmed, onPickDa
             dayMap={dayMap}
             todayKey={todayKey}
             hits={highlight?.filter((d) => d.startsWith(prefix)).join() ?? ""}
+            arriving={arriving}
             tabDate={tabStop?.startsWith(prefix) ? tabStop : null}
             register={register}
             onFocusDate={onFocusDate}

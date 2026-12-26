@@ -6,6 +6,7 @@ import { StaticMonths } from "@/components/months"
 import { buttonVariants } from "@/components/ui/button"
 import { VacationList } from "@/components/vacation-list"
 import { EXAMPLE_YEAR, exampleYear } from "@/lib/example-year"
+import { staggered } from "@/lib/stagger"
 import { currentYearStockholm } from "@/lib/stockholm"
 
 // Static page that shows the current year in the footer: refresh daily.
@@ -13,13 +14,14 @@ export const revalidate = 86400
 
 export default function LandingPage() {
   const { months, dayMap, periods } = exampleYear()
+  const arriving = staggered(periods.flatMap((p) => p.dates), { start: 250, longest: 1000 })
   return (
     <div className="mx-auto max-w-[1440px]">
       <TopBar>
         <Link href="/sign-in" className={buttonVariants({ variant: "quiet", size: "quiet", className: "-mr-3.5" })}>Logga in</Link>
       </TopBar>
       <Banner as="section" className="mt-0 px-[22px] pt-7 pb-[22px] sm:mt-0 sm:p-10">
-        <PalmBackdrop className="-right-16 -bottom-[min(150px,11.5vw)] hidden size-[min(600px,46vw)] md:block" />
+        <PalmBackdrop className="-right-16 -bottom-[min(150px,11.5vw)] palm-sway hidden size-[min(600px,46vw)] md:block" />
         <div className="relative grid justify-items-start gap-[18px] sm:gap-[26px]">
           <h1 className="max-w-[10ch] text-[42px] leading-[1.02] tracking-[-0.055em] sm:text-[64px]">Se hela årets ledighet på en gång.</h1>
           <p className="max-w-[34ch] text-[17px] leading-[1.45] sm:text-[19px] lg:max-w-[44ch]">
@@ -34,7 +36,7 @@ export default function LandingPage() {
             <p className="w-full text-[22px] font-semibold tracking-heading sm:w-auto">{EXAMPLE_YEAR}</p>
             <Legend eves halfDays />
           </div>
-          <StaticMonths months={months} dayMap={dayMap} />
+          <StaticMonths months={months} dayMap={dayMap} arriving={arriving} />
         </section>
         <section aria-labelledby="example">
           <h2 id="example" className="mb-4 text-[22px] leading-[34px]">Ett exempel</h2>

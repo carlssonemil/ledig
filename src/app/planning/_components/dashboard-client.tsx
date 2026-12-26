@@ -1,16 +1,18 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { setDayMarkAction } from "@/actions/day-marks"
 import { planRangeAction, saveVacationAction } from "@/actions/planned-days"
 import { saveSettingsAction } from "@/actions/settings"
 import { Swatch } from "@/components/ui/swatch"
+import type { Arriving } from "@/components/months"
 import { VacationList } from "@/components/vacation-list"
 import { eachDay } from "@/lib/date-key"
 import { lingering } from "@/lib/lingering"
 import { buildMonths } from "@/lib/planning-utils"
 import { derivePeriods, nextBreak, periodsInRange, windowBounds, type Period } from "@/lib/planning-view"
 import { balanceFor, upcomingExpiries } from "@/lib/pool-rules"
+import { staggered } from "@/lib/stagger"
 import { useTodayKey } from "@/lib/use-today-key"
 import { expiryLine, yearTitle } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
@@ -31,6 +33,10 @@ type OpenDialog = DialogRequest & { id: number; open: boolean }
 
 /** How long a vacation stays highlighted after the pointer has left it. */
 const LINGER_MS = 250
+/** Newly planned days wait until the dialog in front of them has almost faded out. */
+const ARRIVE_AFTER_MS = 120
+/** By then the last of them is in place. */
+const ARRIVED_MS = 1000
 
 const accrualOf = (s: YearData["settings"]) => ({ month: s.accrualMonth, day: s.accrualDay })
 
@@ -81,6 +87,14 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const spanOn = useMemo(() => new Map(periods.flatMap((p) => eachDay(p.start, p.end).map((d) => [d, p]))), [periods])
   const highlight = dialog?.open ? (dialog.kind === "edit" ? dialog.period.dates : null) : (pointed?.dates ?? null)
   const pointDate = useCallback((date: string | null) => pointer.set(date ? (spanOn.get(date) ?? null) : null), [pointer, spanOn])
+
+  // Forgotten once they are in place, so that they don't appear again when the year is left and shown again.
+  const [arriving, setArriving] = useState<Arriving | null>(null)
+  useEffect(() => {
+    if (!arriving) return
+    const timer = setTimeout(() => setArriving(null), ARRIVED_MS)
+    return () => clearTimeout(timer)
+  }, [arriving])
 
   // Focus goes back to what opened the dialog, or to a button that is always there when that is gone.
   const planButton = useRef<HTMLButtonElement>(null)
@@ -151,6 +165,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             dayMap={dayMap}
             todayKey={todayKey}
             highlight={highlight}
+            arriving={arriving}
             dimmed={loading !== null}
             onPickDate={onPickDate}
             onPointDate={pointDate}
@@ -189,6 +204,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             const result = await run(() => planRangeAction(input))
             if ("error" in result) return result.error
             closeDialog()
+            setArriving(staggered(result.days.map((d) => d.date), { start: ARRIVE_AFTER_MS }))
             showToast({
               text: `${input.label ?? "Ledigheten"} är planerad.`,
               undo: undo(() => saveVacationAction({ expected: result.days, next: [] })),
@@ -245,7 +261,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
           }}
         />
       )}
-      <Toast message={toast.message} onHide={hideToast} />
+      <Toast message={toast.message} onHide={hideToast} onGone={toast.remove} />
     </div>
   )
 }

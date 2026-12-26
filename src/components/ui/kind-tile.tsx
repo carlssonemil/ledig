@@ -20,7 +20,7 @@ export function KindTile({ pool, detail, checked, disabled, faded, onClick }: {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        `kind-${pool} grid justify-items-start gap-0.5 rounded-md px-2 py-2.5 text-left text-sm leading-tight font-medium transition-colors disabled:opacity-35 sm:px-3`,
+        `kind-${pool} grid justify-items-start gap-0.5 rounded-md px-2 py-2.5 text-left text-sm leading-tight font-medium transition-[background-color,color,box-shadow] disabled:opacity-35 sm:px-3`,
         checked
           ? "bg-[color-mix(in_srgb,var(--kind)_24%,var(--surface))] shadow-[inset_0_0_0_2px_var(--kind)]"
           : off
@@ -31,11 +31,15 @@ export function KindTile({ pool, detail, checked, disabled, faded, onClick }: {
       <span className="flex items-center gap-1.5">
         <span
           className={cn(
-            "grid size-[18px] shrink-0 place-items-center rounded-[5px]",
+            "grid size-[18px] shrink-0 place-items-center rounded-[5px] transition-[background-color,box-shadow]",
             off ? "shadow-[inset_0_0_0_2px_var(--cell-off)]" : "bg-(--kind) text-(--on-kind)",
           )}
         >
-          {checked && <Check aria-hidden strokeWidth={3.5} className="size-[13px]" />}
+          <Check
+            aria-hidden
+            strokeWidth={3.5}
+            className={cn("size-[13px] transition-[opacity,scale] ease-settle", !checked && "scale-[0.6] opacity-0")}
+          />
         </span>
         {KIND_WORDS[pool].title}
       </span>
