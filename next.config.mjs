@@ -2,6 +2,9 @@ import { withSentryConfig } from "@sentry/nextjs/config"
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Otherwise `next dev` writes an AGENTS.md. The guidance for agents is in CLAUDE.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Login and sign-up became one page when Google login came.
   redirects: async () => [{ source: "/sign-up", destination: "/sign-in", permanent: true }],
 }
