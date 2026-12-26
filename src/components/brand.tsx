@@ -20,5 +20,5 @@ export function TopBar({ children }: { children?: ReactNode }) {
 
 /** The big yellow palm in the banner of the public pages, cut off by the banner's edges. */
 export function PalmBackdrop({ className }: { className?: string }) {
-  return <TreePalm aria-hidden strokeWidth={1.1} className={cn("pointer-events-none absolute text-primary dark:opacity-35", className)} />
+  return <TreePalm aria-hidden strokeWidth={1.1} className={cn("palm pointer-events-none absolute text-primary dark:opacity-35", className)} />
 }

@@ -267,3 +267,14 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 - [x] 3. `PlanDialog`: "Visa förslag", "Visa kalendern", "Andra förslag", name and kinds, focus. `DashboardClient` passes the first and last date on screen.
 - [x] 4. `DESIGN.md`, `PRODUCT.md`, code map in `CLAUDE.md`.
 - [x] 5. `tsc`, tests, lint, build, and a check in the browser: light/dark, desktop/phone, keyboard.
+
+---
+
+# Page load animations and error pages (2026-12-26)
+
+Chosen from mockups: text rises first, then the colour arrives, on every page. Error pages: "Written in days".
+
+- [x] Year, landing, login, goodbye, setup, empty setup, privacy and terms
+- [x] Error pages with "404" and "OJ!" written in planned days
+- [x] Checked in a browser: each day appears once and never again after a change, 390px, reduced motion, setup steps
+- [x] tsc, tests, lint, build; DESIGN.md and CLAUDE.md

@@ -40,7 +40,7 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
   const choices = hasOwnVacationYear(accrual) ? viewChoices(year, view, accrual, todayKey) : null
 
   return (
-    <div className="mb-5 grid gap-2 sm:mb-6">
+    <div className="settle mb-5 grid gap-2 [--delay:40ms] sm:mb-6">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <div className="flex w-full items-center gap-0.5 sm:w-auto">
           <h2 aria-live="polite" className="mr-auto text-[22px] sm:mr-1.5">

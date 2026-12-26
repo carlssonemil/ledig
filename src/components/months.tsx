@@ -24,7 +24,7 @@ export function MonthDays({ range, children, className }: { range: MonthRange; c
   )
 }
 
-/** Days that appear one after another, and when, in ms. They need the class `day--new` and this style. */
+/** Days that appear one after another, and when, in ms. They need the class `day--new` and this style, and what follows them the class `settle`. */
 export type Arriving = ReadonlyMap<string, number>
 export const arrivalStyle = (arriving: Arriving | null | undefined, date: string): CSSProperties | undefined =>
   arriving?.has(date) ? ({ "--delay": `${arriving.get(date)}ms` } as CSSProperties) : undefined
@@ -32,7 +32,7 @@ export const arrivalStyle = (arriving: Arriving | null | undefined, date: string
 /** The year is only written out for months outside the year in the title. */
 export function MonthTitle({ range, titleYear }: { range: MonthRange; titleYear: number }) {
   return (
-    <p aria-hidden className="mb-2 text-sm font-semibold tracking-[-0.02em] sm:text-[15px]">
+    <p aria-hidden className="month-title mb-2 text-sm font-semibold tracking-[-0.02em] sm:text-[15px]">
       {MONTH_NAMES[range.month]}
       {range.year !== titleYear && <span className="font-medium text-ink-mute"> {range.year}</span>}
     </p>

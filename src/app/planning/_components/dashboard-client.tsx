@@ -33,7 +33,7 @@ type OpenDialog = DialogRequest & { id: number; open: boolean }
 
 /** How long a vacation stays highlighted after the pointer has left it. */
 const LINGER_MS = 250
-/** Newly planned days wait until the dialog in front of them has almost faded out. */
+/** Planned days wait until the dialog in front of them has almost faded out, or until the text of a new page is there. */
 const ARRIVE_AFTER_MS = 120
 /** By then the last of them is in place. */
 const ARRIVED_MS = 1000
@@ -92,8 +92,12 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const highlight = dialog?.open ? (dialog.kind === "edit" ? dialog.period.dates : null) : (pointed?.dates ?? null)
   const pointDate = useCallback((date: string | null) => pointer.set(date ? (spanOn.get(date) ?? null) : null), [pointer, spanOn])
 
+  // Planned days arrive with the page (`entrance`), and later when they have just been planned.
   // Forgotten once they are in place, so that they don't appear again when the year is left and shown again.
-  const [arriving, setArriving] = useState<Arriving | null>(null)
+  const [entrance] = useState<Arriving>(() =>
+    staggered(Object.keys(dayMap).filter((d) => dayMap[d].plannedPoolType && d >= startKey && d <= endKey), { start: ARRIVE_AFTER_MS }),
+  )
+  const [arriving, setArriving] = useState<Arriving | null>(entrance)
   useEffect(() => {
     if (!arriving) return
     const timer = setTimeout(() => setArriving(null), ARRIVED_MS)
@@ -178,14 +182,14 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         </div>
 
         <section aria-labelledby="vacations">
-          <h2 id="vacations" className="mb-4 text-[22px] leading-[34px]">Din ledighet</h2>
+          <h2 id="vacations" className="settle mb-4 text-[22px] leading-[34px] [--delay:80ms]">Din ledighet</h2>
           {listed.length > 0 ? (
-            <VacationList periods={listed} todayKey={todayKey} onHighlight={pointer.set} onOpen={(period) => openDialog({ kind: "edit", period })} />
+            <VacationList periods={listed} todayKey={todayKey} arriving={arriving === entrance ? arriving : null} onHighlight={pointer.set} onOpen={(period) => openDialog({ kind: "edit", period })} />
           ) : (
-            <p className="text-ink-mute">Tryck på en dag i kalendern för att planera din första ledighet.</p>
+            <p className="settle text-ink-mute [--delay:120ms]">Tryck på en dag i kalendern för att planera din första ledighet.</p>
           )}
           {expiries.length > 0 && (
-            <ul className="mt-3.5 grid gap-2 border-t border-hairline pt-4 text-[15px] text-ink-mute">
+            <ul className="settle mt-3.5 grid gap-2 border-t border-hairline pt-4 text-[15px] text-ink-mute [--delay:120ms]">
               {expiries.map((e) => (
                 <li key={e.poolId} className="flex items-baseline gap-2.5">
                   <Swatch kind={e.pool} className="size-[11px] rounded-[3px]" />
