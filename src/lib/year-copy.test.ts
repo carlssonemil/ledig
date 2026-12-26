@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, nextSentence, normalDaysNote, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
+import { dateSpan, daysLeftSentence, endingSentence, expiryLine, kindCount, legendParts, longDate, nextSentence, normalDaysNote, pastSentence, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
 
 describe("banner", () => {
   it.each([
@@ -10,6 +10,20 @@ describe("banner", () => {
     [-1, "Du har planerat 1 dag för mycket."],
     [-3, "Du har planerat 3 dagar för mycket."],
   ])("%s days left", (left, text) => expect(daysLeftSentence(left)).toBe(text))
+
+  it.each([
+    [7, 12, "7 av dem gäller till 31 december."],
+    [1, 12, "1 av dem gäller till 31 december."],
+    [7, 7, "De gäller till 31 december."],
+    [1, 1, "Den gäller till 31 december."],
+  ])("%s of %s days are about to be lost", (atRisk, left, text) => expect(endingSentence(atRisk, left, "2026-12-31")).toBe(text))
+
+  it.each([
+    [2, "2 vanliga dagar blev över 2026."],
+    [1, "1 vanlig dag blev över 2026."],
+    [0, "Du använde alla dina vanliga dagar 2026."],
+    [-1, "Du planerade 1 dag för mycket 2026."],
+  ])("%s days left when the year ended", (left, text) => expect(pastSentence(left, "2026")).toBe(text))
 
   it("tells about the next vacation", () => {
     expect(nextSentence({ kind: "upcoming", name: "Sommar", startKey: "2027-07-05", daysTo: 27 })).toBe("Sommar börjar om 27 dagar.")

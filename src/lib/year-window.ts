@@ -52,6 +52,14 @@ export function yearAfterViewSwitch(year: number, from: ViewMode, to: ViewMode, 
 const MONTHS_BEFORE = 1
 const MONTHS_AFTER = 3
 
+/** Days that expire until here are mentioned: the same months after the year as the planning dialog reaches. */
+export function expiryHorizon(endKey: string): string {
+  const [year, month] = endKey.split("-").map(Number)
+  const at = month - 1 + MONTHS_AFTER
+  const [y, m] = [year + Math.floor(at / 12), (at % 12) + 1]
+  return `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}`
+}
+
 /**
  * The months loaded for a year: both views (so switching needs no request) plus a margin, so that a vacation over
  * New Year can be planned and counted without changing year first.

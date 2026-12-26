@@ -8,13 +8,14 @@ const Item = ({ children }: { children: ReactNode }) => <li className="flex item
 
 /**
  * What the colours mean, with days left per kind. Saved and extra days with none left are only named when the year
- * has such days (`used`), and otherwise left out.
+ * has such days (`used`), and otherwise left out. A year that is over has no days left to count (`counts`).
  */
-export function Legend({ balance, used, eves, halfDays }: { balance: Balance; used: readonly PoolType[]; eves: boolean; halfDays: boolean }) {
+export function Legend({ balance, used, counts = true, eves, halfDays }: { balance: Balance; used: readonly PoolType[]; counts?: boolean; eves: boolean; halfDays: boolean }) {
+  const has = (k: PoolType) => k === "normal" || balance[k] !== 0
   return (
     <ul aria-label="Färgerna i kalendern" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-ink-mute sm:gap-x-[18px]">
-      {KINDS.filter((k) => k === "normal" || balance[k] !== 0 || used.includes(k)).map((k) => {
-        const left = k === "normal" || balance[k] !== 0 ? legendParts(k, balance[k]) : null
+      {KINDS.filter((k) => (counts ? has(k) : k === "normal") || used.includes(k)).map((k) => {
+        const left = counts && has(k) ? legendParts(k, balance[k]) : null
         return (
           <Item key={k}>
             <Swatch kind={k} />

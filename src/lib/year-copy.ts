@@ -44,6 +44,18 @@ export function daysLeftSentence(left: number): string {
   return left === 0 ? "Du har inga dagar kvar." : `Du har ${countDays(left)} kvar.`
 }
 
+/** Normal days that can't be used after the vacation year ends. */
+export function endingSentence(atRisk: number, left: number, endKey: string): string {
+  const which = atRisk < left ? `${formatDays(atRisk)} av dem` : atRisk === 1 ? "Den" : "De"
+  return `${which} gäller till ${longDate(endKey)}.`
+}
+
+/** How a vacation year that is over turned out. */
+export function pastSentence(left: number, year: string): string {
+  if (left < 0) return `Du planerade ${countDays(-left)} för mycket ${year}.`
+  return left === 0 ? `Du använde alla dina vanliga dagar ${year}.` : `${kindCount("normal", left)} ${dayWord(left)} blev över ${year}.`
+}
+
 export function nextSentence(next: NextBreak): string {
   if (next.kind === "none") return "Ingen ledighet är planerad."
   if (next.kind === "ongoing") return `${next.name} pågår till ${longDate(next.endKey)}.`

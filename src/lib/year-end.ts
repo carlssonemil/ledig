@@ -1,0 +1,35 @@
+import type { NextBreak } from "@/lib/planning-view"
+import { inclusiveDayCount, type AccrualWindow, type Balance } from "@/lib/pool-rules"
+import { daysLeftSentence, endingSentence, nextSentence, pastSentence } from "@/lib/year-copy"
+
+/** The last days of a vacation year, when days that are left are about to be lost: two months. */
+const ENDING_DAYS = 61
+
+export type YearPhase = "open" | "ending" | "past"
+
+export function yearPhase(window: AccrualWindow, todayKey: string): YearPhase {
+  if (window.end < todayKey) return "past"
+  return window.start <= todayKey && inclusiveDayCount(todayKey, window.end) <= ENDING_DAYS ? "ending" : "open"
+}
+
+/** The sentences in the yellow banner. */
+export function bannerText({ balance, window, year, todayKey, next, used }: {
+  balance: Balance
+  /** The vacation year the balance is counted for, and its name. */
+  window: AccrualWindow
+  year: string
+  todayKey: string
+  /** null when another year than the current one is shown. */
+  next: NextBreak | null
+  /** Vacation days planned in that vacation year, of any kind. */
+  used: number
+}): { title: string; detail: string | null } {
+  const phase = yearPhase(window, todayKey)
+  // Without any days it's rather a year before the user joined than one with everything left.
+  if (phase === "past") return { title: used > 0 ? pastSentence(balance.normal, year) : `Ingen semester är inlagd ${year}.`, detail: null }
+
+  const left = balance.normal + balance.stored + balance.extra
+  const title = daysLeftSentence(left)
+  if (phase === "ending" && balance.normal > 0) return { title, detail: endingSentence(balance.normal, left, window.end) }
+  return { title, detail: next && nextSentence(next) }
+}
