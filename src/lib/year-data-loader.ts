@@ -4,7 +4,9 @@ import type { DayMap } from "@/lib/day-map"
 import { getHolidaysForRange } from "@/lib/holidays"
 import { windowBounds } from "@/lib/planning-view"
 import type { PoolInfo } from "@/lib/pool-rules"
+import { withYearBatches } from "@/lib/saved-days"
 import type { Settings } from "@/lib/settings-row"
+import { todayStockholm } from "@/lib/stockholm"
 import { readMarks, readPlanned, readPools, type Query } from "@/lib/vacation-state"
 import { loadedMonths } from "@/lib/year-window"
 
@@ -26,7 +28,7 @@ export async function loadYearData(userId: string, settings: Settings, year: num
   const months = loadedMonths(year, { month: settings.accrualMonth, day: settings.accrualDay })
   const { startKey, endKey } = windowBounds(months)
 
-  const [pools, planned, marks, { holidays, failedYears }] = await Promise.all([
+  const [rows, planned, marks, { holidays, failedYears }] = await Promise.all([
     readPools(query, userId),
     readPlanned(query, userId),
     readMarks(query, userId, startKey, endKey),
@@ -36,7 +38,7 @@ export async function loadYearData(userId: string, settings: Settings, year: num
   return {
     settings,
     dayMap: buildDayMap({ months, settings, holidays, marks, planned }),
-    pools,
+    pools: withYearBatches(rows, { planned, settings, todayKey: todayStockholm() }),
     planned,
     holidayWarning:
       failedYears.length > 0

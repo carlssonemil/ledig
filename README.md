@@ -59,6 +59,7 @@ Only set in production, on Vercel:
   4. `2026-12-25-drop-half-day.sql` removes `planned_days.is_half_day`. It refuses to run before number 2. The version of the app from before Ledig doesn't work after it.
   5. `2026-12-26-login.sql` moves the accounts from Neon Auth into the schema `better_auth`. Everyone keeps their data and logs in again with Google. Databases that never had Neon Auth don't need it.
   6. `2026-12-26-annual-days.sql` adds `annual_days`, for days per year that change from one year to another. If the app is rolled back to a version from before it and someone changes their days per year there, earlier years get that number too.
+  7. `2026-12-26-saved-days.sql` adds what is needed to save leftover days: two settings, and which year a batch comes from. If the app is rolled back to a version from before it, days saved from a year look like any other batch, and are counted in both years.
 - **Start over:** `db/reset_db.sql` drops the app tables. Run `db/schema.sql` afterwards.
 
 Every migration can be run again without harm. They are applied by hand and never from scripts.

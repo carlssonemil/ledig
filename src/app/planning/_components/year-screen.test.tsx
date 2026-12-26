@@ -12,6 +12,10 @@ import { initials } from "./account-menu"
 import { CalendarBar, viewChoices } from "./calendar-bar"
 import { pressDay } from "./date-picker"
 import { YearGrid } from "@/components/year-grid"
+import { BatchFields } from "@/components/settings-fields/batch-fields"
+import type { SettingsInput } from "@/lib/settings-check"
+import { draftFrom } from "@/lib/settings-draft"
+import { SavedLine } from "./saved-line"
 import { YearBanner } from "./year-banner"
 
 const nothing = () => {}
@@ -103,6 +107,7 @@ describe("YearBanner", () => {
     const banner = (title: string, detail: string | null) => plain(renderToStaticMarkup(<YearBanner title={title} detail={detail} account={null} onPlan={nothing} />))
     expect(banner("Du har 9,5 dagar kvar.", null)).toBe("Ledig Du har 9,5 dagar kvar. Planera semester")
     expect(banner("Du har 1 dag kvar.", "Den gäller till 31 december.")).toBe("Ledig Du har 1 dag kvar. Den gäller till 31 december. Planera semester")
+    expect(plain(renderToStaticMarkup(<YearBanner title="Du har 7 dagar kvar." detail={null} account={null} onPlan={nothing} onSave={nothing} />))).toBe("Ledig Du har 7 dagar kvar. Planera semester Spara dagar")
   })
   it("the logo, on its yellow tile, and the account are above the yellow box", () => {
     const html = renderToStaticMarkup(<YearBanner title="Du har 4 dagar kvar." detail={null} account={<i>konto</i>} onPlan={nothing} />)
@@ -136,4 +141,37 @@ describe("initials", () => {
     expect(initials("  ", "kim@y.se")).toBe("K")
     expect(initials("", "")).toBe("?")
   })
+})
+
+describe("SavedLine", () => {
+  const line = (kind: "to-next" | "from-last" | "ask", days = 5) =>
+    plain(renderToStaticMarkup(<SavedLine line={{ year: 2026, days, kind }} title={String} onChange={nothing} onAnswer={async () => {}} />))
+  it("tells what happens to leftover days, or asks", () => {
+    expect(line("to-next")).toBe("5 dagar från 2026 sparas till 2027. Ändra")
+    expect(line("from-last", 1)).toBe("1 dag från 2026 är sparad. Ändra")
+    expect(line("ask")).toBe("Har du redan lagt in dagarna från 2026? Ja Nej, spara 5")
+  })
+})
+
+describe("BatchFields", () => {
+  const normal = { id: "n", poolType: "normal" as const, label: null, total: 25, annual: [], accrualDate: "2026-01-01", expiryDate: null }
+  const saved = { id: "year:2026", poolType: "stored" as const, label: "Från 2026", total: 5, accrualDate: "2027-01-01", expiryDate: "2031-12-31", savedFrom: 2026, followsYear: true }
+  const planned = eachDay("2026-06-01", "2026-06-18").map((date) => ({ id: date, date, label: null, poolId: "n", poolType: "normal" as const }))
+  const settings = { annualDays: 25, accrualMonth: 1, accrualDay: 1, workingDays: [1], halfDayRule: "none" as const, evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null }
+  const fields = (o: Partial<SettingsInput> = {}, autoSave = true) => {
+    const current = { pools: [normal, saved], planned }
+    const draft = { ...draftFrom(settings, current.pools, planned, "2026-12-26"), ...o }
+    return plain(renderToStaticMarkup(<BatchFields title="Sparade" autoSave={autoSave} draft={draft} onChange={nothing} current={current} todayKey="2026-12-26" />))
+  }
+  it("has the switch, the limit and what is saved", () => {
+    expect(fields()).toContain("Högst per år Semesterlagen tillåter dagar utöver 20. Ditt avtal kan säga något annat. − 5 +")
+    expect(fields()).toContain("Från 2026 5 dagar, sparas automatiskt")
+    expect(fields({ autoSaveLimit: 7 })).toContain("Från 2026 7 dagar, sparas automatiskt")
+  })
+  it("turned off, the limit and the days that would have been saved are gone", () => {
+    const off = fields({ autoSave: false })
+    expect(off).toContain("Spara dagar automatiskt")
+    expect(off).not.toMatch(/Högst per år|Från 2026/)
+  })
+  it("setup has no such questions", () => expect(fields({}, false)).not.toContain("automatiskt Vanliga"))
 })

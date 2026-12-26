@@ -47,3 +47,21 @@ describe("2026-12-26 migration for days per year", () => {
     expect(migration).not.toMatch(/\bDROP\b|\bDELETE FROM\b|\bUPDATE\b/i)
   })
 })
+
+describe("2026-12-26 migration for saved days", () => {
+  const migration = read("migrations/2026-12-26-saved-days.sql")
+  const schema = read("schema.sql")
+  const squeeze = (sql: string) => sql.replace(/\s+/g, " ")
+  it("adds the same columns and index as the schema", () => {
+    const columns = [...migration.matchAll(/ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (.*);/g)]
+    expect(columns).toHaveLength(4)
+    for (const [, name, column] of columns) expect(squeeze(table(schema, name)!)).toContain(` ${column},`)
+    const index = migration.match(/CREATE UNIQUE INDEX[\s\S]*?;/)![0]
+    expect(schema).toContain(index)
+  })
+  it("is one transaction, drops nothing and changes no rows", () => {
+    expect(migration).toMatch(/^BEGIN;$/m)
+    expect(migration.trimEnd()).toMatch(/COMMIT;$/)
+    expect(migration).not.toMatch(/\bDROP\b|\bDELETE FROM\b|\bUPDATE\b/i)
+  })
+})

@@ -3,12 +3,14 @@ import { Banner } from "@/components/banner"
 import { TopBar } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 
-export function YearBanner({ title, detail, account, onPlan, planRef }: {
+export function YearBanner({ title, detail, account, onPlan, onSave, planRef }: {
   /** See `bannerText`. */
   title: string
   detail: string | null
   account: ReactNode
   onPlan: () => void
+  /** Set when there are leftover days to save. */
+  onSave?: () => void
   planRef?: Ref<HTMLButtonElement>
 }) {
   return (
@@ -20,9 +22,17 @@ export function YearBanner({ title, detail, account, onPlan, planRef }: {
             <span className="sm:inline-block">{title}</span>
             {detail && <> <span className="sm:inline-block">{detail}</span></>}
           </h1>
-          <Button ref={planRef} variant="banner" onClick={onPlan} className="h-[54px] w-full px-[22px] md:h-[46px] md:w-auto">
-            Planera semester
-          </Button>
+          {/* The main button is first on a phone, and to the right when they stand side by side. */}
+          <div className="grid gap-2 md:flex md:flex-row-reverse">
+            <Button ref={planRef} variant="banner" onClick={onPlan} className="h-[54px] w-full px-[22px] md:h-[46px] md:w-auto">
+              Planera semester
+            </Button>
+            {onSave && (
+              <Button variant="quiet" onClick={onSave} className="h-[54px] w-full bg-[color-mix(in_srgb,currentColor_9%,transparent)] px-[22px] font-semibold tracking-[-0.02em] enabled:hover:bg-[color-mix(in_srgb,currentColor_15%,transparent)] md:h-[46px] md:w-auto">
+                Spara dagar
+              </Button>
+            )}
+          </div>
         </div>
       </Banner>
     </>

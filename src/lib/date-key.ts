@@ -24,3 +24,11 @@ export function eachDay(from: string, to: string): string[] {
   for (let k = from; k <= to; k = addDays(k, 1)) out.push(k)
   return out
 }
+
+/** The same day some months later, or the last day of a shorter month. */
+export function addMonths(key: string, n: number): string {
+  const [y, m, d] = key.split("-").map(Number)
+  const at = m - 1 + n
+  const [year, month] = [y + Math.floor(at / 12), (((at % 12) + 12) % 12) + 1]
+  return `${year}-${pad2(month)}-${pad2(Math.min(d, daysInMonth(year, month)))}`
+}

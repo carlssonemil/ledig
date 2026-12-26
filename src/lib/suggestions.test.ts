@@ -39,7 +39,7 @@ type Options = {
   planned?: PlannedEntry[]; marks?: Array<[string, DayMark]>; holidayWarning?: string; startKey?: string; endKey?: string
 }
 function setup({ year = 2027, today = `${year}-01-01`, settings: s, accrual = { month: 1, day: 1 }, pools = [pool("n", "normal", 25)], planned = [], marks = [], holidayWarning, ...bounds }: Options = {}) {
-  const settings = { workingDays: [1, 2, 3, 4, 5], halfDayRule: "before_all" as const, evesAreFullDaysOff: true, annualDays: 25, accrualMonth: accrual.month, accrualDay: accrual.day, ...s }
+  const settings = { workingDays: [1, 2, 3, 4, 5], halfDayRule: "before_all" as const, evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null, annualDays: 25, accrualMonth: accrual.month, accrualDay: accrual.day, ...s }
   const holidays = [year - 1, year, year + 1, year + 2].flatMap(holidaysOf)
   const dayMap = buildDayMap({ months: loadedMonths(year, accrual), settings, holidays, marks: new Map(marks), planned })
   return { data: { settings, dayMap, pools, planned, holidayWarning }, todayKey: today, startKey: bounds.startKey ?? `${year}-01-01`, endKey: bounds.endKey ?? `${year}-12-31` }

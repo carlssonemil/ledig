@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseDate, parseLabel, parseRestore, parseSettingsInput, parseUuid, parseVacationDays, parseYear } from "./validation"
+import { parseDate, parseLabel, parseLeftover, parseRestore, parseSettingsInput, parseUuid, parseVacationDays, parseYear } from "./validation"
 
 const settings = (input: unknown) => parseSettingsInput(input as Parameters<typeof parseSettingsInput>[0], "2026-12-26")
 const valid = {
@@ -9,6 +9,8 @@ const valid = {
   workingDays: [1, 2, 3, 4, 5],
   halfDayRule: "before_all",
   evesAreFullDaysOff: false,
+  autoSave: true,
+  autoSaveLimit: null,
   batches: [],
   removed: [],
 }
@@ -81,8 +83,8 @@ describe("parseSettingsInput", () => {
   it("reads batches; the name and date are optional", () => {
     const r = run(batch, { ...batch, id, poolType: "stored", label: "Från 2025", dayCount: 4.5, expiryDate: "2030-12-31" })
     expect(r.ok && r.value.batches).toEqual([
-      { id: null, poolType: "extra", label: null, dayCount: 2, expiryDate: null },
-      { id, poolType: "stored", label: "Från 2025", dayCount: 4.5, expiryDate: "2030-12-31" },
+      { id: null, poolType: "extra", label: null, dayCount: 2, expiryDate: null, follows: false },
+      { id, poolType: "stored", label: "Från 2025", dayCount: 4.5, expiryDate: "2030-12-31", follows: false },
     ])
   })
   it("rejects bad batches", () => {
@@ -127,5 +129,26 @@ describe("parseRestore", () => {
     for (const bad of ["x", [null], [{ date: "2027-02-30", poolId, level: 1 }], [{ date: "2027-07-12", poolId: "n", level: 1 }], [{ date: "2027-07-12", poolId, level: 1.5 }]]) {
       expect(parseRestore(bad).ok).toBe(false)
     }
+  })
+})
+
+describe("saving leftover days", () => {
+  const batch = { id: "year:2026", poolType: "stored", label: "Från 2026", dayCount: 5, expiryDate: "2031-12-31", follows: true }
+  it("a batch without a row is known by its year", () => {
+    expect(settings({ ...valid, batches: [batch] })).toMatchObject({ ok: true, value: { batches: [batch] } })
+    expect(settings({ ...valid, removed: ["year:2026"] })).toMatchObject({ ok: true, value: { removed: ["year:2026"] } })
+    expect(settings({ ...valid, batches: [{ ...batch, id: "year:26" }] }).ok).toBe(false)
+  })
+  it("the switch and the limit", () => {
+    expect(settings({ ...valid, autoSave: false, autoSaveLimit: 7 })).toMatchObject({ ok: true, value: { autoSave: false, autoSaveLimit: 7 } })
+    for (const bad of [{ autoSave: "yes" }, { autoSaveLimit: -1 }, { autoSaveLimit: 2.5 }, { autoSaveLimit: undefined }]) expect(settings({ ...valid, ...bad }).ok).toBe(false)
+  })
+  it("a decision by hand, or none", () => {
+    const run = (to: unknown, year: unknown = 2026) => parseLeftover({ year, to } as never)
+    const to = { days: 5, expiryDate: null, follows: false }
+    expect(run(to)).toEqual({ ok: true, value: { year: 2026, to } })
+    expect(run(null)).toEqual({ ok: true, value: { year: 2026, to: null } })
+    for (const bad of [undefined, { ...to, days: 1.5 }, { ...to, days: -1 }, { ...to, expiryDate: "x" }, { ...to, follows: 1 }]) expect(run(bad).ok).toBe(false)
+    expect(run(to, "2026").ok).toBe(false)
   })
 })

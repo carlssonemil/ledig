@@ -7,10 +7,10 @@ import { eachDay } from "@/lib/date-key"
 import { createDayClassifier } from "@/lib/day-calendar"
 import type { PoolType } from "@/lib/day-map"
 import { getHolidaysForRange } from "@/lib/holidays"
-import { assignDays, inclusiveDayCount, MAX_RANGE_DAYS, PLAN_ORDER } from "@/lib/pool-rules"
+import { assignDays, inclusiveDayCount, MAX_RANGE_DAYS, PLAN_ORDER, type PoolInfo } from "@/lib/pool-rules"
 import { parseDate, parseLabel, parseRestore, parseVacationDays, POOL_TYPES } from "@/lib/validation"
 import { resolveVacationEdit, type Restore, type VacationDay } from "@/lib/vacation-edit"
-import { lockVacationState, readMarks } from "@/lib/vacation-state"
+import { ensureYearBatches, lockVacationState, readMarks } from "@/lib/vacation-state"
 
 export interface PlanRangeInput {
   from: string
@@ -23,13 +23,15 @@ export interface PlanRangeInput {
 const GENERIC_ERROR = "Något gick fel. Försök igen om en stund."
 const NO_PROFILE = "Slutför uppsättningen av din semester först."
 
-async function writeDays(tx: Tx, userId: string, days: Array<{ date: string; poolId: string; label: string | null }>) {
+/** Saves the days. A batch that has no row yet gets one first. */
+async function writeDays(tx: Tx, userId: string, pools: PoolInfo[], days: Array<{ date: string; poolId: string; label: string | null }>) {
   if (days.length === 0) return
+  const ids = await ensureYearBatches(tx.query, userId, pools, days.map((d) => d.poolId))
   await tx.query(
     `INSERT INTO planned_days (user_id, pool_id, date, label)
      SELECT $1, t.pool_id, t.date, t.label FROM unnest($2::uuid[], $3::date[], $4::text[]) AS t(pool_id, date, label)
      ON CONFLICT (user_id, date) DO UPDATE SET pool_id = EXCLUDED.pool_id, label = EXCLUDED.label`,
-    [userId, days.map((d) => d.poolId), days.map((d) => d.date), days.map((d) => d.label)],
+    [userId, days.map((d) => ids.get(d.poolId) ?? d.poolId), days.map((d) => d.date), days.map((d) => d.label)],
   )
 }
 
@@ -71,7 +73,7 @@ export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true
       const { assignments, missing } = assignDays(dates.map((date) => ({ date, poolTypes })), pools, planned, accrual)
       if (missing.length > 0) return { error: `Dagarna räcker till ${assignments.length} av ${dates.length}. Välj en kortare period.` }
 
-      await writeDays(tx, userId, assignments.map((a) => ({ ...a, label: label.value })))
+      await writeDays(tx, userId, pools, assignments.map((a) => ({ ...a, label: label.value })))
       return { ok: true as const, days: assignments.map((a) => ({ date: a.date, poolType: a.poolType, label: label.value })) }
     })
   } catch (e) {
@@ -109,7 +111,7 @@ export async function saveVacationAction(
       if (result.remove.length > 0) {
         await tx.query(`DELETE FROM planned_days WHERE user_id = $1 AND date = ANY($2::date[])`, [userId, result.remove])
       }
-      await writeDays(tx, userId, result.write)
+      await writeDays(tx, userId, pools, result.write)
       return { ok: true as const, restore: result.restore }
     })
   } catch (e) {

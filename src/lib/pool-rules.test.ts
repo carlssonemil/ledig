@@ -26,7 +26,7 @@ const days = (poolTypes: PoolType[], ...dates: string[]) => dates.map((date) => 
 const usage = (poolId: string, ...dates: string[]) => dates.map((date) => ({ poolId, date }))
 
 describe("kindsWithDaysLeft", () => {
-  const kinds = (pools: PoolInfo[], ...used: ReturnType<typeof usage>) => [...kindsWithDaysLeft(pools, used, "2027-05-10")]
+  const kinds = (pools: PoolInfo[], ...used: ReturnType<typeof usage>) => [...kindsWithDaysLeft(pools, used, "2027-05-10", JAN)]
   it("counts batches that haven't expired", () => {
     expect(kinds([pool(), pool({ id: "e", poolType: "extra", expiryDate: "2027-05-09" })])).toEqual(["stored"])
     expect(kinds([pool({ expiryDate: "2027-05-10" })])).toEqual(["stored"])
@@ -86,15 +86,15 @@ describe("assignDays", () => {
     const used = [...usage("n", ...eachDay("2026-05-01", "2026-05-24")), ...usage("n", ...eachDay("2027-05-01", "2027-05-25"))]
     const r = assignDays(days(["normal"], "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05", "2027-01-07"), raised, used, JAN)
     expect(r.assignments.map((a) => a.date)).toEqual(["2026-12-30", "2027-01-04", "2027-01-05"])
-    expect(balanceFor(raised, used, { start: "2026-01-01", end: "2026-12-31" }, "2026-12-26").normal).toBe(1)
-    expect(balanceFor(raised, used, { start: "2027-01-01", end: "2027-12-31" }, "2026-12-26").normal).toBe(2)
+    expect(balanceFor(raised, used, { start: "2026-01-01", end: "2026-12-31" }, "2026-12-26", JAN).normal).toBe(1)
+    expect(balanceFor(raised, used, { start: "2027-01-01", end: "2027-12-31" }, "2026-12-26", JAN).normal).toBe(2)
     expect(balanceOn(raised, used, "2027-06-01", JAN).normal).toBe(2)
   })
   it("a batch added late in the year pays for days before that", () => {
     const pools = [normal(), pool({ accrualDate: "2026-12-26" })]
     expect(assignDays(days(["stored"], "2026-11-02"), pools, [], JAN).assignments[0]?.poolId).toBe("s")
     expect(balanceOn(pools, [], "2026-11-02", JAN).stored).toBe(5)
-    expect(balanceFor(pools, [], { start: "2026-01-01", end: "2026-12-31" }, "2026-12-26").stored).toBe(5)
+    expect(balanceFor(pools, [], { start: "2026-01-01", end: "2026-12-31" }, "2026-12-26", JAN).stored).toBe(5)
   })
   it("uses normal days before saved ones, unless the saved ones expire before the vacation year ends", () => {
     const kind = (date: string, expiryDate: string | null, accrual = JAN) =>
@@ -124,17 +124,17 @@ describe("balanceFor", () => {
   it("counts normal days in the window and saved and extra days over all time", () => {
     const pools = [normal(), pool({ total: 4.5 }), pool({ id: "e", poolType: "extra", total: 2 })]
     const used = [...usage("n", "2026-03-31", "2026-04-01", "2027-03-31", "2027-04-01"), ...usage("s", "2026-02-02", "2026-05-05", "2026-05-06", "2026-05-07"), ...usage("e", "2026-06-01")]
-    expect(balanceFor(pools, used, window, "2026-11-16")).toEqual({ normal: 23, stored: 0.5, extra: 1 })
+    expect(balanceFor(pools, used, window, "2026-11-16", APRIL)).toEqual({ normal: 23, stored: 0.5, extra: 1 })
   })
   it("ignores batches that expired before the later of its start and today", () => {
     const pools = [pool({ id: "b", expiryDate: "2026-11-15" }), pool({ id: "c", expiryDate: "2026-11-16", total: 3 })]
-    expect(balanceFor(pools, [], window, "2026-11-16").stored).toBe(3)
+    expect(balanceFor(pools, [], window, "2026-11-16", APRIL).stored).toBe(3)
     const future = [pool({ expiryDate: "2027-05-01", total: 4 })]
-    expect(balanceFor(future, [], { start: "2027-04-01", end: "2028-03-31" }, "2026-11-16").stored).toBe(4)
-    expect(balanceFor(future, [], { start: "2027-06-01", end: "2028-05-31" }, "2026-11-16").stored).toBe(0)
+    expect(balanceFor(future, [], { start: "2027-04-01", end: "2028-03-31" }, "2026-11-16", APRIL).stored).toBe(4)
+    expect(balanceFor(future, [], { start: "2027-06-01", end: "2028-05-31" }, "2026-11-16", APRIL).stored).toBe(0)
   })
   it("goes below zero when more is planned than there is", () => {
-    expect(balanceFor([normal(1)], usage("n", "2026-05-05", "2026-05-06"), window, "2026-11-16").normal).toBe(-1)
+    expect(balanceFor([normal(1)], usage("n", "2026-05-05", "2026-05-06"), window, "2026-11-16", APRIL).normal).toBe(-1)
   })
 })
 
@@ -181,7 +181,7 @@ describe("upcomingExpiries", () => {
       pool({ id: "never" }),
       normal(),
     ]
-    expect(upcomingExpiries(pools, [...usage("a", "2026-05-05"), ...usage("used", "2026-05-06")], "2026-11-18")).toEqual([
+    expect(upcomingExpiries(pools, [...usage("a", "2026-05-05"), ...usage("used", "2026-05-06")], "2026-11-18", JAN)).toEqual([
       { poolId: "e", pool: "extra", date: "2026-11-18", left: 1 },
       { poolId: "a", pool: "stored", date: "2027-03-31", left: 2 },
       { poolId: "b", pool: "stored", date: "2027-03-31", left: 2 },

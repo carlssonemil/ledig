@@ -27,7 +27,7 @@ export default function PrivacyPage() {
             ger Ledig för inloggningen. Ledig kan inte se ditt lösenord eller något annat i ditt Google-konto.
           </li>
           <li><b>Det du planerar:</b> dina semesterdagar, vad du kallar dem och dagar du har markerat.</li>
-          <li><b>Dina inställningar:</b> antal dagar, när semesteråret börjar, dina arbetsdagar och dina sparade och extra dagar.</li>
+          <li><b>Dina inställningar:</b> antal dagar, när semesteråret börjar, dina arbetsdagar, dina sparade och extra dagar och om dagar ska sparas automatiskt.</li>
           <li>
             <b>För varje inloggning:</b> när den gjordes, din IP-adress och vilken webbläsare du använder. IP-adresser används också
             för att stoppa för många inloggningsförsök.

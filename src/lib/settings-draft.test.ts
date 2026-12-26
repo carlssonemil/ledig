@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { mergeAnnual } from "./annual-days"
 import type { PoolInfo } from "./pool-rules"
-import { changeStart, draftFrom } from "./settings-draft"
+import { changeStart, draftFrom, followingDays } from "./settings-draft"
 import type { Settings } from "./settings-row"
 
-const settings: Settings = { annualDays: 25, accrualMonth: 1, accrualDay: 31, workingDays: [1, 2], halfDayRule: "none", evesAreFullDaysOff: true }
+const settings: Settings = { annualDays: 25, accrualMonth: 1, accrualDay: 31, workingDays: [1, 2], halfDayRule: "none", evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null }
 const pool = (id: string, poolType: PoolInfo["poolType"], total: number): PoolInfo => ({ id, poolType, label: id, total, accrualDate: "2026-01-01", expiryDate: null })
 
 describe("draftFrom", () => {
@@ -79,5 +79,25 @@ describe("changeStart", () => {
     const april = changeStart(draft, { month: 4 }, TODAY, current)
     expect(april.annual).toEqual([row(2026, 25), row(2027, 31)])
     expect(changeStart(april, { month: 1 }, TODAY, current).annual).toEqual(draft.annual)
+  })
+})
+
+describe("batches saved from a year", () => {
+  const normal = pool("n", "normal", 25)
+  const planned = Array.from({ length: 18 }, (_, i) => `2026-06-${String(i + 1).padStart(2, "0")}`).map((date) => ({ id: date, date, label: null, poolId: "n", poolType: "normal" as const }))
+  const saved = (o: Partial<PoolInfo> = {}): PoolInfo => ({ ...pool("y", "stored", 5), accrualDate: "2027-01-01", savedFrom: 2026, followsYear: true, ...o })
+  const now = { ...settings, accrualDay: 1 }
+  it("are in the draft, unless nothing is saved", () => {
+    expect(draftFrom(now, [normal, saved()], planned, "2026-12-26").batches).toMatchObject([{ id: "y", dayCount: 5, follows: true }])
+    expect(draftFrom(now, [normal, saved({ followsYear: false })], planned, "2026-12-26").batches).toMatchObject([{ follows: false }])
+    expect(draftFrom(now, [normal, saved({ followsYear: false, total: 0 })], planned, "2026-12-26").batches).toEqual([])
+  })
+  it("show what the draft would give, but an ended year keeps what it has", () => {
+    const current = { pools: [normal, saved()], planned }
+    const draft = draftFrom(now, current.pools, planned, "2026-12-26")
+    const days = (change: Partial<typeof draft>, today = "2026-12-26") => followingDays({ ...draft, ...change }, saved(), current, today)
+    expect([days({}), days({ autoSaveLimit: 6 }), days({ autoSave: false })]).toEqual([5, 6, 0])
+    expect(days({ annual: [{ fromYear: 2026, days: 24 }, { fromYear: 2027, days: 24 }] })).toBe(4)
+    expect(days({ autoSave: false }, "2027-01-05")).toBe(5)
   })
 })

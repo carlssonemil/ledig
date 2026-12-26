@@ -26,6 +26,8 @@ const start = (todayKey: string): SettingsInput => ({
   workingDays: [...DEFAULT_WORKING_DAYS],
   halfDayRule: "none",
   evesAreFullDaysOff: true,
+  autoSave: true,
+  autoSaveLimit: null,
   batches: [],
   removed: [],
 })

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom"
 import { NumberField } from "@/components/ui/number-field"
 import { Select } from "@/components/ui/select"
 import { MONTH_NAMES } from "@/lib/calendar-names"
-import { lowestDays } from "@/lib/settings-check"
+import { lowestDays, lowestNote } from "@/lib/settings-check"
 import { changeStart, daysInAnyYear } from "@/lib/settings-draft"
 import { MAX_ANNUAL_DAYS } from "@/lib/validation"
 import { yearTitle } from "@/lib/year-copy"
@@ -32,7 +32,7 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
       <Row key={index}>
         <div>
           <p className="font-medium">{name}</p>
-          {lowest > 0 && annual[index].days <= lowest && <Help>Du har redan planerat {lowest} av dem.</Help>}
+          {lowest > 0 && annual[index].days <= lowest && <Help>{lowestNote(draft, index, current)}</Help>}
           {together && (
             <button type="button" className="text-sm leading-[1.4] text-ink-mute underline underline-offset-3 hover:text-ink" onClick={split}>
               Annat antal i år

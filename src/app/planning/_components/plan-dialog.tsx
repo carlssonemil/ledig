@@ -10,12 +10,12 @@ import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
 import type { DayMark, MonthRange, PoolType } from "@/lib/day-map"
 import { markAction } from "@/lib/day-marks"
-import { expiringGoFirst, kindsWithDaysLeft, PLAN_ORDER } from "@/lib/pool-rules"
+import { expiringGoFirst, kindsWithDaysLeft, PLAN_ORDER, usableFrom } from "@/lib/pool-rules"
 import { leftFor, planHeadline, previewPlan } from "@/lib/plan-preview"
 import { suggestVacations, type Suggestion } from "@/lib/suggestions"
 import { useSubmit } from "@/lib/use-submit"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
-import { countDays, KIND_WORDS, KINDS, longDate } from "@/lib/year-copy"
+import { countDays, KIND_WORDS, KINDS, longDate, shortDate } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { DatePicker, type PickedRange } from "./date-picker"
 import { SuggestionIcon, SuggestionList } from "./suggestion-list"
@@ -84,7 +84,7 @@ export function PlanDialog({ open, date, start, shown, data: latest, months, tod
   const left = leftFor(range, start, pools, planned, accrual)
 
   // Empty kinds are left out. A batch that only isn't valid on the picked days stays, so that nothing jumps.
-  const withDays = kindsWithDaysLeft(pools, planned, todayKey)
+  const withDays = kindsWithDaysLeft(pools, planned, todayKey, accrual)
   const kinds = KINDS.filter((k) => k === "normal" || withDays.has(k) || left[k] > 0)
   const goesFirst =
     use.includes("stored") && expiringGoFirst(pools, planned, range?.from ?? start, accrual)
@@ -101,7 +101,10 @@ export function PlanDialog({ open, date, start, shown, data: latest, months, tod
     if (next.some((k) => left[k] > 0)) setUse(next)
   }
   const detailOf = (kind: PoolType) => {
-    if (left[kind] === 0) return "inga kvar"
+    if (left[kind] === 0) {
+      const from = usableFrom(pools, planned, range?.to ?? range?.from ?? start, kind, accrual)
+      return from ? `från ${shortDate(from)}` : "inga kvar"
+    }
     if (!use.includes(kind)) return "används inte"
     const took = preview?.took[kind] ?? 0
     if (took > left[kind]) return `tar ${took}`

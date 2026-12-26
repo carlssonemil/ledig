@@ -4,6 +4,7 @@ import type { PoolType } from "@/lib/day-map"
 import type { HalfDayRule } from "@/lib/holidays"
 import { MAX_RANGE_DAYS } from "@/lib/pool-rules"
 import { MAX_BATCHES, type BatchDraft, type SettingsInput } from "@/lib/settings-check"
+import type { Leftover } from "@/lib/saved-days"
 import type { Restore, VacationDay } from "@/lib/vacation-edit"
 
 /** Typed result of a validator: a value, or a Swedish error message safe to show the user. */
@@ -30,6 +31,11 @@ export function parseDate(value: unknown, name = "Datumet"): Parsed<string> {
 
 export function parseUuid(value: unknown, name = "Raden"): Parsed<string> {
   return typeof value === "string" && UUID.test(value) ? ok(value) : fail(`${name} är ogiltigt.`)
+}
+
+/** A batch of saved or extra days: its row, or the year of one that has no row yet. */
+function parseBatchId(value: unknown): Parsed<string> {
+  return typeof value === "string" && /^year:\d{4}$/.test(value) ? ok(value) : parseUuid(value)
 }
 
 export function parseInteger(value: unknown, min: number, max: number, name: string): Parsed<number> {
@@ -116,7 +122,7 @@ export const MAX_ANNUAL_DAYS = 366
 
 /** A batch of saved or extra days. Half days are let through here: checkSettings only allows them unchanged. */
 function parseBatch(input: Partial<Record<keyof BatchDraft, unknown>> | null | undefined): Parsed<BatchDraft> {
-  const id = input?.id === null || input?.id === undefined ? ok(null) : parseUuid(input.id)
+  const id = input?.id === null || input?.id === undefined ? ok(null) : parseBatchId(input.id)
   if (!id.ok) return id
   const poolType = parseOneOf(input?.poolType, ["stored", "extra"] as const, "Typen")
   if (!poolType.ok) return poolType
@@ -126,7 +132,7 @@ function parseBatch(input: Partial<Record<keyof BatchDraft, unknown>> | null | u
   if (!dayCount.ok) return dayCount
   const expiryDate = parseOptionalDate(input?.expiryDate, "Datumet")
   if (!expiryDate.ok) return expiryDate
-  return ok({ id: id.value, poolType: poolType.value, label: label.value, dayCount: dayCount.value, expiryDate: expiryDate.value })
+  return ok({ id: id.value, poolType: poolType.value, label: label.value, dayCount: dayCount.value, expiryDate: expiryDate.value, follows: input?.follows === true })
 }
 
 /** Everything settings and setup save. Feb 29 is a valid start (clamped to Feb 28 in non-leap years). */
@@ -158,6 +164,10 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
   if (!halfDayRule.ok) return halfDayRule
   const evesAreFullDaysOff = parseBoolean(input.evesAreFullDaysOff, "Inställningen för aftnar")
   if (!evesAreFullDaysOff.ok) return evesAreFullDaysOff
+  const autoSave = parseBoolean(input.autoSave, "Inställningen för sparade dagar")
+  if (!autoSave.ok) return autoSave
+  const autoSaveLimit = input.autoSaveLimit === null ? ok(null) : parseInteger(input.autoSaveLimit, 0, MAX_ANNUAL_DAYS, "Högst per år")
+  if (!autoSaveLimit.ok) return autoSaveLimit
 
   if (!Array.isArray(input.batches) || input.batches.length > MAX_BATCHES) return fail("Ogiltiga sparade eller extra dagar.")
   const batches: BatchDraft[] = []
@@ -171,7 +181,7 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
   if (!Array.isArray(input.removed) || input.removed.length > MAX_BATCHES) return fail("Ogiltiga sparade eller extra dagar.")
   const removed: string[] = []
   for (const item of input.removed) {
-    const id = parseUuid(item)
+    const id = parseBatchId(item)
     if (!id.ok) return id
     if (batches.some((b) => b.id === id.value)) return fail("Ogiltiga sparade eller extra dagar.")
     removed.push(id.value)
@@ -184,7 +194,24 @@ export function parseSettingsInput(input: Partial<Record<keyof SettingsInput, un
     workingDays: [...new Set(wd as number[])].sort((a, b) => a - b),
     halfDayRule: halfDayRule.value,
     evesAreFullDaysOff: evesAreFullDaysOff.value,
+    autoSave: autoSave.value,
+    autoSaveLimit: autoSaveLimit.value,
     batches,
     removed,
   })
+}
+
+/** How many days to save from a vacation year. `to` is null when undoing the first decision. */
+export function parseLeftover(input: { year?: unknown; to?: unknown } | null | undefined): Parsed<{ year: number; to: Leftover | null }> {
+  const year = parseYear(input?.year)
+  if (!year.ok) return year
+  if (input?.to === null) return ok({ year: year.value, to: null })
+  const to = (input?.to ?? {}) as Partial<Record<keyof Leftover, unknown>>
+  const days = parseInteger(to.days, 0, MAX_ANNUAL_DAYS, "Antal dagar")
+  if (!days.ok) return days
+  const expiryDate = parseOptionalDate(to.expiryDate, "Datumet")
+  if (!expiryDate.ok) return expiryDate
+  const follows = parseBoolean(to.follows, "Valet")
+  if (!follows.ok) return follows
+  return ok({ year: year.value, to: { days: days.value, expiryDate: expiryDate.value, follows: follows.value } })
 }

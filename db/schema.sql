@@ -3,7 +3,7 @@
 -- Existing installs: run db/migrations/2026-11-16-hardening.sql to add the constraints, indexes and
 -- triggers below to tables that already exist (CREATE TABLE IF NOT EXISTS does not alter them), then
 -- the other files in db/migrations in order: ledig, holidays, drop-half-day (all 2026-12-25), login,
--- annual-days (both 2026-12-26).
+-- annual-days, saved-days (all 2026-12-26).
 
 -- The login. Better Auth (src/lib/auth/server.ts) decides the names of these tables and columns.
 CREATE SCHEMA IF NOT EXISTS better_auth;
@@ -87,6 +87,8 @@ CREATE TABLE IF NOT EXISTS user_settings (
   half_days_enabled         BOOL NOT NULL DEFAULT FALSE,
   half_day_rule_description TEXT DEFAULT 'before_all',
   eves_are_full_days_off    BOOL NOT NULL DEFAULT TRUE,
+  auto_save                 BOOL NOT NULL DEFAULT TRUE,
+  auto_save_limit           INT CONSTRAINT user_settings_auto_save_limit_check CHECK (auto_save_limit >= 0),
   onboarding_complete       BOOL NOT NULL DEFAULT FALSE,
   created_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -110,6 +112,10 @@ CREATE TABLE IF NOT EXISTS vacation_day_pools (
   day_count    NUMERIC(5,1) NOT NULL DEFAULT 0 CONSTRAINT vacation_day_pools_day_count_check CHECK (day_count >= 0),
   accrual_date DATE NOT NULL,
   expiry_date  DATE,
+  -- The vacation year (the calendar year it starts in) the days were saved from.
+  saved_from   INT,
+  -- The number follows what is left in that year. day_count is then only what it was when the row was written.
+  follows_year BOOL NOT NULL DEFAULT FALSE,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -146,6 +152,9 @@ CREATE INDEX IF NOT EXISTS planned_days_pool_id_idx ON planned_days (pool_id);
 -- Exactly one normal pool per user.
 CREATE UNIQUE INDEX IF NOT EXISTS vacation_day_pools_one_normal_per_user
   ON vacation_day_pools (user_id) WHERE pool_type = 'normal';
+-- One batch per vacation year.
+CREATE UNIQUE INDEX IF NOT EXISTS vacation_day_pools_one_saved_per_year
+  ON vacation_day_pools (user_id, saved_from) WHERE saved_from IS NOT NULL;
 
 DROP TRIGGER IF EXISTS user_settings_set_updated_at ON user_settings;
 CREATE TRIGGER user_settings_set_updated_at BEFORE UPDATE ON user_settings
