@@ -19,6 +19,18 @@ const accrualOf = (data: YearData): Accrual => ({ month: data.settings.accrualMo
 
 const urlOf = ({ year, view }: YearWindow) => `${window.location.pathname}?${new URLSearchParams({ year: String(year), view })}`
 
+function windowFromUrl(accrual: Accrual, todayKey: string): YearWindow {
+  const params = new URLSearchParams(window.location.search)
+  const view = parseView(params.get("view"), accrual)
+  return { year: parseYearParam(params.get("year")) ?? defaultYear(view, accrual, todayKey), view }
+}
+
+/**
+ * What was last shown for the data a page came with. When someone leaves and comes back with Back or Forward, Next.js
+ * shows the page with the same data as the first time, without the changes made since.
+ */
+const lastShown = new WeakMap<YearData, Shown>()
+
 /**
  * The year on screen. Changes are saved one at a time and the year is read again after each, so nothing is ever
  * guessed in the browser. Every read has a number and only the newest one is shown.
@@ -30,24 +42,32 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
   /** Called when the browser's Back or Forward changes the year. */
   onNavigate: () => void
 }) {
-  const [shown, setShown] = useState<Shown>(initial)
+  const [pageData] = useState(initial.data)
+  /** Set when the page has been shown before, see `lastShown`. */
+  const [returned] = useState(() => lastShown.get(pageData))
+  const [shown, setShown] = useState<Shown>(returned ?? initial)
   /** The year being loaded because the user moved to it. */
   const [loading, setLoading] = useState<YearWindow | null>(null)
 
-  const current = useRef<Shown>(initial)
-  const target = useRef<YearWindow>({ year: initial.year, view: initial.view })
+  const current = useRef<Shown>(shown)
+  const target = useRef<YearWindow>({ year: shown.year, view: shown.view })
   const newest = useRef(0)
-  const reading = useRef(false)
+  /** A read is running or needed, so what's shown may be old. */
+  const reading = useRef(returned !== undefined)
   const push = useRef(false)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
-  const show = useCallback((next: Shown) => {
-    current.current = next
-    target.current = { year: next.year, view: next.view }
-    setShown(next)
-    if (push.current) window.history.pushState(null, "", urlOf(next))
-    push.current = false
-  }, [])
+  const show = useCallback(
+    (next: Shown) => {
+      current.current = next
+      target.current = { year: next.year, view: next.view }
+      lastShown.set(pageData, next)
+      setShown(next)
+      if (push.current) window.history.pushState(null, "", urlOf(next))
+      push.current = false
+    },
+    [pageData],
+  )
 
   /** Reads a year and shows it, unless a newer read has started meanwhile. Resolves to false when it failed. */
   const load = useCallback(
@@ -128,14 +148,19 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
     await load(target.current)
   }, [load])
 
+  // Back on a page that was left: the address says which year, and the server how it looks now.
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (arrived.current) return
+    arrived.current = true
+    if (returned) void go(windowFromUrl(accrualOf(returned.data), todayKey), false)
+    else lastShown.set(pageData, current.current)
+  }, [go, pageData, returned, todayKey])
+
   useEffect(() => {
     const onPopState = () => {
-      const accrual = accrualOf(current.current.data)
-      const params = new URLSearchParams(window.location.search)
-      const view = parseView(params.get("view"), accrual)
-      const year = parseYearParam(params.get("year")) ?? defaultYear(view, accrual, todayKey)
       onNavigate()
-      void go({ year, view }, false)
+      void go(windowFromUrl(accrualOf(current.current.data), todayKey), false)
     }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
