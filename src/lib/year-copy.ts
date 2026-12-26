@@ -1,5 +1,5 @@
 import { MONTH_ABBR, monthNameLower } from "@/lib/calendar-names"
-import type { PoolType } from "@/lib/day-map"
+import type { MonthRange, PoolType } from "@/lib/day-map"
 import { dayWord, formatDays, type NextBreak } from "@/lib/planning-view"
 import { accrualWindowForDate, type ViewMode } from "@/lib/planning-utils"
 import type { Accrual, AccrualWindow, PoolExpiry } from "@/lib/pool-rules"
@@ -38,6 +38,10 @@ export function dateSpan(start: string, end: string): string {
   if (start === end) return shortDate(start)
   return start.slice(0, 7) === end.slice(0, 7) ? `${parts(start)[2]}–${shortDate(end)}` : `${shortDate(start)}–${shortDate(end)}`
 }
+
+/** "januari–november", or "januari" for a single month. */
+export const monthSpan = (months: MonthRange[]): string =>
+  [...new Set([months[0], months[months.length - 1]])].map((m) => monthNameLower(m.month)).join("–")
 
 export function daysLeftSentence(left: number): string {
   if (left < 0) return `Du har planerat ${countDays(-left)} för mycket.`

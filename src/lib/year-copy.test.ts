@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, nextSentence, normalDaysNote, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
+import { dateSpan, daysLeftSentence, expiryLine, kindCount, legendParts, longDate, monthSpan, nextSentence, normalDaysNote, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
 
 describe("banner", () => {
   it.each([
@@ -56,6 +56,13 @@ describe("list", () => {
     expect(dateSpan("2027-06-21", "2027-06-24")).toBe("21–24 jun")
     expect(dateSpan("2027-06-28", "2027-07-02")).toBe("28 jun–2 jul")
     expect(longDate("2027-06-25")).toBe("25 juni")
+  })
+})
+
+describe("monthSpan", () => {
+  it("names the first and last month, or the only one", () => {
+    expect(monthSpan([{ year: 2026, month: 3 }, { year: 2026, month: 4 }, { year: 2027, month: 0 }])).toBe("april–januari")
+    expect(monthSpan([{ year: 2026, month: 0 }])).toBe("januari")
   })
 })
 
