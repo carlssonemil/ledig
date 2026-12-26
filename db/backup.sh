@@ -12,15 +12,16 @@ set -euo pipefail
 out=${1:?"usage: db/backup.sh <file>"}
 key="$(dirname "$0")/backup-key.pub"
 
-# From Neon Auth, only who the users are. Logins, Google's keys, signing keys and settings with secrets stay out:
-# anyone can download the file, so it shouldn't hold more than what's needed to get the data back.
+# From the login, only who the users are. Logins and Google's keys stay out: anyone can download the file, so it
+# shouldn't hold more than what's needed to get the data back. The tables themselves are still included.
 # Nothing unencrypted is written to disk.
 pg_dump "$BACKUP_DATABASE_URL" \
   --format=custom --no-owner --no-privileges \
-  --schema=public --schema=neon_auth \
-  $(for table in account session verification jwks project_config organization member invitation; do
-    echo "--exclude-table-data=neon_auth.$table"
-  done) |
+  --schema=public --schema=better_auth \
+  --exclude-table-data=better_auth.session \
+  --exclude-table-data=better_auth.account \
+  --exclude-table-data=better_auth.verification \
+  --exclude-table-data='better_auth."rateLimit"' |
   age --encrypt --recipients-file "$key" --output "$out"
 
 echo "Saved $(wc -c <"$out" | tr -d ' ') bytes."

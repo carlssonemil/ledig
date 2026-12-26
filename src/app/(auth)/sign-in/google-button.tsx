@@ -10,14 +10,12 @@ export function GoogleButton() {
 
   async function signIn() {
     setState("leaving")
-    const { origin } = window.location
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
-        // The proxy finishes the login on these pages.
-        callbackURL: `${origin}/planning`,
-        newUserCallbackURL: `${origin}/onboarding`,
-        errorCallbackURL: `${origin}/sign-in`,
+        callbackURL: "/planning",
+        newUserCallbackURL: "/onboarding",
+        errorCallbackURL: "/sign-in",
       })
       // When it works, Google's page is on its way.
       if (error) setState("failed")

@@ -32,7 +32,7 @@ Ledig lets a single employee set up their vacation once (days per year, working 
 
 ## Capabilities and Constraints
 
-- Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `@base-ui/react`, Neon Postgres (raw SQL via `@neondatabase/serverless`), Neon Auth with Google login only.
+- Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `@base-ui/react`, Neon Postgres (raw SQL via `@neondatabase/serverless`), Better Auth with Google login only.
 - **A vacation day always costs one whole day, also on a half-day.** Amounts are `numeric(5,1)` so that an existing batch of 4,5 days still works; new amounts are whole days.
 - Half-days are only information in the calendar. They come from the user's rule (none, before every red day, before certain days) or from a mark on a single day.
 - Midsummer Eve, Christmas Eve and New Year's Eve are free by default. That's one switch, independent of half-days.

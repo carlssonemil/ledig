@@ -1,21 +1,18 @@
 "use server"
 
-import { auth } from "@/lib/auth/server"
+import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import type { DayMark } from "@/lib/day-map"
 import { parseDate, parseOneOf } from "@/lib/validation"
 import { readMarks, readSettings } from "@/lib/vacation-state"
-import { redirect } from "next/navigation"
 
 /** Marks one day as a half-day or a workday, or removes the mark (null). Returns the mark it had, for undo. */
 export async function setDayMarkAction(input: {
   date: string
   kind: DayMark | null
 }): Promise<{ ok: true; previous: DayMark | null } | { error: string }> {
-  const { data: session } = await auth.getSession()
-  if (!session?.user) redirect("/sign-in")
-  const userId = session.user.id
+  const { id: userId } = await requireUser()
 
   const date = parseDate(input?.date, "Dagen")
   if (!date.ok) return { error: date.error }

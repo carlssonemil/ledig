@@ -86,7 +86,7 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
           <Row>
             <span role="status">
               Andra enheter
-              <Help>{othersOut ? "De loggas ut inom fem minuter." : "Om du har glömt att logga ut någonstans."}</Help>
+              <Help>{othersOut ? "De är utloggade." : "Om du har glömt att logga ut någonstans."}</Help>
             </span>
             <Button variant="quiet" className="bg-field" disabled={busy !== null || othersOut} onClick={() => run("others", signOutOthersAction, () => setOthersOut(true))}>
               {busy === "others" ? "Loggar ut…" : "Logga ut"}

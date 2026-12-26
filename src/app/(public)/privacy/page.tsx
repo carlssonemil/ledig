@@ -28,7 +28,10 @@ export default function PrivacyPage() {
           </li>
           <li><b>Det du planerar:</b> dina semesterdagar, vad du kallar dem och dagar du har markerat.</li>
           <li><b>Dina inställningar:</b> antal dagar, när semesteråret börjar, dina arbetsdagar och dina sparade och extra dagar.</li>
-          <li><b>För varje inloggning:</b> när den gjordes, din IP-adress och vilken webbläsare du använder.</li>
+          <li>
+            <b>För varje inloggning:</b> när den gjordes, din IP-adress och vilken webbläsare du använder. IP-adresser används också
+            för att stoppa för många inloggningsförsök.
+          </li>
         </List>
       </Section>
 
@@ -46,7 +49,7 @@ export default function PrivacyPage() {
       <Section title="Vilka som hanterar uppgifterna">
         <p>Ledig använder de här företagen:</p>
         <List>
-          <li><b>Neon</b> lagrar databasen och sköter inloggningen, i Tyskland.</li>
+          <li><b>Neon</b> lagrar databasen, i Tyskland.</li>
           <li><b>Vercel</b> kör appen, i Tyskland. De sparar tekniska loggar en kort tid och där kan IP-adresser finnas med.</li>
           <li><b>Google</b> bekräftar vem du är när du loggar in.</li>
           <li>

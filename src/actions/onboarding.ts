@@ -1,6 +1,6 @@
 "use server"
 
-import { auth } from "@/lib/auth/server"
+import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { getHolidays } from "@/lib/holidays"
@@ -15,9 +15,7 @@ const SAVE_ERROR = "Det gick inte att spara dina inställningar. Försök igen."
 
 /** Saves the onboarding answers atomically. Redirects to /planning on success; returns `{ error }` otherwise. */
 export async function saveOnboardingAction(input: SettingsInput): Promise<{ error: string }> {
-  const { data: session } = await auth.getSession()
-  if (!session?.user) redirect("/sign-in")
-  const userId = session.user.id
+  const { id: userId } = await requireUser()
 
   const parsed = parseSettingsInput(input)
   if (!parsed.ok) return { error: parsed.error }
