@@ -93,7 +93,7 @@ A kind that is turned off in the planning dialog is still skipped. The dialog sa
 
 ## What the user sees
 
-- **Banner, last two months of the vacation year:** if some normal days won't be saved, the sentence about the next vacation is replaced: "Du har 12 dagar kvar. 2 av dem gäller till 31 december." There's also a quieter button, "Spara dagar". With automatic saving off, the number is all normal days left. If everything will be saved, the banner looks as usual.
+- **Banner, last two months of the vacation year:** if some normal days won't be saved, the sentence about the next vacation is replaced: "Du har 12 dagar kvar. 2 av dem gäller till 31 december." There's also a quieter button, "Spara dagar". With automatic saving off, the number is all normal days left. Saved and extra days that expire before the year ends are counted too. If everything will be saved, the banner looks as usual.
 - **Banner, a vacation year that has ended:** "2 vanliga dagar blev över 2026." with "Spara dagar", or "Du använde alla dina vanliga dagar 2026." Saved days don't count as left over. Overplanned: "Du planerade 2 dagar för mycket 2026." A year without any planned days says "Ingen semester är inlagd 2026.", because it's most often a year before the user joined. The legend names the kinds without numbers. This depends on the vacation year that is counted, not on which view is on.
 - **Line under "Din ledighet":** "5 dagar från 2026 sparas till 2027. Ändra". It's shown in the year they come from, and in the next year as "5 dagar från 2026 är sparade. Ändra" until they're used up or fixed.
 - **The question, instead of that line:** "Har du redan lagt in dagarna från 2026?" with "Ja" (saves 0 for that year) and "Nej, spara 5".
@@ -106,6 +106,7 @@ A kind that is turned off in the planning dialog is still skipped. The dialog sa
 
 - Each number applies from a vacation year onwards, until the next one.
 - Settings show two rows: the current vacation year and "2027 och framåt". During the first three months of a year, the previous year is there too if it has planned days, since what is left over depends on it.
+- A number belongs to its vacation year. Moving the start of the vacation year can show other years, but never changes the number of one. In setup, where nothing is saved, the numbers follow this year and the next.
 - If only the first row is changed, the second keeps its number. Changing one never changes earlier years.
 - Setup asks for one number, with a link, "Annat antal i år", that shows both rows.
 - **Lowest number per row:** the normal days planned in that year plus the days saved from it (for an automatic batch: only those already planned). For "och framåt", the highest such number of all later years. A number that's already too low may stay, as today.

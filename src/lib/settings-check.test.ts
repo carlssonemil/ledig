@@ -54,6 +54,12 @@ describe("checkSettings", () => {
     expect(checkSettings(input({ annual: annual(10, 10), batches: [] }), low)).toBeNull()
     expect(checkSettings(input({ annual: annual(9, 10), batches: [] }), low)).not.toBeNull()
   })
+  it("a number that is already too low may stay, for the year it belongs to", () => {
+    const normal = { ...pool("n", "normal", 25), annual: [{ fromYear: 2028, days: 10 }] }
+    const later = planned(12, "n", "Sommar").map((d) => ({ ...d, date: d.date.replace("2027", "2028") }))
+    expect(lowestDays(input(), 1, { pools: [normal], planned: later })).toBe(10)
+    expect(lowestDays(input(), 0, { pools: [normal], planned: planned(12, "n", "Sommar") })).toBe(12)
+  })
   it("the last row covers every later year", () => {
     const later = planned(12, "n", "Sommar").map((d) => ({ ...d, date: d.date.replace("2027", "2030") }))
     expect(lowestDays(input(), 0, current(later))).toBe(0)

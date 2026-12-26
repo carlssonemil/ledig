@@ -15,11 +15,16 @@ describe("yearPhase", () => {
 
 describe("bannerText", () => {
   const text = (o: Partial<Parameters<typeof bannerText>[0]> = {}) =>
-    bannerText({ balance: { normal: 7, stored: 5, extra: 0 }, window: Y2026, year: "2026", todayKey: "2026-12-26", next: { kind: "none" }, used: 18, ...o })
+    bannerText({ balance: { normal: 7, stored: 5, extra: 0 }, window: Y2026, year: "2026", todayKey: "2026-12-26", next: { kind: "none" }, used: 18, expiring: 0, ...o })
 
   it("the next vacation gives way to days that are about to be lost", () => {
     expect(text({ todayKey: "2026-06-01" })).toEqual({ title: "Du har 12 dagar kvar.", detail: "Ingen ledighet är planerad." })
     expect(text()).toEqual({ title: "Du har 12 dagar kvar.", detail: "7 av dem gäller till 31 december." })
+  })
+  it("counts saved and extra days that expire before the year ends", () => {
+    expect(text({ expiring: 5 }).detail).toBe("De gäller till 31 december.")
+    expect(text({ expiring: 2 }).detail).toBe("9 av dem gäller till 31 december.")
+    expect(text({ balance: { normal: 0, stored: 5, extra: 0 }, expiring: 3 }).detail).toBe("3 av dem gäller till 31 december.")
   })
   it("saved days alone aren't in a hurry", () => {
     expect(text({ balance: { normal: 0, stored: 5, extra: 0 } }).detail).toBe("Ingen ledighet är planerad.")

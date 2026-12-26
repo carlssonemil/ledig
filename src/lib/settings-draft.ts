@@ -1,8 +1,8 @@
-import { annualRows, yearOf } from "@/lib/annual-days"
+import { annualRows, daysInYear, yearOf } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { daysInMonth } from "@/lib/date-key"
 import { inclusiveDayCount, windowOf, type Accrual, type PoolInfo } from "@/lib/pool-rules"
-import type { SettingsInput } from "@/lib/settings-check"
+import type { CurrentSettings, SettingsInput } from "@/lib/settings-check"
 import type { Settings } from "@/lib/settings-row"
 
 /** Three months: this long into a vacation year, the days of the previous one can still be corrected. */
@@ -36,12 +36,28 @@ export function draftFrom({ annualDays, ...settings }: Settings, pools: PoolInfo
 export const daysInAnyYear = (month: number) => daysInMonth(2000, month)
 
 /**
- * Changes when the vacation year starts. The day follows along when the new month is shorter. Today can end up in
- * another vacation year: the numbers of days stay with the current one and the next.
+ * Changes when the vacation year starts. The day follows along when the new month is shorter, and other vacation years
+ * may be shown. Saved numbers belong to their own year, so that moving the start never changes an earlier one. In setup
+ * nothing is saved yet, and the numbers stay with this vacation year and the next.
  */
-export function changeStart(draft: SettingsInput, change: { day?: number; month?: number }, todayKey: string): SettingsInput {
+export function changeStart(draft: SettingsInput, change: { day?: number; month?: number }, todayKey: string, current: CurrentSettings): SettingsInput {
   const accrualMonth = change.month ?? draft.accrualMonth
   const accrualDay = Math.min(change.day ?? draft.accrualDay, daysInAnyYear(accrualMonth))
-  const moved = yearOf(todayKey, { month: accrualMonth, day: accrualDay }) - yearOf(todayKey, { month: draft.accrualMonth, day: draft.accrualDay })
-  return { ...draft, accrualMonth, accrualDay, annual: draft.annual.map((r) => ({ ...r, fromYear: r.fromYear + moved })) }
+  const accrual = { month: accrualMonth, day: accrualDay }
+  const year = yearOf(todayKey, accrual)
+  const normal = current.pools.find((p) => p.poolType === "normal")
+  if (!normal) {
+    const moved = year - yearOf(todayKey, { month: draft.accrualMonth, day: draft.accrualDay })
+    return { ...draft, accrualMonth, accrualDay, annual: draft.annual.map((r) => ({ ...r, fromYear: r.fromYear + moved })) }
+  }
+
+  const saved = (y: number) => daysInYear(normal.total, normal.annual ?? [], y)
+  const last = draft.annual[draft.annual.length - 1]
+  const annual = annualRows(0, [], year, showsPrevious(current.planned, accrual, todayKey)).map(({ fromYear }) => {
+    const shown = draft.annual.find((r) => r.fromYear === fromYear)
+    // The last number also covers later years, if it was changed.
+    const covered = fromYear > last.fromYear && last.days !== saved(last.fromYear)
+    return { fromYear, days: shown?.days ?? (covered ? last.days : saved(fromYear)) }
+  })
+  return { ...draft, accrualMonth, accrualDay, annual }
 }

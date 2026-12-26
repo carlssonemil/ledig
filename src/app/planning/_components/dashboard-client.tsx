@@ -73,7 +73,8 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
   const periodOn = useMemo(() => new Map(periods.flatMap((p) => p.dates.map((d) => [d, p]))), [periods])
   const listed = periodsInRange(periods, startKey, endKey)
-  const expiries = upcomingExpiries(pools, planned, todayKey).filter((e) => e.date >= startKey && e.date <= expiryHorizon(endKey))
+  const upcoming = upcomingExpiries(pools, planned, todayKey)
+  const expiries = upcoming.filter((e) => e.date >= startKey && e.date <= expiryHorizon(endKey))
   const usedKinds = useMemo(
     () => Object.entries(dayMap).flatMap(([date, d]) => (d.plannedPoolType && date >= startKey && date <= endKey ? [d.plannedPoolType] : [])),
     [dayMap, startKey, endKey],
@@ -93,6 +94,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
     todayKey,
     next: showsToday ? nextBreak(periods, todayKey, planned) : null,
     used: planned.filter((p) => p.date >= balanceWindow.start && p.date <= balanceWindow.end).length,
+    expiring: upcoming.reduce((sum, e) => (e.date <= balanceWindow.end ? sum + e.left : sum), 0),
   })
 
   const [pointed, setPointed] = useState<Period | null>(null)

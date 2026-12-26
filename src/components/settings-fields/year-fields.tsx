@@ -52,7 +52,7 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
 
   return (
     <Section title={title} help={help}>
-      <div ref={rows} tabIndex={-1}>
+      <div ref={rows} tabIndex={-1} role="group" aria-label="Semesterdagar">
         {together
           ? field(last, "Semesterdagar per år", "Semesterdagar per år")
           : annual.map(({ fromYear }, i) => {
@@ -69,8 +69,8 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
           <Help>Då får du nya dagar.</Help>
         </div>
         <div className="grid shrink-0 grid-cols-[1fr_2fr] gap-1.5 sm:flex">
-          <Select label="Dag" className={START_SELECT} value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }, todayKey))} />
-          <Select label="Månad" className={START_SELECT} value={draft.accrualMonth} options={MONTHS} onChange={(month) => onChange(changeStart(draft, { month }, todayKey))} />
+          <Select label="Dag" className={START_SELECT} value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }, todayKey, current))} />
+          <Select label="Månad" className={START_SELECT} value={draft.accrualMonth} options={MONTHS} onChange={(month) => onChange(changeStart(draft, { month }, todayKey, current))} />
         </div>
       </div>
     </Section>

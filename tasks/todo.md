@@ -331,7 +331,7 @@ Chosen from three mockups: pressing a day in the edit dialog goes round ordinary
 Each has a test in the task named.
 
 - The dialog is open over New Year: years are sent as numbers, never as "current" and "next" (task 4).
-- The start of the vacation year is moved while the numbers per year are being edited: they stay with this year and the next (task 4).
+- The start of the vacation year is moved while the numbers per year are being edited: every number stays with its own year, also after saving and moving back (task 4). In setup they stay with this year and the next.
 - A vacation over New Year uses both 2026 and what is saved from it: the same day is never paid with twice (task 7).
 - A raise saved in January doesn't change what was saved from the year before (task 9).
 - Two tabs plan the first saved day at the same time: one batch, not two (task 8).
@@ -414,7 +414,7 @@ export function mergeAnnual(base: number, saved: readonly AnnualDays[], edited: 
 
 - `PoolInfo` gets `annual?: AnnualDays[]`, set on the normal pool by `readPools`. Its `total` is the base, `user_settings.annual_days`. `assignDays`, `balanceFor` and `balanceOn` use `daysInYear` for it.
 - `SettingsInput.annualDays` becomes `annual: AnnualDays[]`. `CurrentSettings` becomes `{ pools, planned }`.
-- `changeStart(draft, change, todayKey)` moves the numbers by position when the current year becomes another one.
+- `changeStart(draft, change, todayKey, current)` keeps saved numbers with their own year. In setup it moves them by position.
 - `lowestDays(row, isLast, start, current): number` replaces `lowestAllowedAnnualDays`.
 
 - [x] Tests, `annual-days`:
@@ -426,7 +426,7 @@ export function mergeAnnual(base: number, saved: readonly AnnualDays[], edited: 
 - [x] Tests, `pool-rules`: 8 days used in 2026 and a raise to 30 from 2027 → 17 left in 2026, 30 in 2027. A vacation over New Year uses each year's own number
 - [x] Tests, `settings-check`: the lowest number per row, the last row covers all later years, a number that is already too low may stay
 - [x] Tests, `validation`: 2–3 rows in a row by year, the first between the current year − 2 and the current year + 1 so that a dialog open over New Year can be saved, otherwise "Ogiltiga inställningar."
-- [x] Test, `changeStart`: on 2027-02-10, from 1 January to 1 April, `[2027: 25, 2028: 30]` becomes `[2026: 25, 2027: 30]`
+- [x] Test, `changeStart`: on 2027-02-10, from 1 January to 1 April, `[2027: 25, 2028: 30]` becomes `[2026: 25, 2027: 30]` in setup
 - [x] Migration 1 from the spec, in one transaction, and the same table in `schema.sql`. Test: identical, one transaction, drops nothing. Add it to `reset_db.sql` and the order in `README.md`
 - [x] Settings: replace the user's rows with `mergeAnnual`, and leave `annual_days` and the normal pool's `day_count` alone. Setup: the base is the first number
 - [x] Export: the rows are in the JSON file
