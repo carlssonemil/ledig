@@ -26,7 +26,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind v4, `@base-ui/react`, Neon
 
 | Route | Notes |
 |---|---|
-| `/` | Landing page. Never redirects. |
+| `/` | Landing page. Never redirects. Its buttons lead to `/planning` when logged in; if the login can't be checked, it looks logged out |
 | `/sign-in` | `src/app/(auth)`. Google only; the first login creates the account. `/sign-up` redirects here |
 | `/account-deleted` | `src/app/(auth)`. The goodbye after deleting the account |
 | `/privacy`, `/terms` | `src/app/(public)`, open to everyone. They make promises: see "Privacy" |
