@@ -229,6 +229,13 @@ Spec: `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`. Plan with al
 
 Review: every screen was checked in a browser against a local in-memory Postgres with made-up data. Not yet verified: Neon Auth, the Neon connection and the owner's real numbers.
 
+# Subtle animations (2026-12-26)
+
+Chosen from mockups: days one after another, toast rising, year and setup steps sliding, small controls, the landing page's year filling in, plus the palm swaying every 15 s. The rules are in `DESIGN.md` under Motion.
+
+- [x] Year screen, toast, setup, controls, landing page
+- [x] Checked in the browser with in-memory actions: plan, undo, year change, setup on a phone, reduced motion
+
 ---
 
 # Public release (2026-12-26)
@@ -244,4 +251,5 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 - [ ] Owner: `SENTRY_AUTH_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` on Vercel; install the GitHub app on this repo
 - [ ] After merge: owner logs in with Google, then `db/move-user.sql` on production
 - [ ] After the move: turn off email and password, localhost and organizations in Neon Auth on production
-- [ ] Turn on the nightly backup (README, "Backups"), then run it once and restore it
+- [x] Nightly backup: read-only `backup` login on production, `BACKUP_DATABASE_URL` and `BACKUP_ENABLED` set on GitHub. It starts when the workflow is on `main`
+- [ ] After merge: run the backup once by hand on GitHub and restore it

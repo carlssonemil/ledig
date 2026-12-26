@@ -83,7 +83,7 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
             <Popover.Popup
               initialFocus={(how) => how === "keyboard"}
               aria-label="Konto"
-              className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0"
+              className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0"
             >
               <div className="min-w-0 text-[15px] text-ink-mute">
                 {name.trim() && <p className="truncate font-semibold tracking-[-0.02em] text-ink">{name}</p>}

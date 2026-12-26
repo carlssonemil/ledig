@@ -56,6 +56,7 @@ There is no holidays API route; holidays are fetched server-side through `src/li
   - Balances: `pool-rules` (pool choice, balances, expiry, lowest days per year), `plan-preview` (planning dialog), `vacation-edit` (edit dialog and its server check), `settings-check`, `settings-draft`, `settings-row` (database columns ↔ settings).
   - The year: `year-window` (view and year), `planning-utils`, `planning-view` (vacations, next vacation), `year-copy` (all sentences), `year-grid` + `use-roving-date` (arrow keys), `example-year` (landing page).
   - Server: `vacation-state` (reads and locks), `year-data-loader`, `validation` (typed parsers, Swedish errors), `db`, `db-tx`, `auth/`.
+  - `stagger`: when each newly planned day appears (`day--new` and `--delay`), also on the landing page.
   - `lingering`: keeps a highlighted vacation lit for a moment after the pointer leaves.
   - `redirecting`: a server action that redirects also rejects in the browser; check this in any `catch` around an action.
   - `monitoring/`: Sentry. `export-data`: the files a user can download. `user-reports`: public GitHub issues.

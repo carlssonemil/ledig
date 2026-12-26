@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayOfWeek, daysInMonth, pad2 } from "@/lib/date-key"
@@ -25,6 +25,11 @@ export function MonthDays({ range, children, className }: { range: MonthRange; c
   )
 }
 
+/** Days that appear one after another, and when, in ms. They need the class `day--new` and this style. */
+export type Arriving = ReadonlyMap<string, number>
+export const arrivalStyle = (arriving: Arriving | null | undefined, date: string): CSSProperties | undefined =>
+  arriving?.has(date) ? ({ "--delay": `${arriving.get(date)}ms` } as CSSProperties) : undefined
+
 /** The year is only written out for months outside the year in the title. */
 export function MonthTitle({ range, titleYear }: { range: MonthRange; titleYear: number }) {
   return (
@@ -35,8 +40,8 @@ export function MonthTitle({ range, titleYear }: { range: MonthRange; titleYear:
   )
 }
 
-/** The year as a picture: nothing can be pressed. */
-export function StaticMonths({ months, dayMap }: { months: MonthRange[]; dayMap: DayMap }) {
+/** The year as a picture: nothing can be pressed. `arriving` lets the planned days appear one after another. */
+export function StaticMonths({ months, dayMap, arriving }: { months: MonthRange[]; dayMap: DayMap; arriving?: Arriving }) {
   return (
     <div aria-hidden className={MONTHS_GRID}>
       {months.map((range) => (
@@ -44,7 +49,9 @@ export function StaticMonths({ months, dayMap }: { months: MonthRange[]; dayMap:
           <MonthTitle range={range} titleYear={months[0].year} />
           <MonthDays range={range}>
             {(date) => (
-              <span className={dayClassName(dayLook(dayMap[date]), { today: false, past: false })}>{Number(date.slice(8))}</span>
+              <span className={cn(dayClassName(dayLook(dayMap[date]), { today: false, past: false }), arriving?.has(date) && "day--new")} style={arrivalStyle(arriving, date)}>
+                {Number(date.slice(8))}
+              </span>
             )}
           </MonthDays>
         </div>

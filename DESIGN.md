@@ -83,4 +83,11 @@ Swedish, short, concrete, "du". Say the result rather than the mechanism: "4 sem
 
 ## Motion
 
-Only short fades and the dialog's entrance. Everything is switched off with reduced motion.
+Short and quiet, and only where something would otherwise appear out of nowhere. Everything that moves uses `--ease-settle` and is done within 300 ms, apart from the landing page. All of it is switched off with reduced motion.
+
+- **Newly planned days** grow into their boxes one after another, 45 ms apart and never more than half a second in all, once the dialog has faded. Undone, edited and removed days only change colour.
+- **The toast** rises from the bottom edge and leaves the same way.
+- **Another year** comes in from the side it lies on. **Setup steps** do the same: forward from the right, back from the left.
+- **Controls:** buttons give a little when pressed, the choice in `Segmented` slides, ticks pop, menus grow from their button.
+- **Landing page:** the example's days appear in order once, and the palm sways for 2.6 s every 15 s. On the login pages it stands still.
+- **Never animated:** moving between days, and numbers counting up or down.

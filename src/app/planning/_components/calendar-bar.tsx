@@ -50,7 +50,7 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
                 </Menu.Trigger>
                 <Menu.Portal>
                   <Menu.Positioner align="start" sideOffset={8} collisionPadding={16} className="z-30">
-                    <Menu.Popup className="w-[290px] max-w-[calc(100vw-32px)] rounded-banner bg-surface p-2 shadow-pop transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0">
+                    <Menu.Popup className="w-[290px] max-w-[calc(100vw-32px)] rounded-banner bg-surface p-2 shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0">
                       <Menu.RadioGroup aria-label="Visa" value={view} onValueChange={(v: ViewMode) => onView(v)}>
                         {choices.map((c) => (
                           <Menu.RadioItem
