@@ -248,8 +248,9 @@ Same as Stark: Sentry, privacy policy and terms, nightly backup, account deletio
 - [x] Sentry, functions moved to Frankfurt, limit on batches
 - [x] Backup, restore and account move scripts, tested on a copy of the database
 - [ ] Owner: own Google client in Neon (production branch)
-- [ ] Owner: `SENTRY_AUTH_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` on Vercel; install the GitHub app on this repo
+- [x] `SENTRY_AUTH_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` on Vercel; install the GitHub app on this repo
 - [ ] After merge: owner logs in with Google, then `db/move-user.sql` on production
 - [ ] After the move: turn off email and password, localhost and organizations in Neon Auth on production
 - [x] Nightly backup: read-only `backup` login on production, `BACKUP_DATABASE_URL` and `BACKUP_ENABLED` set on GitHub. It starts when the workflow is on `main`
 - [ ] After merge: run the backup once by hand on GitHub and restore it
+- [ ] After merge: a new thread to explore suggesting vacations, the dates that give the most days off per vacation day
