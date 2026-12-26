@@ -48,6 +48,12 @@ describe("YearGrid", () => {
     expect(cell(html, "2027-03-10")).toContain('tabindex="0"')
     expect(cell(html, "2027-03-10")).toContain('aria-current="date"')
   })
+  it("a phone starts with this month: the passed ones are behind a button, when today is in the year", () => {
+    const html = grid()
+    expect(plain(html)).toContain("Visa januari–februari")
+    expect(html.match(/role="group" aria-label="[^"]*" class="max-sm:hidden"/g)).toHaveLength(2)
+    for (const todayKey of ["2027-01-31", "2026-12-31", "2028-01-01", ""]) expect(grid({ todayKey })).not.toMatch(/Visa|max-sm:hidden/)
+  })
   it("marks the days of the vacation being pointed at", () => {
     const html = grid({ highlight: ["2027-07-12", "2027-07-13"] })
     expect(html.match(/day--hit/g)).toHaveLength(2)
@@ -64,12 +70,12 @@ describe("YearGrid", () => {
 describe("CalendarBar", () => {
   const bar = (o: Partial<ComponentProps<typeof CalendarBar>> = {}) =>
     plain(renderToStaticMarkup(
-      <CalendarBar title="2027" year={2027} view="accrual" accrual={{ month: 4, day: 1 }} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} {...o} />,
+      <CalendarBar title="2027" year={2027} view="accrual" accrual={{ month: 4, day: 1 }} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} onList={nothing} {...o} />,
     ))
   it("the year is a menu only when the vacation year isn't the calendar year", () => {
     const html = (accrual: { month: number; day: number }) =>
       renderToStaticMarkup(
-        <CalendarBar title="2027" year={2027} view="calendar" accrual={accrual} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} />,
+        <CalendarBar title="2027" year={2027} view="calendar" accrual={accrual} todayKey="2027-05-10" balance={{ normal: 5, stored: 0, extra: 0 }} balanceWindow={{ start: "2026-04-01", end: "2027-03-31" }} usedKinds={[]} eves halfDays={false} onStep={nothing} onView={nothing} onList={nothing} />,
       )
     expect(html({ month: 4, day: 1 })).toContain('aria-haspopup="menu"')
     expect(html({ month: 1, day: 1 })).not.toContain('aria-haspopup="menu"')

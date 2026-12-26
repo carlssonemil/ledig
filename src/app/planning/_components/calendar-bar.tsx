@@ -22,7 +22,7 @@ export const viewChoices = (year: number, view: ViewMode, accrual: Accrual, toda
   }))
 
 /** The year with its arrows, and the legend with days left. */
-export function CalendarBar({ title, year, view, accrual, todayKey, balance, balanceWindow, usedKinds, eves, halfDays, onStep, onView }: {
+export function CalendarBar({ title, year, view, accrual, todayKey, balance, balanceWindow, usedKinds, eves, halfDays, onStep, onView, onList }: {
   title: string
   year: number
   view: ViewMode
@@ -36,6 +36,8 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
   halfDays: boolean
   onStep: (by: 1 | -1) => void
   onView: (view: ViewMode) => void
+  /** Goes to the list of vacations, which is far down on a phone. */
+  onList: () => void
 }) {
   // When the vacation year is the calendar year there is only one way to show it, and the title is just a title.
   const choices = hasOwnVacationYear(accrual) ? viewChoices(year, view, accrual, todayKey) : null
@@ -44,7 +46,7 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
     <div className="settle mb-5 grid gap-2 [--delay:40ms] sm:mb-6">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <div className="flex w-full items-center gap-0.5 sm:w-auto">
-          <h2 aria-live="polite" className="mr-auto text-[22px] sm:mr-1.5">
+          <h2 aria-live="polite" className="mr-1.5 text-[22px]">
             {choices ? (
               <Menu.Root modal={false}>
                 <Menu.Trigger className="-ml-2 flex h-9 items-center gap-1 rounded-md pr-1.5 pl-2 hover:bg-field data-popup-open:bg-field">
@@ -86,6 +88,9 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
           </Button>
           <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Nästa år" disabled={year >= MAX_YEAR} onClick={() => onStep(1)}>
             <ChevronRight aria-hidden />
+          </Button>
+          <Button variant="soft" className="ml-auto h-9 px-3 text-[15px] sm:hidden" onClick={onList}>
+            Din ledighet
           </Button>
         </div>
         <Legend balance={balance} used={usedKinds} counts={yearPhase(balanceWindow, todayKey) !== "past"} eves={eves} halfDays={halfDays} />

@@ -1,4 +1,5 @@
 import { addDays, daysInMonth, pad2 } from "@/lib/date-key"
+import type { MonthRange } from "@/lib/day-map"
 
 export type ViewMode = "calendar" | "accrual"
 
@@ -16,6 +17,10 @@ export function buildMonths(year: number, view: ViewMode, accrual: { month: numb
     return { year: year + Math.floor(offset / 12), month: offset % 12 }
   })
 }
+
+/** How many of the months have passed. 0 when today isn't in any of them. */
+export const passedMonths = (months: MonthRange[], todayKey: string): number =>
+  Math.max(0, months.findIndex(({ year, month }) => todayKey.startsWith(`${year}-${pad2(month + 1)}-`)))
 
 function accrualStart(year: number, month: number, day: number): string {
   // Clamp to the month length so Feb 29 (or day 31 in a 30-day month) lands on the last day.

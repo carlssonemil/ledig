@@ -4,8 +4,8 @@ import { MONTH_NAMES } from "@/lib/calendar-names"
 import { dayOfWeek, daysInMonth, pad2 } from "@/lib/date-key"
 import type { MonthRange } from "@/lib/day-map"
 
-/** Two months beside each other on a phone, up to four on a big screen. */
-export const MONTHS_GRID = "grid grid-cols-2 gap-x-[18px] gap-y-6 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-7 xl:grid-cols-4"
+/** One month per row on a phone, up to four on a big screen. `months` makes the days bigger on a phone (globals.css). */
+export const MONTHS_GRID = "months grid grid-cols-1 gap-y-[30px] sm:grid-cols-3 sm:gap-x-8 sm:gap-y-7 xl:grid-cols-4"
 
 export const monthDates = ({ year, month }: MonthRange): string[] =>
   Array.from({ length: daysInMonth(year, month + 1) }, (_, i) => `${year}-${pad2(month + 1)}-${pad2(i + 1)}`)
@@ -32,7 +32,7 @@ export const arrivalStyle = (arriving: Arriving | null | undefined, date: string
 /** The year is only written out for months outside the year in the title. */
 export function MonthTitle({ range, titleYear }: { range: MonthRange; titleYear: number }) {
   return (
-    <p aria-hidden className="month-title mb-2 text-sm font-semibold tracking-[-0.02em] sm:text-[15px]">
+    <p aria-hidden className="month-title mb-2 text-lg font-semibold tracking-[-0.035em] sm:text-[15px] sm:tracking-[-0.02em]">
       {MONTH_NAMES[range.month]}
       {range.year !== titleYear && <span className="font-medium text-ink-mute"> {range.year}</span>}
     </p>
