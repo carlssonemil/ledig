@@ -15,7 +15,7 @@ export function yearPhase(window: AccrualWindow, todayKey: string): YearPhase {
 /** The sentences in the yellow banner. */
 export function bannerText({ balance, window, year, todayKey, next, used }: {
   balance: Balance
-  /** The vacation year the balance is counted for, and its name. */
+  /** The vacation year the balance is counted for, and its title: "2026" or "2026/27". */
   window: AccrualWindow
   year: string
   todayKey: string
@@ -26,7 +26,10 @@ export function bannerText({ balance, window, year, todayKey, next, used }: {
 }): { title: string; detail: string | null } {
   const phase = yearPhase(window, todayKey)
   // Without any days it's rather a year before the user joined than one with everything left.
-  if (phase === "past") return { title: used > 0 ? pastSentence(balance.normal, year) : `Ingen semester är inlagd ${year}.`, detail: null }
+  if (phase === "past") {
+    const name = year.includes("/") ? `semesteråret ${year}` : year
+    return { title: used > 0 ? pastSentence(balance.normal, name) : `Ingen semester är inlagd ${name}.`, detail: null }
+  }
 
   const left = balance.normal + balance.stored + balance.extra
   const title = daysLeftSentence(left)

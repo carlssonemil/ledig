@@ -347,17 +347,17 @@ Each has a test in the task named.
 **Produces:** `PLAN_ORDER = ["normal", "stored", "extra"]`. `assignDays` keeps its signature: when a day allows both normal and stored, a stored batch with `expiryDate <= window.end` is tried before normal.
 
 - [x] Branch brought up to date with `main`
-- [ ] Tests, `pool-rules.test.ts`:
+- [x] Tests, `pool-rules.test.ts`:
   - a stored batch added 2026-12-26 pays for 2026-11-02, and `balanceOn` counts it there
   - `balanceFor` for 2026 and `balanceOn` on 2026-11-02 agree about it
   - with `PLAN_ORDER`: 25 normal and 5 stored without expiry → normal. Stored expiring 2026-12-31 → stored. Stored expiring 2027-01-31 → normal in December 2026, stored in January 2027
   - only `["stored"]` allowed → stored, as before
   - a vacation year from 1 April: stored expiring 2027-03-31 goes first on 2027-02-01
-- [ ] Update the old tests that expect "not yet accrued" for batches added by hand
-- [ ] `validOn` and `balanceFor` stop looking at `accrualDate`. Implement the order inside `assignDays`
-- [ ] `example-plan.test.ts`: normal, then stored, then extra
-- [ ] Planning dialog: "Vanliga dagar används först. Tryck på en typ för att hoppa över den.", or "Sparade dagar som går ut används först. Tryck på en typ för att hoppa över den." when a stored batch with days left expires in the vacation year of the first picked day (or of `start`)
-- [ ] Commit
+- [x] Update the old tests that expect "not yet accrued" for batches added by hand
+- [x] `validOn` and `balanceFor` stop looking at `accrualDate`. Implement the order inside `assignDays`
+- [x] `example-plan.test.ts`: normal, then stored, then extra
+- [x] Planning dialog: "Vanliga dagar används först. Tryck på en typ för att hoppa över den.", or "Sparade dagar som går ut används först. Tryck på en typ för att hoppa över den." when a stored batch with days left expires in the vacation year of the first picked day (or of `start`)
+- [x] Commit
 
 ### Task 2. Expiring batches after the year on screen
 
@@ -365,9 +365,9 @@ Each has a test in the task named.
 
 **Produces:** `expiryHorizon(endKey: string): string`, the last day of the third month after `endKey`.
 
-- [ ] Tests: `2026-12-31` → `2027-03-31`; `2027-03-31` → `2027-06-30`; `2026-11-30` → `2027-02-28`
-- [ ] The filter on `expiries` uses it instead of `endKey`
-- [ ] Commit
+- [x] Tests: `2026-12-31` → `2027-03-31`; `2027-03-31` → `2027-06-30`; `2026-11-30` → `2027-02-28`
+- [x] The filter on `expiries` uses it instead of `endKey`
+- [x] Commit
 
 ### Task 3. The banner at the end of a year and after it
 
@@ -386,15 +386,15 @@ export function pastSentence(left: number, year: string): string
 
 `YearBanner` takes `title: string` and `detail: string | null` instead of `left` and `next`. `Legend` takes `counts: boolean`.
 
-- [ ] Tests, `yearPhase`, window 2026: 31 Oct → open, 1 Nov → ending, 31 Dec → ending, 1 Jan 2027 → past. A future year → open
-- [ ] Tests, copy:
+- [x] Tests, `yearPhase`, window 2026: 31 Oct → open, 1 Nov → ending, 31 Dec → ending, 1 Jan 2027 → past. A future year → open
+- [x] Tests, copy:
   - `endingSentence(7, 12, "2026-12-31")` → "7 av dem gäller till 31 december."
   - `(7, 7, …)` → "De gäller till 31 december." and `(1, 1, …)` → "Den gäller till 31 december."
   - `pastSentence(2, "2026")` → "2 vanliga dagar blev över 2026.", `(1, …)` → "1 vanlig dag blev över 2026."
   - `(0, …)` → "Du använde alla dina vanliga dagar 2026.", `(-2, …)` → "Du planerade 2 dagar för mycket 2026."
-- [ ] Dashboard: "past" uses the normal balance only and `yearTitle` of the counted year. "ending" with normal days left replaces the next vacation. In this release all normal days left are at risk. The legend has no numbers in "past"
-- [ ] Test, rendered: the banner in all three phases, and a past calendar view with a vacation year from April
-- [ ] Commit
+- [x] Dashboard: "past" uses the normal balance only and `yearTitle` of the counted year. "ending" with normal days left replaces the next vacation. In this release all normal days left are at risk. The legend has no numbers in "past"
+- [x] Test, rendered: the banner in all three phases, and a past calendar view with a vacation year from April
+- [x] Commit
 
 ### Task 4. Days per year: rules and database
 
@@ -417,31 +417,31 @@ export function mergeAnnual(base: number, saved: readonly AnnualDays[], edited: 
 - `changeStart(draft, change, todayKey)` moves the numbers by position when the current year becomes another one.
 - `lowestDays(row, isLast, start, current): number` replaces `lowestAllowedAnnualDays`.
 
-- [ ] Tests, `annual-days`:
+- [x] Tests, `annual-days`:
   - base 25, `[{2027, 30}]`: 2025 → 25, 2026 → 25, 2027 → 30, 2040 → 30
   - a short first year: base 12, `[{2027, 25}]`
   - `mergeAnnual(25, [], [{2026,25},{2027,30}])` → `[{2027,30}]`
   - `mergeAnnual(25, [{2027,30}], [{2027,30},{2028,30}])` → `[{2027,30}]`
   - `mergeAnnual(25, [], [{2026,30},{2027,30}])` → `[{2026,30}]`, so 2025 keeps 25
-- [ ] Tests, `pool-rules`: 8 days used in 2026 and a raise to 30 from 2027 → 17 left in 2026, 30 in 2027. A vacation over New Year uses each year's own number
-- [ ] Tests, `settings-check`: the lowest number per row, the last row covers all later years, a number that is already too low may stay
-- [ ] Tests, `validation`: 2–3 rows in a row by year, the first between the current year − 2 and the current year + 1 so that a dialog open over New Year can be saved, otherwise "Ogiltiga inställningar."
-- [ ] Test, `changeStart`: on 2027-02-10, from 1 January to 1 April, `[2027: 25, 2028: 30]` becomes `[2026: 25, 2027: 30]`
-- [ ] Migration 1 from the spec, in one transaction, and the same table in `schema.sql`. Test: identical, one transaction, drops nothing. Add it to `reset_db.sql` and the order in `README.md`
-- [ ] Settings: replace the user's rows with `mergeAnnual`, and leave `annual_days` and the normal pool's `day_count` alone. Setup: the base is the first number
-- [ ] Export: the rows are in the JSON file
-- [ ] Commit
+- [x] Tests, `pool-rules`: 8 days used in 2026 and a raise to 30 from 2027 → 17 left in 2026, 30 in 2027. A vacation over New Year uses each year's own number
+- [x] Tests, `settings-check`: the lowest number per row, the last row covers all later years, a number that is already too low may stay
+- [x] Tests, `validation`: 2–3 rows in a row by year, the first between the current year − 2 and the current year + 1 so that a dialog open over New Year can be saved, otherwise "Ogiltiga inställningar."
+- [x] Test, `changeStart`: on 2027-02-10, from 1 January to 1 April, `[2027: 25, 2028: 30]` becomes `[2026: 25, 2027: 30]`
+- [x] Migration 1 from the spec, in one transaction, and the same table in `schema.sql`. Test: identical, one transaction, drops nothing. Add it to `reset_db.sql` and the order in `README.md`
+- [x] Settings: replace the user's rows with `mergeAnnual`, and leave `annual_days` and the normal pool's `day_count` alone. Setup: the base is the first number
+- [x] Export: the rows are in the JSON file
+- [x] Commit
 
 ### Task 5. Days per year in settings and setup, and release 1
 
 **Files:** `year-fields.tsx`, `settings-dialog.tsx`, `wizard.tsx`, `setup-copy.ts` and its test, `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md`.
 
-- [ ] Settings show "2026" and "2027 och framåt" as in the mockup, with "Du har redan planerat 18 av dem." at the limit. The previous year is there during the first three months, if it has planned normal days
-- [ ] Setup: one number that sets both rows, and the link "Annat antal i år" that shows them separately
-- [ ] Test, `yearSentence`: "Du får 25 dagar om året.", and "Du får 12 dagar i år och sedan 25 om året."
-- [ ] Docs: the order, days per year, batches on earlier dates, the banner's phases
-- [ ] `npm run build`
-- [ ] Browser check (below) and both runs of the migration on the local database
+- [x] Settings show "2026" and "2027 och framåt" as in the mockup, with "Du har redan planerat 18 av dem." at the limit. The previous year is there during the first three months, if it has planned normal days
+- [x] Setup: one number that sets both rows, and the link "Annat antal i år" that shows them separately
+- [x] Test, `yearSentence`: "Du får 25 dagar om året.", and "Du får 12 dagar i år och sedan 25 om året."
+- [x] Docs: the order, days per year, batches on earlier dates, the banner's phases
+- [x] `npm run build`
+- [x] Browser check (below) and both runs of the migration on the local database
 - [ ] Pull request. **Owner:** run `2026-12-26-annual-days.sql` just before the merge
 
 ---

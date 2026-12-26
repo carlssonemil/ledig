@@ -83,7 +83,7 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
       }
     >
       <div className="-mt-5">
-        <YearFields title="Varje år" {...fields} />
+        <YearFields title="Semesterdagar" {...fields} />
         <BatchFields title="Sparade och extra dagar" {...fields} />
         <WorkdayFields title="Arbetsdagar" {...fields} />
         <HalfDayFields {...fields} />

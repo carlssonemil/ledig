@@ -58,7 +58,8 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
           : annual.map(({ fromYear }, i) => {
               const year = yearTitle(fromYear, "accrual", { month: draft.accrualMonth, day: draft.accrualDay })
               const name = i === last ? `${year} och framåt` : year
-              return field(i, name, `Semesterdagar ${name}`)
+              // The heading says what is counted in settings, but not in setup.
+              return field(i, oneNumber && i === 0 ? `Semesterdagar ${year}` : name, `Semesterdagar ${name}`)
             })}
       </div>
       {/* The two choices are below the text on a phone, and beside it when there is room. */}

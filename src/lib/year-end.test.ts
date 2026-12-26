@@ -28,6 +28,11 @@ describe("bannerText", () => {
   it("says nothing about the next vacation for another year than the current one", () => {
     expect(text({ todayKey: "2025-06-01", next: null })).toEqual({ title: "Du har 12 dagar kvar.", detail: null })
   })
+  it("a vacation year over two calendar years is called what it is", () => {
+    const past = { todayKey: "2027-01-05", next: null, year: "2025/26" }
+    expect(text(past).title).toBe("7 vanliga dagar blev över semesteråret 2025/26.")
+    expect(text({ ...past, used: 0 }).title).toBe("Ingen semester är inlagd semesteråret 2025/26.")
+  })
   it("a past year only tells what was left of its own days", () => {
     expect(text({ todayKey: "2027-01-05", next: null })).toEqual({ title: "7 vanliga dagar blev över 2026.", detail: null })
     expect(text({ todayKey: "2027-01-05", used: 0 })).toEqual({ title: "Ingen semester är inlagd 2026.", detail: null })
