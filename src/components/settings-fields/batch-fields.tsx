@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Pencil, Plus } from "lucide-react"
+import { Pencil, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { InlineError } from "@/components/ui/inline-error"
 import { NumberField } from "@/components/ui/number-field"
@@ -111,7 +111,7 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
         {used > 0 && b.dayCount <= used && !error && <Help>Du har redan planerat {countDays(used)} från den här.</Help>}
         {error && <InlineError>{error}</InlineError>}
         <div className="flex items-center justify-between">
-          <Button variant="quiet" className="-ml-1.5 text-ink-mute" onClick={() => remove(i)}>Ta bort</Button>
+          <Button variant="soft" className="px-4" onClick={() => remove(i)}><Trash2 aria-hidden />Ta bort</Button>
           <Button onClick={() => edit(null, `[data-edit="${i}"]`)}>Klart</Button>
         </div>
       </div>

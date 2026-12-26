@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { Download, LogOut, Trash2 } from "lucide-react"
 import { deleteAccountAction, exportDataAction, signOutOthersAction } from "@/actions/account"
 import { Help, Row, Section } from "@/components/settings-fields/section"
 import { TextLink } from "@/components/text-link"
@@ -74,11 +75,11 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
         <Section title="Dina uppgifter">
           <Row>
             <span>Semesterdagar<Help>En rad per dag, till Excel eller Numbers.</Help></span>
-            <Button variant="quiet" className="bg-field" pending={busy === "csv"} disabled={busy !== null} onClick={() => save("csv")}>Ladda ner</Button>
+            <Button variant="quiet" className="bg-field" pending={busy === "csv"} disabled={busy !== null} onClick={() => save("csv")}><Download aria-hidden />Ladda ner</Button>
           </Row>
           <Row>
             <span>Fullständig kopia<Help>Allt du har sparat, som JSON.</Help></span>
-            <Button variant="quiet" className="bg-field" pending={busy === "json"} disabled={busy !== null} onClick={() => save("json")}>Ladda ner</Button>
+            <Button variant="quiet" className="bg-field" pending={busy === "json"} disabled={busy !== null} onClick={() => save("json")}><Download aria-hidden />Ladda ner</Button>
           </Row>
           {failed("csv", "json")}
         </Section>
@@ -89,6 +90,7 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
               <Help>{othersOut ? "De är utloggade." : "Om du har glömt att logga ut någonstans."}</Help>
             </span>
             <Button variant="quiet" className="bg-field" pending={busy === "others"} disabled={busy !== null || othersOut} onClick={() => run("others", signOutOthersAction, () => setOthersOut(true))}>
+              <LogOut aria-hidden />
               Logga ut
             </Button>
           </Row>
@@ -97,7 +99,7 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
         <Section title="Ta bort konto">
           <Row>
             <span>Ta bort allt<Help>Kontot och allt du har planerat försvinner direkt.</Help></span>
-            <Button variant="quiet" className="bg-field text-error" disabled={busy !== null || asking} onClick={() => setAsking(true)}>Ta bort…</Button>
+            <Button variant="quiet" className="bg-field text-error" disabled={busy !== null || asking} onClick={() => setAsking(true)}><Trash2 aria-hidden />Ta bort…</Button>
           </Row>
         </Section>
         <p className="border-t border-hairline pt-4 text-[15px] text-ink-mute">
