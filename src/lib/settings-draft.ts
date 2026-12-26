@@ -64,9 +64,9 @@ export function changeStart(draft: SettingsInput, change: { day?: number; month?
   return { ...draft, accrualMonth, accrualDay, annual }
 }
 
-/** The days a batch that follows its year gets with the draft. One from a year that has ended keeps what it has. */
-export function followingDays(draft: SettingsInput, pool: PoolInfo, { pools, planned }: CurrentSettings, todayKey: string): number {
-  if (pool.accrualDate <= todayKey) return pool.total
-  const next = withYearBatches(withDraftYears(pools, draft.annual), { planned, settings: draft, todayKey })
+/** The days a batch that follows its year gets with the draft. One from a year that has ended goes by the saved settings. */
+export function followingDays(draft: SettingsInput, pool: PoolInfo, { pools, planned, settings }: CurrentSettings, todayKey: string): number {
+  const ended = pool.accrualDate <= todayKey
+  const next = withYearBatches(withDraftYears(pools, draft.annual), { planned, settings: (ended && settings) || draft, todayKey })
   return next.find((p) => p.savedFrom === pool.savedFrom)?.total ?? 0
 }

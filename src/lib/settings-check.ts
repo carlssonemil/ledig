@@ -3,7 +3,7 @@ import type { PlannedEntry } from "@/lib/day-calendar"
 import type { HalfDayRule } from "@/lib/holidays"
 import { UNNAMED } from "@/lib/planning-view"
 import { mostPlanned, type PoolInfo } from "@/lib/pool-rules"
-import { roomIn, yearBatchId } from "@/lib/saved-days"
+import { roomIn, toSettle, yearBatchId, type SaveContext } from "@/lib/saved-days"
 import type { SaveRules } from "@/lib/settings-row"
 import { countDays, joinSwedish, KIND_WORDS, yearTitle } from "@/lib/year-copy"
 
@@ -36,7 +36,12 @@ export type SettingsInput = SaveRules & {
 }
 type YearsInput = Pick<SettingsInput, "annual" | "accrualMonth" | "accrualDay" | "batches" | "removed">
 
-export type CurrentSettings = { pools: PoolInfo[]; planned: readonly PlannedEntry[] }
+export type CurrentSettings = {
+  pools: PoolInfo[]
+  planned: readonly PlannedEntry[]
+  /** As they are saved. Missing in setup. */
+  settings?: SaveContext["settings"]
+}
 export type SettingsProblem = { batchId?: string; error: string }
 
 export const batchName = (b: Pick<PoolInfo, "label" | "poolType">) => b.label?.trim() || KIND_WORDS[b.poolType].title
@@ -51,6 +56,18 @@ export function resolveYearIds<T extends Pick<SettingsInput, "batches" | "remove
 /** The pools with the days per year as they are in the draft. */
 export const withDraftYears = (pools: PoolInfo[], annual: AnnualDays[]): PoolInfo[] =>
   pools.map((p) => (p.poolType === "normal" ? { ...p, annual: mergeAnnual(p.total, p.annual ?? [], annual) } : p))
+
+/**
+ * What was saved from years that have ended, to be fixed before the new settings are written. It's worked out with the
+ * old settings, but with the draft's days per year: correcting an old year's number is the reason to change it. Saved
+ * days that are added at the same time may be the same days, so then the year is left open and Ledig asks.
+ */
+export function settledYears(input: SettingsInput, { pools, planned, settings }: Required<CurrentSettings>, todayKey: string) {
+  const added = input.batches.flatMap((b, i): PoolInfo[] =>
+    b.id === null ? [{ id: `new:${i}`, poolType: b.poolType, label: b.label, total: b.dayCount, accrualDate: todayKey, expiryDate: b.expiryDate }] : [],
+  )
+  return toSettle({ pools: [...withDraftYears(pools, input.annual), ...added], planned, settings, todayKey }, input)
+}
 
 /** The days each year gives to a batch. One that follows its year only holds on to those that are planned. */
 function savedPerYear(input: YearsInput, { pools, planned }: CurrentSettings): Map<number, number> {

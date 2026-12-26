@@ -111,17 +111,20 @@ export function withYearBatches(pools: PoolInfo[], rest: Omit<SaveContext, "pool
 
 /**
  * The batches of ended years that still follow, with the number they are to be fixed at. Done before settings are
- * saved, so that new settings never change what was saved from an old year.
+ * saved, so that the `next` settings never change what was saved from an old year.
  */
-export function toSettle(ctx: SaveContext): Array<{ poolId: string; year: number; days: number }> {
+export function toSettle(ctx: SaveContext, next: SaveContext["settings"] = ctx.settings): Array<{ poolId: string; year: number; days: number }> {
   return yearsToSave(ctx).flatMap((year) => {
     const batch = batchOf(year, ctx.pools)
     const saved = savedYear(year, ctx)
-    if (year === yearOf(ctx.todayKey, accrualOf(ctx)) || saved.blocked === "ask" || (batch && !batch.followsYear)) return []
+    if (year === yearOf(ctx.todayKey, accrualOf(ctx)) || (batch && !batch.followsYear)) return []
+    // The question stays until it's answered.
+    if (saved.blocked === "ask" && saved.days > 0) return []
     const days = followingTotal(saved, usedFrom(batch, ctx.planned))
     if (!batch && yearBatch(year, accrualOf(ctx)).expiryDate < ctx.todayKey) return []
-    // Nothing to remember, unless it's the limit that kept the days from being saved.
-    if (days === 0 && (saved.blocked || roomIn(year, ctx) === 0)) return []
+    // 0 only has to be remembered when the new settings would give the year days.
+    const later = savedYear(year, { ...ctx, settings: next })
+    if (days === 0 && (later.days === 0 || (later.blocked !== null && later.blocked !== "ask"))) return []
     return [{ poolId: batch?.id ?? yearBatchId(year), year, days }]
   })
 }
@@ -145,7 +148,10 @@ export function checkLeftover(year: number, wanted: Leftover | null, ctx: SaveCo
 }
 
 /** What is said about saved days beside a vacation year. */
-export type SavedLine = { year: number; days: number; kind: "to-next" | "from-last" | "ask" }
+export type SavedLine =
+  | { year: number; days: number; kind: "to-next" | "from-last" }
+  /** `planned` days from the year are already used, so they are saved whatever the answer is. */
+  | { year: number; days: number; planned: number; kind: "ask" }
 
 /** For the vacation year on screen and what came with it from the one before. `ctx.pools` has the batches without a row. */
 export function savedLines(shown: number, ctx: SaveContext): SavedLine[] {
@@ -153,8 +159,9 @@ export function savedLines(shown: number, ctx: SaveContext): SavedLine[] {
   return [shown - 1, shown].flatMap((year): SavedLine[] => {
     if (year > yearOf(ctx.todayKey, accrualOf(ctx))) return []
     const { days, blocked } = savedYear(year, ctx)
-    if (blocked === "ask" && days > 0) return [{ year, days, kind: "ask" }]
     const batch = batchOf(year, ctx.pools)
+    const used = usedFrom(batch, ctx.planned)
+    if (blocked === "ask" && days > used) return [{ year, days, planned: used, kind: "ask" }]
     if (!batch || batch.total === 0) return []
     if (year === shown) return [{ year, days: batch.total, kind: "to-next" }]
     return batch.followsYear && ledger.left(batch, ctx.todayKey) >= 1 ? [{ year, days: batch.total, kind: "from-last" }] : []

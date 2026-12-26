@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import type { PoolInfo } from "./pool-rules"
-import { checkSettings, lowestDays, MAX_BATCHES, resolveYearIds, type BatchDraft, type SettingsInput } from "./settings-check"
+import { checkSettings, lowestDays, MAX_BATCHES, resolveYearIds, settledYears, type BatchDraft, type SettingsInput } from "./settings-check"
 
 const pool = (id: string, poolType: PoolType, total: number, label: string | null = null): PoolInfo => ({ id, poolType, label, total, accrualDate: "2026-01-01", expiryDate: null })
 const batch = (o: Partial<BatchDraft> = {}): BatchDraft => ({ id: "s", poolType: "stored", label: "Från 2025", dayCount: 5, expiryDate: null, follows: false, ...o })
@@ -102,5 +102,22 @@ describe("batches saved from a year", () => {
     const resolved = resolveYearIds(input({ batches: [batch({ id: "year:2027" }), batch({ id: "s" }), batch({ id: null })], removed: ["year:2027", "year:2020"] }), pools)
     expect(resolved.batches.map((b) => b.id)).toEqual(["y", "s", null])
     expect(resolved.removed).toEqual(["y", "year:2020"])
+  })
+})
+
+describe("settledYears", () => {
+  const JAN = "2027-01-10"
+  const days = planned(18, "n", null).map((p) => ({ ...p, date: p.date.replace("2027", "2026") }))
+  const settings = { accrualMonth: 1, accrualDay: 1, autoSave: true, autoSaveLimit: null }
+  const settled = (o: Partial<SettingsInput>, old = {}) =>
+    settledYears(input({ batches: [], ...o }), { pools: [pool("n", "normal", 25)], planned: days, settings: { ...settings, ...old } }, JAN).map((y) => [y.year, y.days])
+  it("fixes the year that ended with the old settings and its own corrected number", () => {
+    expect(settled({ autoSaveLimit: 1 })).toEqual([[2026, 5]])
+    expect(settled({ annual: [{ fromYear: 2026, days: 23 }, { fromYear: 2027, days: 25 }] })).toEqual([[2026, 3]])
+    expect(settled({}, { autoSave: false })).toEqual([[2026, 0]])
+  })
+  it("leaves the year open when saved days are added at the same time: they may be the same days", () => {
+    expect(settled({ batches: [batch({ id: null })] })).toEqual([])
+    expect(settled({ batches: [batch({ id: null, poolType: "extra" })] })).toEqual([[2026, 5]])
   })
 })

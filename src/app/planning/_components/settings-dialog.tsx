@@ -51,7 +51,7 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
     setPending(false)
   }
 
-  const fields = { draft, onChange: change, current: { pools, planned }, todayKey, problem }
+  const fields = { draft, onChange: change, current: { pools, planned, settings }, todayKey, problem }
   // A problem with a batch is shown at that batch, as long as it's still in the list.
   const elsewhere = problem && !draft.batches.some((b) => b.id !== null && b.id === problem.batchId)
 

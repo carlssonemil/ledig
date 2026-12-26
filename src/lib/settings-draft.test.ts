@@ -93,11 +93,12 @@ describe("batches saved from a year", () => {
     expect(draftFrom(now, [normal, saved({ followsYear: false, total: 0 })], planned, "2026-12-26").batches).toEqual([])
   })
   it("show what the draft would give, but an ended year keeps what it has", () => {
-    const current = { pools: [normal, saved()], planned }
+    const current = { pools: [normal, saved()], planned, settings: now }
     const draft = draftFrom(now, current.pools, planned, "2026-12-26")
     const days = (change: Partial<typeof draft>, today = "2026-12-26") => followingDays({ ...draft, ...change }, saved(), current, today)
     expect([days({}), days({ autoSaveLimit: 6 }), days({ autoSave: false })]).toEqual([5, 6, 0])
     expect(days({ annual: [{ fromYear: 2026, days: 24 }, { fromYear: 2027, days: 24 }] })).toBe(4)
     expect(days({ autoSave: false }, "2027-01-05")).toBe(5)
+    expect(days({ autoSave: false, annual: [{ fromYear: 2026, days: 23 }, { fromYear: 2027, days: 25 }] }, "2027-01-05")).toBe(3)
   })
 })

@@ -145,7 +145,7 @@ describe("initials", () => {
 
 describe("SavedLine", () => {
   const line = (kind: "to-next" | "from-last" | "ask", days = 5) =>
-    plain(renderToStaticMarkup(<SavedLine line={{ year: 2026, days, kind }} title={String} onChange={nothing} onAnswer={async () => {}} />))
+    plain(renderToStaticMarkup(<SavedLine line={kind === "ask" ? { year: 2026, days, kind, planned: 0 } : { year: 2026, days, kind }} title={String} onChange={nothing} onAnswer={async () => {}} />))
   it("tells what happens to leftover days, or asks", () => {
     expect(line("to-next")).toBe("5 dagar från 2026 sparas till 2027. Ändra")
     expect(line("from-last", 1)).toBe("1 dag från 2026 är sparad. Ändra")

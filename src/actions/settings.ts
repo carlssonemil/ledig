@@ -4,8 +4,8 @@ import { mergeAnnual } from "@/lib/annual-days"
 import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
-import { toSettle, yearBatch } from "@/lib/saved-days"
-import { checkSettings, resolveYearIds, withDraftYears, type SettingsInput, type SettingsProblem } from "@/lib/settings-check"
+import { yearBatch } from "@/lib/saved-days"
+import { checkSettings, resolveYearIds, settledYears, type SettingsInput, type SettingsProblem } from "@/lib/settings-check"
 import { halfDayColumns } from "@/lib/settings-row"
 import { todayStockholm } from "@/lib/stockholm"
 import { parseSettingsInput } from "@/lib/validation"
@@ -23,15 +23,14 @@ export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: tr
     return await withTransaction(async ({ query }) => {
       const state = await lockVacationState(query, userId)
       if (!state) return { error: "Inställningarna hittades inte." }
-      const { settings, pools, planned } = state
+      const { settings, pools } = state
       const s = resolveYearIds(parsed.value, pools)
       const problem = checkSettings(s, state)
       if (problem) return problem
 
-      // First with the old settings, so that the new ones never change what was saved from a year that has ended. Its
-      // own number of days is the exception: correcting that is the reason to change it.
+      // First, so that the new settings never change what was saved from a year that has ended.
       const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
-      for (const { year, days } of toSettle({ pools: withDraftYears(pools, s.annual), planned, settings, todayKey: today })) {
+      for (const { year, days } of settledYears(s, state, today)) {
         await writeYearBatch(query, userId, { ...yearBatch(year, accrual), total: days, savedFrom: year, followsYear: false })
       }
 

@@ -191,6 +191,8 @@ Automatic saving could also have been a nightly job that writes the batches. Wor
 - Settings are checked first. Then the batches of ended years are fixed with the old settings, but with a corrected number of days for that year if the user changed exactly that.
 - Changing only a batch's name also stops it from following its year.
 - A batch from a year that is removed in settings leaves a row with 0 days, so that it doesn't come back.
-- An ended year where the limit is 0 is fixed at 0. Turning automatic saving on in January does save from the year that just ended.
+- An ended year that had nothing saved is remembered with 0 days when new settings would give it days: saving turned on, another limit or another start.
+- Saved days added in settings after New Year leave the old year open, so that Ledig asks instead of counting them twice.
+- "Ja" keeps the days that are already planned from the year.
 - "Nej, spara 5" fixes the number at 5.
 - The action is `saveLeftoverAction({ year, to })`, where `to` is null to go back to nothing decided. "Ångra" sends back what the action says was there.

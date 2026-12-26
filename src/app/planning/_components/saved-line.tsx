@@ -9,14 +9,15 @@ export function SavedLine({ line, title, onChange, onAnswer }: {
   line: Line
   title: (year: number) => string
   onChange: () => void
-  /** The number of days to save: 0 when they are there already. */
+  /** The number of days to save: only those already planned when the rest is there already. */
   onAnswer: (days: number) => Promise<void>
 }) {
   const [pending, setPending] = useState<"yes" | "no" | null>(null)
   const from = title(line.year)
   const answer = async (which: "yes" | "no") => {
+    if (line.kind !== "ask") return
     setPending(which)
-    await onAnswer(which === "yes" ? 0 : line.days)
+    await onAnswer(which === "yes" ? line.planned : line.days)
     setPending(null)
   }
 

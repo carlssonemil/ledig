@@ -113,8 +113,15 @@ describe("toSettle", () => {
     expect(toSettle(ctx({ todayKey: JAN, planned: plan("n", "2026-05-01", 25) }))).toEqual([])
     expect(toSettle(ctx({ todayKey: JAN, settings: { autoSave: false } }))).toEqual([])
   })
-  it("a limit that left days unsaved is a decision too", () => {
-    expect(toSettle(ctx({ todayKey: JAN, settings: { autoSaveLimit: 0 } }))).toEqual([{ poolId: "year:2026", year: 2026, days: 0 }])
+  it("remembers 0 when the new settings would give days to a year that had none", () => {
+    const zero = [{ poolId: "year:2026", year: 2026, days: 0 }]
+    const on = ctx().settings
+    expect(toSettle(ctx({ todayKey: JAN, settings: { autoSaveLimit: 0 } }), on)).toEqual(zero)
+    expect(toSettle(ctx({ todayKey: JAN, settings: { autoSave: false } }), on)).toEqual(zero)
+    // Ten of the days in 2026/27 are in 2027, so that 2026 would get days left if the year started in January.
+    const april = ctx({ todayKey: "2027-04-10", planned: [...plan("n", "2026-06-01", 15), ...plan("n", "2027-02-01", 10)], settings: { accrualMonth: 4 } })
+    expect(toSettle(april, on)).toEqual(zero)
+    expect(toSettle(april)).toEqual([])
   })
   it("nothing changes for the old year afterwards: a raise, another limit, turning it off, another start", () => {
     const settled = row({ followsYear: false, total: 5 })
@@ -168,8 +175,11 @@ describe("savedLines", () => {
   })
   it("is a question when the days may have been added already, but not when there is nothing to save", () => {
     const pools = [normal(), stored({ accrualDate: DEC })]
-    expect(lines(2026, { pools })).toEqual([{ year: 2026, days: 5, kind: "ask" }])
-    expect(lines(2027, { pools })).toEqual([{ year: 2026, days: 5, kind: "ask" }])
+    expect(lines(2026, { pools })).toEqual([{ year: 2026, days: 5, planned: 0, kind: "ask" }])
+    expect(lines(2027, { pools })).toEqual([{ year: 2026, days: 5, planned: 0, kind: "ask" }])
+    // Days that are planned already can't be taken back by the answer.
+    const planned = [...plan("n", "2026-06-01", 18), ...plan("r", "2027-03-01", 3)]
+    expect(lines(2026, { pools: [...pools, row()], planned })).toEqual([{ year: 2026, days: 5, planned: 3, kind: "ask" }])
     expect(lines(2026, { pools, planned: plan("n", "2026-05-01", 25) })).toEqual([])
   })
 })
