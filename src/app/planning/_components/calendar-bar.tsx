@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu"
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { Legend } from "@/components/legend"
 import { Button } from "@/components/ui/button"
+import type { PoolType } from "@/lib/day-map"
 import type { Accrual, AccrualWindow, Balance } from "@/lib/pool-rules"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
 import { normalDaysNote, viewSpan } from "@/lib/year-copy"
@@ -20,7 +21,7 @@ export const viewChoices = (year: number, view: ViewMode, accrual: Accrual, toda
   }))
 
 /** The year with its arrows, and the legend with days left. */
-export function CalendarBar({ title, year, view, accrual, todayKey, balance, balanceWindow, eves, halfDays, onStep, onView }: {
+export function CalendarBar({ title, year, view, accrual, todayKey, balance, balanceWindow, usedKinds, eves, halfDays, onStep, onView }: {
   title: string
   year: number
   view: ViewMode
@@ -28,6 +29,8 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
   todayKey: string
   balance: Balance
   balanceWindow: AccrualWindow
+  /** The kinds planned in the year on screen. */
+  usedKinds: readonly PoolType[]
   eves: boolean
   halfDays: boolean
   onStep: (by: 1 | -1) => void
@@ -84,7 +87,7 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
             <ChevronRight aria-hidden />
           </Button>
         </div>
-        <Legend balance={balance} eves={eves} halfDays={halfDays} />
+        <Legend balance={balance} used={usedKinds} eves={eves} halfDays={halfDays} />
       </div>
       {choices && view === "calendar" && <p className="text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}
     </div>

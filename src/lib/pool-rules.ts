@@ -113,6 +113,12 @@ export function balanceOn(pools: PoolInfo[], usage: readonly Usage[], date: stri
   return out
 }
 
+/** The kinds with a whole day left in a batch that hasn't expired, whether or not it can be used yet. */
+export function kindsWithDaysLeft(pools: PoolInfo[], usage: readonly Usage[], todayKey: string): Set<PoolType> {
+  const open = pools.filter((p) => p.poolType !== "normal" && (p.expiryDate === null || p.expiryDate >= todayKey))
+  return new Set(open.filter((p) => p.total - usage.filter((u) => u.poolId === p.id).length >= 1).map((p) => p.poolType))
+}
+
 /** The most normal days planned in any vacation year from the current one on: yearly days can't be lowered past this. */
 export function lowestAnnualDays(normalDates: readonly string[], accrual: Accrual, todayKey: string): number {
   const current = windowOf(todayKey, accrual).start

@@ -8,6 +8,7 @@ import { Button } from "./button"
 import { InlineError } from "./inline-error"
 import { KindTile } from "./kind-tile"
 import { NumberField } from "./number-field"
+import { comingUp } from "./scroll-area"
 import { Segmented } from "./segmented"
 
 const nothing = () => {}
@@ -86,12 +87,23 @@ describe("KindTile", () => {
   })
 })
 
-describe("Legend", () => {
-  it("joins the days left with the colours", () => {
-    expect(textOf(<Legend balance={{ normal: 5, stored: 1, extra: 0 }} eves halfDays />)).toBe("5 vanliga kvar 1 sparad kvar 0 extra kvar Röd dag eller afton Halvdag")
+describe("comingUp", () => {
+  it("names the next two headings", () => {
+    expect(comingUp(["Arbetsdagar", "Halvdagar", "Aftnar"])).toBe("Arbetsdagar, halvdagar")
+    expect(comingUp(["Aftnar"])).toBe("Aftnar")
+    expect(comingUp([])).toBe("")
   })
-  it("only mentions what is in use", () => {
-    expect(textOf(<Legend eves={false} halfDays={false} />)).toBe("Vanlig Sparad Extra Röd dag")
+})
+
+describe("Legend", () => {
+  it("leaves out saved and extra days when there are none left, but never normal days", () => {
+    expect(textOf(<Legend balance={{ normal: 0, stored: 0, extra: 0 }} used={[]} eves={false} halfDays={false} />)).toBe("0 vanliga kvar Röd dag")
+  })
+  it("joins the days left with the colours", () => {
+    expect(textOf(<Legend balance={{ normal: 5, stored: 1, extra: 0 }} used={["stored"]} eves halfDays />)).toBe("5 vanliga kvar 1 sparad kvar Röd dag eller afton Halvdag")
+  })
+  it("only names a kind that is used up but planned in the year", () => {
+    expect(textOf(<Legend balance={{ normal: 0, stored: 0, extra: 0 }} used={["stored"]} eves={false} halfDays={false} />)).toBe("0 vanliga kvar Sparad Röd dag")
   })
 })
 

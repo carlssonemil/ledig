@@ -5,6 +5,7 @@ import {
   balanceOn,
   calendarViewAnchor,
   inclusiveDayCount,
+  kindsWithDaysLeft,
   lowestAnnualDays,
   pickPool,
   upcomingExpiries,
@@ -20,6 +21,18 @@ const pool = (o: Partial<PoolInfo> = {}): PoolInfo => ({
 const normal = (total = 25): PoolInfo => pool({ id: "n", poolType: "normal", total })
 const days = (poolTypes: PoolType[], ...dates: string[]) => dates.map((date) => ({ date, poolTypes }))
 const usage = (poolId: string, ...dates: string[]) => dates.map((date) => ({ poolId, date }))
+
+describe("kindsWithDaysLeft", () => {
+  const kinds = (pools: PoolInfo[], ...used: ReturnType<typeof usage>) => [...kindsWithDaysLeft(pools, used, "2027-05-10")]
+  it("counts batches that can't be used yet, but not expired ones", () => {
+    expect(kinds([pool({ accrualDate: "2027-09-01" }), pool({ id: "e", poolType: "extra", expiryDate: "2027-05-09" })])).toEqual(["stored"])
+    expect(kinds([pool({ expiryDate: "2027-05-10" })])).toEqual(["stored"])
+  })
+  it("needs a whole day left", () => {
+    expect(kinds([pool({ total: 1.5 })], ...usage("s", "2027-01-11"))).toEqual([])
+    expect(kinds([pool({ total: 2 })], ...usage("s", "2027-01-11"))).toEqual(["stored"])
+  })
+})
 
 describe("pickPool", () => {
   it("takes the batch that expires first, no expiry last", () => {

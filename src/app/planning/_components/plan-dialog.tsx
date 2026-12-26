@@ -10,6 +10,7 @@ import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
 import type { DayMark, MonthRange, PoolType } from "@/lib/day-map"
 import { markAction } from "@/lib/day-marks"
+import { kindsWithDaysLeft } from "@/lib/pool-rules"
 import { leftFor, planHeadline, previewPlan } from "@/lib/plan-preview"
 import { useSubmit } from "@/lib/use-submit"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
@@ -49,6 +50,10 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
   const { title, detail } = planHeadline(preview, input)
 
   const left = leftFor(range, start, pools, planned, accrual)
+
+  // Empty kinds are left out. A batch that only isn't valid on the picked days stays, so that nothing jumps.
+  const withDays = kindsWithDaysLeft(pools, planned, todayKey)
+  const kinds = KINDS.filter((k) => k === "normal" || withDays.has(k) || left[k] > 0)
 
   const tooFew = !!preview && preview.missing.length > 0
   const canSave = !!preview && preview.needed > 0 && !tooFew
@@ -117,8 +122,8 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
         </div>
         <DatePicker months={months} start={date ?? start} dayMap={dayMap} todayKey={todayKey} range={range} preview={preview} onChange={setRange} />
         <div>
-          <div role="group" aria-label="Vilka dagar som får användas" className="grid grid-cols-3 gap-1.5">
-            {KINDS.map((kind) => (
+          <div role="group" aria-label="Vilka dagar som får användas" className="grid auto-cols-fr grid-flow-col gap-1.5">
+            {kinds.map((kind) => (
               <KindTile
                 key={kind}
                 pool={kind}
@@ -130,7 +135,11 @@ export function PlanDialog({ open, date, start, data: latest, months, todayKey, 
               />
             ))}
           </div>
-          <p className="mt-[9px] text-sm text-ink-mute">Sparade dagar används först. Tryck på en typ för att hoppa över den.</p>
+          {kinds.length > 1 && (
+            <p className="mt-[9px] text-sm text-ink-mute">
+              {kinds.includes("stored") ? "Sparade" : "Vanliga"} dagar används först. Tryck på en typ för att hoppa över den.
+            </p>
+          )}
         </div>
         <TextField
           label="Namn (valfritt)"

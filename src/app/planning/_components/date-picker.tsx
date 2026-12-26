@@ -1,16 +1,20 @@
 "use client"
 
+import { Tooltip } from "@base-ui/react/tooltip"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useMemo, useState } from "react"
+import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { monthDates, MonthDays } from "@/components/months"
 import { Button } from "@/components/ui/button"
 import { MONTH_NAMES, WEEKDAY_HEADINGS } from "@/lib/calendar-names"
-import { dayClassName, dayLabel, dayLook } from "@/lib/day-labels"
+import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import type { DayMap, MonthRange } from "@/lib/day-map"
 import { useIsMobile } from "@/lib/use-is-mobile"
 import { useRovingDate } from "@/lib/use-roving-date"
 import type { PlanPreview } from "@/lib/plan-preview"
 import { cn } from "@/lib/utils"
+
+const tip = createDayTooltip()
 
 export type PickedRange = { from: string; to: string | null }
 
@@ -75,14 +79,17 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
                 const picked = !!range && date >= range.from && date <= (range.to ?? range.from)
                 const kind = preview?.picks[date]
                 return (
-                  <button
-                    type="button"
-                    ref={(el) => register(date, el)}
+                  <Tooltip.Trigger
+                    handle={tip}
+                    payload={dayLines(date, info)}
+                    delay={DAY_TOOLTIP_DELAY}
+                    // Only days with a name have something to add to what the calendar shows.
+                    disabled={!info?.holidayName}
+                    ref={(el: HTMLElement | null) => register(date, el as HTMLButtonElement | null)}
                     data-date={date}
                     tabIndex={date === tabStop ? 0 : -1}
                     aria-pressed={picked}
                     aria-label={dayLabel(date, info, todayKey)}
-                    title={info?.holidayName}
                     onFocus={() => onFocusDate(date)}
                     onClick={() => onChange(pressDay(range, date))}
                     className={cn(
@@ -93,13 +100,14 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
                     )}
                   >
                     {Number(date.slice(8))}
-                  </button>
+                  </Tooltip.Trigger>
                 )
               }}
             </MonthDays>
           </div>
         )
       })}
+      <DayTooltip handle={tip} />
     </div>
   )
 }
