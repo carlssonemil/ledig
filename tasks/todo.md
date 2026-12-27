@@ -442,7 +442,7 @@ export function mergeAnnual(base: number, saved: readonly AnnualDays[], edited: 
 - [x] Docs: the order, days per year, batches on earlier dates, the banner's phases
 - [x] `npm run build`
 - [x] Browser check (below) and both runs of the migration on the local database
-- [ ] Pull request. **Owner:** run `2026-12-26-annual-days.sql` just before the merge
+- [x] Pull request. **Owner:** run `2026-12-26-annual-days.sql` just before the merge
 
 ---
 
@@ -467,14 +467,14 @@ For year Y: normal left = `daysInYear(Y)` − normal used in Y − for each batc
 
 `assignDays`, `balanceFor`, `balanceOn`, `upcomingExpiries` and `kindsWithDaysLeft` go through it. The last two get `accrual` as their last parameter. Batches with `savedFrom` have a first day again (`accrualDate`), others don't.
 
-- [ ] Tests, 25 days, 18 used in 2026, a following batch with total 5:
+- [x] Tests, 25 days, 18 used in 2026, a following batch with total 5:
   - left: 7 normal in 2026, 5 stored in 2027, 0 stored on a date in 2026
   - 3 planned from the batch in 2027 → 4 normal left in 2026, 2 in the batch
   - 6 more used in 2026 → 1 left in the batch
   - the same batch fixed at 5 → 2 normal left in 2026, whatever is planned
   - one `assignDays` call over New Year never uses more than 7 days in all
-- [ ] All existing tests still pass unchanged apart from the new parameter
-- [ ] Commit
+- [x] All existing tests still pass unchanged apart from the new parameter
+- [x] Commit
 
 ### Task 7. How many days are saved
 
@@ -496,7 +496,7 @@ export type SaveContext = { pools: PoolInfo[]; planned: readonly PlannedEntry[];
 
 A blocked batch that already has planned days keeps exactly those as its `total`. The order of `blocked` is the order in the type.
 
-- [ ] Tests:
+- [x] Tests:
   - 25 days, 18 planned → 5. 23 planned → 2. 20 a year → 0. 30 a year, 18 planned → 10
   - own limit 7 → 7, limit 0 → 0
   - each reason in `blocked`. "ask": a stored batch added 2026-10-01 or 2027-03-31 blocks 2026, one added 2026-09-30 or 2027-04-01 doesn't
@@ -505,7 +505,7 @@ A blocked batch that already has planned days keeps exactly those as its `total`
   - turned off with 3 days planned → 3
   - 2027 is never saved from before it has started
   - a vacation from 28 December to 8 January: no day is paid with twice
-- [ ] Commit
+- [x] Commit
 
 ### Task 8. Database, reading and planning
 
@@ -513,12 +513,12 @@ A blocked batch that already has planned days keeps exactly those as its `total`
 
 **Produces:** `ensureYearBatches(tx, userId, pools, poolIds): Promise<Map<string, string>>` in `vacation-state.ts`: inserts a row for each `year:` id that is used and returns the real ids. The insert is `ON CONFLICT (user_id, saved_from) WHERE saved_from IS NOT NULL DO UPDATE SET saved_from = EXCLUDED.saved_from RETURNING id`.
 
-- [ ] Migration 2 from the spec, with the same tests as migration 1. `ADD COLUMN IF NOT EXISTS` with its `CHECK` must be safe to run twice
-- [ ] `readPools` reads the new columns. `lockVacationState` and `loadYearData` return `withYearBatches`
-- [ ] `planRangeAction` and `saveVacationAction` swap `year:` ids for real ones before `writeDays`
-- [ ] Export: the new fields, and batches without a row
-- [ ] Local database: plan the first saved day in two sessions at once → one batch. Plan and undo → the numbers are back
-- [ ] Commit
+- [x] Migration 2 from the spec, with the same tests as migration 1. `ADD COLUMN IF NOT EXISTS` with its `CHECK` must be safe to run twice
+- [x] `readPools` reads the new columns. `lockVacationState` and `loadYearData` return `withYearBatches`
+- [x] `planRangeAction` and `saveVacationAction` swap `year:` ids for real ones before `writeDays`
+- [x] Export: the new fields, and batches without a row
+- [x] Local database: plan the first saved day in two sessions at once → one batch. Plan and undo → the numbers are back
+- [x] Commit
 
 ### Task 9. Settings and `saveLeftoverAction`
 
@@ -539,13 +539,13 @@ export async function saveLeftoverAction(input: { year: number; days: number; ex
 
 `BatchDraft` gets `savedFrom: number | null`. `SettingsInput` gets `autoSave` and `autoSaveLimit`. Batch ids may be a UUID or `year:NNNN`.
 
-- [ ] Tests, `toSettle`: on 2027-01-10, 2026 is settled at 5. On 2026-12-26 nothing is. A year blocked by "ask" isn't settled, so the question stays
-- [ ] Tests, settling before each of these leaves 2026 at 5: a raise from 25 to 30, another limit, turning it off, a new start date
-- [ ] Tests, `checkLeftover`: 0 and 7 of 7 are fine. 8 → "Du har bara 7 dagar kvar 2026." 2 when 3 are planned → "Du har redan planerat 3 av dem." Undo to nothing when days are planned gives the same error
-- [ ] Tests, settings: an untouched automatic batch still follows. A changed number or date fixes it. Removing it saves 0. Raising it can't take more than is left in its year. The lowest days per year includes fixed saved days
-- [ ] `saveSettingsAction`: settle with the old settings first, map `year:` ids to the new rows, then check and save, all in one transaction. The limit is stored as null when it equals `lawLimit` for the current year
-- [ ] Batches with 0 days that come from a year are left out of the settings list and the legend
-- [ ] Commit
+- [x] Tests, `toSettle`: on 2027-01-10, 2026 is settled at 5. On 2026-12-26 nothing is. A year blocked by "ask" isn't settled, so the question stays
+- [x] Tests, settling before each of these leaves 2026 at 5: a raise from 25 to 30, another limit, turning it off, a new start date
+- [x] Tests, `checkLeftover`: 0 and 7 of 7 are fine. 8 → "Du har bara 7 dagar kvar 2026." 2 when 3 are planned → "Du har redan planerat 3 av dem." Undo to nothing when days are planned gives the same error
+- [x] Tests, settings: an untouched automatic batch still follows. A changed number or date fixes it. Removing it saves 0. Raising it can't take more than is left in its year. The lowest days per year includes fixed saved days
+- [x] `saveSettingsAction`: settle with the old settings first, map `year:` ids to the new rows, then check and save, all in one transaction. The limit is stored as null when it equals `lawLimit` for the current year
+- [x] Batches with 0 days that come from a year are left out of the settings list and the legend
+- [x] Commit
 
 ### Task 10. What the user sees
 
@@ -553,22 +553,22 @@ export async function saveLeftoverAction(input: { year: number; days: number; ex
 
 **Produces:** `SaveDialog({ open, year, data, todayKey, onClose, onSave, finalFocus })`, `SavedLine({ saved, phase, onChange, onAnswer })`, `usableFrom(pools, usage, date, kind, accrual): string | null` in `pool-rules.ts`.
 
-- [ ] Banner: at risk = normal days left minus what is saved automatically. When that is 0 the banner looks as usual. "Spara dagar" stands before "Planera semester", and below it on a phone. A past year with days left over has it too
-- [ ] The line under "Din ledighet" in both years, and the question with "Ja" and "Nej, spara 5", as in the spec
-- [ ] The dialog as in the mockup, with "Ångra" in the toast through `saveLeftoverAction`
-- [ ] Settings: the switch, "Högst per år" (hidden when off) and "sparas automatiskt" in the list
-- [ ] Planning dialog: the tile says "från 1 jan" when the days can only be used later
-- [ ] Tests: every sentence with 1 and several days, the banner with 7 left and 5 saved, the switch on and off, `usableFrom`
-- [ ] Commit
+- [x] Banner: at risk = normal days left minus what is saved automatically. When that is 0 the banner looks as usual. "Spara dagar" stands before "Planera semester", and below it on a phone. A past year with days left over has it too
+- [x] The line under "Din ledighet" in both years, and the question with "Ja" and "Nej, spara 5", as in the spec
+- [x] The dialog as in the mockup, with "Ångra" in the toast through `saveLeftoverAction`
+- [x] Settings: the switch, "Högst per år" (hidden when off) and "sparas automatiskt" in the list
+- [x] Planning dialog: the tile says "från 1 jan" when the days can only be used later
+- [x] Tests: every sentence with 1 and several days, the banner with 7 left and 5 saved, the switch on and off, `usableFrom`
+- [x] Commit
 
 ### Task 11. Release 2
 
-- [ ] Privacy page: "Dina inställningar" mentions whether days are saved automatically. New date
-- [ ] `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md` (domain rules, code map, limits)
-- [ ] Set `AUTO_SAVE_SINCE` to the release date
-- [ ] `npx tsc --noEmit && npm test && npm run lint && npm run build`
-- [ ] Browser check, and both runs of the migration on the local database
-- [ ] Pull request. **Owner:** run `2026-12-26-saved-days.sql` just before the merge
+- [x] Privacy page: "Dina inställningar" mentions whether days are saved automatically. New date
+- [x] `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md` (domain rules, code map, limits)
+- [x] Set `AUTO_SAVE_SINCE` to the release date
+- [x] `npx tsc --noEmit && npm test && npm run lint && npm run build`
+- [x] Browser check, and both runs of the migration on the local database
+- [x] Pull request. **Owner:** run `2026-12-26-saved-days.sql` just before the merge
 
 ---
 
@@ -576,9 +576,9 @@ export async function saveLeftoverAction(input: { year: number; days: number; ex
 
 The Neon driver can't talk to an ordinary Postgres. In a throwaway copy of the repo in the scratchpad, `db.ts` and `db-tx.ts` use `pg` against a local Postgres made from `schema.sql`, with a made-up user and a signed session cookie. Nothing of this is committed.
 
-- [ ] Dates: 26 December 2026, 5 January 2027, a past year, a vacation year from 1 April
-- [ ] Desktop and 390 px, light and dark, keyboard only, no sideways scrolling
-- [ ] Look at the space, not only at whether it fits (`tasks/lessons.md`)
+- [x] Dates: 26 December 2026, 5 January 2027, a past year, a vacation year from 1 April
+- [x] Desktop and 390 px, light and dark, keyboard only, no sideways scrolling
+- [x] Look at the space, not only at whether it fits (`tasks/lessons.md`)
 
 ---
 

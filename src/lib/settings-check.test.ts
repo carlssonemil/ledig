@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import type { PoolInfo } from "./pool-rules"
-import { checkSettings, lowestDays, MAX_BATCHES, type BatchDraft, type SettingsInput } from "./settings-check"
+import { checkSettings, lowestDays, MAX_BATCHES, resolveYearIds, settledYears, type BatchDraft, type SettingsInput } from "./settings-check"
 
 const pool = (id: string, poolType: PoolType, total: number, label: string | null = null): PoolInfo => ({ id, poolType, label, total, accrualDate: "2026-01-01", expiryDate: null })
-const batch = (o: Partial<BatchDraft> = {}): BatchDraft => ({ id: "s", poolType: "stored", label: "Från 2025", dayCount: 5, expiryDate: null, ...o })
+const batch = (o: Partial<BatchDraft> = {}): BatchDraft => ({ id: "s", poolType: "stored", label: "Från 2025", dayCount: 5, expiryDate: null, follows: false, ...o })
 const planned = (n: number, poolId: string, label: string | null, month = "05"): PlannedEntry[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${month}${i}${poolId}`, date: `2027-${month}-${String(i + 1).padStart(2, "0")}`, label, poolId, poolType: poolId === "n" ? "normal" : "stored" }))
 const input = (o: Partial<SettingsInput> = {}): SettingsInput => ({
-  annual: [{ fromYear: 2027, days: 25 }, { fromYear: 2028, days: 25 }], accrualDay: 1, accrualMonth: 1, workingDays: [1, 2, 3, 4, 5], halfDayRule: "none", evesAreFullDaysOff: true, batches: [batch()], removed: [], ...o,
+  annual: [{ fromYear: 2027, days: 25 }, { fromYear: 2028, days: 25 }], accrualDay: 1, accrualMonth: 1, workingDays: [1, 2, 3, 4, 5], halfDayRule: "none", evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null, batches: [batch()], removed: [], ...o,
 })
 const current = (p: PlannedEntry[] = [], total = 5) => ({ pools: [pool("n", "normal", 25), pool("s", "stored", total, "Från 2025")], planned: p })
 
@@ -70,5 +70,54 @@ describe("checkSettings", () => {
     expect(checkSettings(input({ batches: [batch({ poolType: "extra" })] }), current())).not.toBeNull()
     expect(checkSettings(input({ batches: [batch(), batch({ id: null, dayCount: 1.5 })] }), current())?.error).toBe("Ange hela dagar.")
     expect(checkSettings(input({ batches: [batch({ dayCount: 2.5 })] }), current())?.error).toBe("Ange hela dagar.")
+  })
+})
+
+describe("batches saved from a year", () => {
+  const from2027 = (o: Partial<PoolInfo> = {}): PoolInfo => ({ ...pool("y", "stored", 5, "Från 2027"), accrualDate: "2028-01-01", savedFrom: 2027, followsYear: true, ...o })
+  const now = (p: PoolInfo, days: PlannedEntry[] = []) => ({ pools: [pool("n", "normal", 25), p], planned: [...planned(18, "n", "Sommar"), ...days] })
+  const draft = (o: Partial<BatchDraft> = {}) => input({ batches: [batch({ id: "y", follows: false, ...o })] })
+  const later = planned(3, "y", "Vår").map((d) => ({ ...d, date: d.date.replace("2027", "2028") }))
+
+  it("one that still follows only counts what is planned from it", () => {
+    expect(lowestDays(draft({ follows: true }), 0, now(from2027(), later))).toBe(21)
+    expect(checkSettings(draft({ follows: true, dayCount: 1 }), now(from2027(), later))).toBeNull()
+    expect(checkSettings(input({ batches: [batch({ id: "year:2027", follows: true })] }), { pools: [pool("n", "normal", 25)], planned: [] })).toBeNull()
+  })
+  it("a fixed one counts in full, and says so", () => {
+    expect(lowestDays(draft(), 0, now(from2027()))).toBe(23)
+    const low = { ...draft(), annual: [{ fromYear: 2027, days: 22 }, { fromYear: 2028, days: 25 }] }
+    expect(checkSettings(low, now(from2027()))?.error).toBe("Du har redan planerat eller sparat 23 av dem.")
+    expect(lowestDays(input({ batches: [], removed: ["y"] }), 0, now(from2027({ followsYear: false })))).toBe(18)
+    expect(lowestDays(input({ batches: [] }), 0, now(from2027({ followsYear: false })))).toBe(23)
+  })
+  it("can't take more than is left in its year", () => {
+    expect(checkSettings(draft({ dayCount: 7 }), now(from2027()))).toBeNull()
+    expect(checkSettings(draft({ dayCount: 8 }), now(from2027()))).toEqual({ batchId: "y", error: "Du har bara 7 dagar kvar 2027." })
+    const raised = { ...draft({ dayCount: 8 }), annual: [{ fromYear: 2027, days: 26 }, { fromYear: 2028, days: 26 }] }
+    expect(checkSettings(raised, now(from2027()))).toBeNull()
+  })
+  it("is found by its year when it has got a row since the dialog opened", () => {
+    const pools = [pool("n", "normal", 25), from2027()]
+    const resolved = resolveYearIds(input({ batches: [batch({ id: "year:2027" }), batch({ id: "s" }), batch({ id: null })], removed: ["year:2027", "year:2020"] }), pools)
+    expect(resolved.batches.map((b) => b.id)).toEqual(["y", "s", null])
+    expect(resolved.removed).toEqual(["y", "year:2020"])
+  })
+})
+
+describe("settledYears", () => {
+  const JAN = "2027-01-10"
+  const days = planned(18, "n", null).map((p) => ({ ...p, date: p.date.replace("2027", "2026") }))
+  const settings = { accrualMonth: 1, accrualDay: 1, autoSave: true, autoSaveLimit: null }
+  const settled = (o: Partial<SettingsInput>, old = {}) =>
+    settledYears(input({ batches: [], ...o }), { pools: [pool("n", "normal", 25)], planned: days, settings: { ...settings, ...old } }, JAN).map((y) => [y.year, y.days])
+  it("fixes the year that ended with the old settings and its own corrected number", () => {
+    expect(settled({ autoSaveLimit: 1 })).toEqual([[2026, 5]])
+    expect(settled({ annual: [{ fromYear: 2026, days: 23 }, { fromYear: 2027, days: 25 }] })).toEqual([[2026, 3]])
+    expect(settled({}, { autoSave: false })).toEqual([[2026, 0]])
+  })
+  it("leaves the year open when saved days are added at the same time: they may be the same days", () => {
+    expect(settled({ batches: [batch({ id: null })] })).toEqual([])
+    expect(settled({ batches: [batch({ id: null, poolType: "extra" })] })).toEqual([[2026, 5]])
   })
 })

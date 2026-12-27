@@ -196,3 +196,22 @@ describe("a gap", () => {
     expect(moveEdge(first, "end", 1, ctx)?.at(-1)).toEqual(day("2027-07-14", "stored"))
   })
 })
+
+describe("days shared between a year and what is saved from it", () => {
+  const pools: PoolInfo[] = [
+    { id: "n", poolType: "normal", label: null, total: 2, accrualDate: "2026-01-01", expiryDate: null },
+    { id: "b", poolType: "stored", label: "Från 2026", total: 2, accrualDate: "2027-01-01", expiryDate: null, savedFrom: 2026, followsYear: true },
+  ]
+  const entry = (date: string, poolId: string): PlannedEntry => ({ id: date, date, label: null, poolId, poolType: poolId === "n" ? "normal" : "stored" })
+  const day = (date: string, poolType: PoolType) => ({ date, poolType, label: null })
+  const accrual = { month: 1, day: 1 }
+  it("undoing a removal is refused when the day has been used from the other side", () => {
+    const planned = [entry("2026-05-04", "n"), entry("2026-05-05", "n")]
+    const removed = resolveVacationEdit({ planned, expected: [day("2026-05-05", "normal")], next: [], pools, accrual })
+    expect(removed).toMatchObject({ ok: true, restore: [{ poolId: "n", level: 2 }] })
+    const restore = removed.ok ? removed.restore : []
+    const undo = (rest: PlannedEntry[]) => resolveVacationEdit({ planned: rest, expected: [], next: [day("2026-05-05", "normal")], pools, accrual, restore }).ok
+    expect(undo([planned[0]])).toBe(true)
+    expect(undo([planned[0], entry("2027-02-01", "b")])).toBe(false)
+  })
+})

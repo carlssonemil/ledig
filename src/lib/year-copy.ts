@@ -60,6 +60,13 @@ export function pastSentence(left: number, year: string): string {
   return left === 0 ? `Du använde alla dina vanliga dagar ${year}.` : `${kindCount("normal", left)} ${dayWord(left)} blev över ${year}.`
 }
 
+/** Leftover days in the year they come from. */
+export const savingSentence = (days: number, from: string, to: string) =>
+  days === 0 ? `Inga dagar från ${from} sparas.` : `${countDays(days)} från ${from} sparas till ${to}.`
+/** The same days once the year is over, or in the next one. */
+export const savedSentence = (days: number, from: string) => `${countDays(days)} från ${from} är ${days === 1 ? "sparad" : "sparade"}.`
+export const savedQuestion = (from: string) => `Har du redan lagt in dagarna från ${from}?`
+
 export function nextSentence(next: NextBreak): string {
   if (next.kind === "none") return "Ingen ledighet är planerad."
   if (next.kind === "ongoing") return `${next.name} pågår till ${longDate(next.endKey)}.`

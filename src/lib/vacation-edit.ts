@@ -2,11 +2,11 @@ import { addDays } from "@/lib/date-key"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { isFree, type DayMap, type PoolType } from "@/lib/day-map"
 import { onlyFreeDaysBetween } from "@/lib/planning-view"
-import { assignDays, usedIn, windowOf, type Accrual, type PoolInfo, type Usage } from "@/lib/pool-rules"
+import { assignDays, createLedger, type Accrual, type PoolInfo, type Usage } from "@/lib/pool-rules"
 
 export type VacationDay = { date: string; poolType: PoolType; label: string | null }
 
-/** Where a day was before a change: its batch, and how many days were used from it (that vacation year) at the time. */
+/** Where a day was before a change: its batch, and how many days were taken from what pays for it at the time. */
 export type Restore = { date: string; poolId: string; level: number }
 
 export type EditResult =
@@ -49,13 +49,16 @@ export function resolveVacationEdit(input: {
   const keeps = (d: VacationDay) => plannedOn.get(d.date)?.poolType === d.poolType
   const kept = new Map(next.filter(keeps).map((d) => [d.date, plannedOn.get(d.date)!.poolId]))
   const usage = planned.filter((p) => !expectedDates.has(p.date) || kept.has(p.date))
-  const usedOn = (pool: PoolInfo, date: string, rows: readonly Usage[]) => usedIn(pool, rows, windowOf(date, accrual))
 
   const back: Usage[] = []
+  const ledger = createLedger(pools, usage, accrual)
   for (const d of next) {
     const was = kept.has(d.date) ? undefined : restore.find((r) => r.date === d.date)
     const pool = was && pools.find((p) => p.id === was.poolId && p.poolType === d.poolType)
-    if (pool && usedOn(pool, d.date, [...usage, ...back]) < was.level) back.push({ date: d.date, poolId: pool.id })
+    if (pool && ledger.taken(pool, d.date) < was.level) {
+      back.push({ date: d.date, poolId: pool.id })
+      ledger.charge(pool.id, d.date)
+    }
   }
   const placed = new Map([...kept, ...back.map((b): [string, string] => [b.date, b.poolId])])
   const { assignments, missing } = assignDays(
@@ -67,6 +70,7 @@ export function resolveVacationEdit(input: {
   if (missing.length > 0) return { ok: false, reason: "short", error: "Dagarna räcker inte." }
 
   const poolFor = new Map([...placed, ...assignments.map((a): [string, string] => [a.date, a.poolId])])
+  const before = createLedger(pools, planned, accrual)
   return {
     ok: true,
     remove: expected.filter((d) => !nextDates.has(d.date)).map((d) => d.date),
@@ -74,7 +78,7 @@ export function resolveVacationEdit(input: {
     restore: expected.map(({ date }) => {
       const { poolId } = plannedOn.get(date)!
       const pool = pools.find((p) => p.id === poolId)
-      return { date, poolId, level: pool ? usedOn(pool, date, planned) : 0 }
+      return { date, poolId, level: pool ? before.taken(pool, date) : 0 }
     }),
   }
 }

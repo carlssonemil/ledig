@@ -15,7 +15,7 @@ const usageOf = (dayMap: DayMap) =>
   Object.entries(dayMap).flatMap(([date, d]) => (d.plannedPoolId ? [{ date, poolId: d.plannedPoolId }] : []))
 
 export function exampleBalance(dayMap: DayMap, year: number): Balance {
-  return balanceFor(POOLS, usageOf(dayMap), { start: `${year}-01-01`, end: `${year}-12-31` }, `${year}-01-01`)
+  return balanceFor(POOLS, usageOf(dayMap), { start: `${year}-01-01`, end: `${year}-12-31` }, `${year}-01-01`, JANUARY)
 }
 
 /** The name of the vacation next to a day, on the other side of any free days. */

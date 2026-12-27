@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { setDayMarkAction } from "@/actions/day-marks"
 import { planRangeAction, saveVacationAction } from "@/actions/planned-days"
+import { saveLeftoverAction } from "@/actions/saved-days"
 import { saveSettingsAction } from "@/actions/settings"
 import { Swatch } from "@/components/ui/swatch"
 import type { Arriving } from "@/components/months"
@@ -12,12 +13,13 @@ import { eachDay } from "@/lib/date-key"
 import { lingering } from "@/lib/lingering"
 import { buildMonths } from "@/lib/planning-utils"
 import { derivePeriods, nextBreak, periodsInRange, windowBounds, type Period } from "@/lib/planning-view"
-import { balanceFor, upcomingExpiries } from "@/lib/pool-rules"
+import { balanceFor, createLedger, upcomingExpiries } from "@/lib/pool-rules"
+import { savedLines, yearBatch, type Leftover } from "@/lib/saved-days"
 import { staggered } from "@/lib/stagger"
 import { useTodayKey } from "@/lib/use-today-key"
 import { bannerText } from "@/lib/year-end"
 import { partsOf } from "@/lib/vacation-edit"
-import { expiryLine, splitToast, yearTitle } from "@/lib/year-copy"
+import { expiryLine, savedSentence, savingSentence, splitToast, yearTitle } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { balanceWindowFor, defaultYear, expiryHorizon, hasOwnVacationYear, loadedMonths, windowContains, type ViewMode } from "@/lib/year-window"
 import { useYear } from "../_hooks/use-year"
@@ -26,11 +28,13 @@ import { CalendarBar } from "./calendar-bar"
 import { EditDialog } from "./edit-dialog"
 import { InlineError } from "@/components/ui/inline-error"
 import { PlanDialog } from "./plan-dialog"
+import { SaveDialog } from "./save-dialog"
+import { SavedLine } from "./saved-line"
 import { SettingsDialog } from "./settings-dialog"
 import { Toast, useToast } from "./toast"
 import { YearBanner } from "./year-banner"
 
-type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" }
+type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" } | { kind: "save"; year: number }
 type OpenDialog = DialogRequest & { id: number; open: boolean }
 
 /** How long a vacation stays highlighted after the pointer has left it. */
@@ -73,7 +77,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
   const periodOn = useMemo(() => new Map(periods.flatMap((p) => p.dates.map((d) => [d, p]))), [periods])
   const listed = periodsInRange(periods, startKey, endKey)
-  const upcoming = upcomingExpiries(pools, planned, todayKey)
+  const upcoming = upcomingExpiries(pools, planned, todayKey, accrual)
   const expiries = upcoming.filter((e) => e.date >= startKey && e.date <= expiryHorizon(endKey))
   const usedKinds = useMemo(
     () => Object.entries(dayMap).flatMap(([date, d]) => (d.plannedPoolType && date >= startKey && date <= endKey ? [d.plannedPoolType] : [])),
@@ -85,16 +89,23 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   )
 
   const balanceWindow = balanceWindowFor(view, year, accrual, todayKey)
-  const balance = balanceFor(pools, planned, balanceWindow, todayKey)
+  const balance = balanceFor(pools, planned, balanceWindow, todayKey, accrual)
+  // What is counted: the vacation year, whichever view is on
+  const countedYear = Number(balanceWindow.start.slice(0, 4))
+  const titleOf = (y: number) => yearTitle(y, "accrual", accrual)
+  const savedBatch = pools.find((p) => p.savedFrom === countedYear)
+  const saves = savedLines(countedYear, { pools, planned, settings, todayKey })
   const showsToday = windowContains(year, view, accrual, todayKey)
-  const banner = bannerText({
+  const { canSave, ...banner } = bannerText({
     balance,
     window: balanceWindow,
-    year: yearTitle(Number(balanceWindow.start.slice(0, 4)), "accrual", accrual),
+    year: titleOf(countedYear),
     todayKey,
     next: showsToday ? nextBreak(periods, todayKey, planned) : null,
     used: planned.filter((p) => p.date >= balanceWindow.start && p.date <= balanceWindow.end).length,
     expiring: upcoming.reduce((sum, e) => (e.date <= balanceWindow.end ? sum + e.left : sum), 0),
+    saving: savedBatch?.followsYear ? createLedger(pools, planned, accrual).left(savedBatch, balanceWindow.start) : 0,
+    saved: savedBatch?.total ?? 0,
   })
 
   const [pointed, setPointed] = useState<Period | null>(null)
@@ -159,6 +170,18 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
     await reload()
   }
 
+  /** Decides how many days to save from a year. Resolves to an error text, or null. */
+  const saveLeftover = async (from: number, to: Leftover): Promise<string | null> => {
+    const result = await run(() => saveLeftoverAction({ year: from, to }))
+    if ("error" in result) return result.error
+    const ended = yearBatch(from, accrual).accrualDate <= todayKey
+    showToast({
+      text: ended && to.days > 0 ? savedSentence(to.days, titleOf(from)) : savingSentence(to.days, titleOf(from), titleOf(from + 1)),
+      undo: undo(() => saveLeftoverAction({ year: from, to: result.previous })),
+    })
+    return null
+  }
+
   const dialogProps = dialog && { open: dialog.open, data, todayKey, onClose: closeDialog }
 
   return (
@@ -167,6 +190,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         {...banner}
         planRef={planButton}
         onPlan={() => openDialog({ kind: "plan", date: null })}
+        onSave={canSave ? () => openDialog({ kind: "save", year: countedYear }) : undefined}
         account={<AccountMenu name={name} email={email} buttonRef={accountButton} onSettings={() => openDialog({ kind: "settings" })} />}
       />
 
@@ -207,8 +231,22 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
           ) : (
             <p className="settle text-ink-mute [--delay:120ms]">Tryck på en dag i kalendern för att planera din första ledighet.</p>
           )}
-          {expiries.length > 0 && (
+          {saves.length + expiries.length > 0 && (
             <ul className="settle mt-3.5 grid gap-2 border-t border-hairline pt-4 text-[15px] text-ink-mute [--delay:120ms]">
+              {saves.map((line) => (
+                <SavedLine
+                  key={line.year}
+                  line={line}
+                  title={titleOf}
+                  onChange={() => openDialog({ kind: "save", year: line.year })}
+                  onAnswer={async (days) => {
+                    const error = await saveLeftover(line.year, { days, expiryDate: yearBatch(line.year, accrual).expiryDate, follows: false })
+                    if (error) return onError(error)
+                    // The buttons go away with the question.
+                    listHeading.current?.focus({ preventScroll: true })
+                  }}
+                />
+              ))}
               {expiries.map((e) => (
                 <li key={e.poolId} className="flex items-baseline gap-2.5">
                   <Swatch kind={e.pool} className="size-[11px] rounded-[3px]" />
@@ -269,6 +307,19 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
               undo: undo(() => saveVacationAction({ expected: next, next: expected, restore: result.restore })),
             })
             return null
+          }}
+        />
+      )}
+      {dialog?.kind === "save" && dialogProps && (
+        <SaveDialog
+          key={dialog.id}
+          {...dialogProps}
+          finalFocus={finalFocus}
+          year={dialog.year}
+          onSave={async (to) => {
+            const error = await saveLeftover(dialog.year, to)
+            if (!error) closeDialog()
+            return error
           }}
         />
       )}

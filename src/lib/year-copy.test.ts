@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateSpan, daysLeftSentence, endingSentence, expiryLine, kindCount, legendParts, longDate, monthSpan, nextSentence, normalDaysNote, pastSentence, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
+import { dateSpan, daysLeftSentence, endingSentence, expiryLine, kindCount, legendParts, longDate, monthSpan, nextSentence, normalDaysNote, pastSentence, savedQuestion, savedSentence, savingSentence, splitNote, splitToast, viewSpan, yearTitle } from "./year-copy"
 
 describe("banner", () => {
   it.each([
@@ -90,5 +90,16 @@ describe("a vacation that is split", () => {
   it("and after", () => {
     expect(splitToast("Sommar", 2)).toBe("Sommar är delad i två.")
     expect(splitToast(null, 3)).toBe("Ledigheten är delad i tre.")
+  })
+})
+
+describe("saved days", () => {
+  it("says where they come from and where they go", () => {
+    expect(savingSentence(5, "2026", "2027")).toBe("5 dagar från 2026 sparas till 2027.")
+    expect(savingSentence(1, "2026/27", "2027/28")).toBe("1 dag från 2026/27 sparas till 2027/28.")
+    expect(savingSentence(0, "2026", "2027")).toBe("Inga dagar från 2026 sparas.")
+    expect(savedSentence(5, "2026")).toBe("5 dagar från 2026 är sparade.")
+    expect(savedSentence(1, "2026")).toBe("1 dag från 2026 är sparad.")
+    expect(savedQuestion("2026")).toBe("Har du redan lagt in dagarna från 2026?")
   })
 })

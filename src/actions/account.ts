@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth/session"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { toCsv, toJson } from "@/lib/export-data"
+import { withYearBatches } from "@/lib/saved-days"
+import { todayStockholm } from "@/lib/stockholm"
 import { MAX_REPORT_LENGTH, sendUserReport } from "@/lib/user-reports"
 import { readMarks, readPlanned, readPools, readSettings } from "@/lib/vacation-state"
 import { query } from "@/lib/year-data-loader"
@@ -15,12 +17,13 @@ import { query } from "@/lib/year-data-loader"
 export async function exportDataAction(): Promise<{ csv: string; json: string } | { error: string }> {
   const user = await requireUser()
   try {
-    const [settings, pools, planned, marks] = await Promise.all([
+    const [settings, rows, planned, marks] = await Promise.all([
       readSettings(query, user.id),
       readPools(query, user.id),
       readPlanned(query, user.id),
       readMarks(query, user.id, "0001-01-01", "9999-12-31"),
     ])
+    const pools = settings ? withYearBatches(rows, { planned, settings, todayKey: todayStockholm() }) : rows
     const data = { account: { name: user.name, email: user.email }, settings, pools, planned, marks }
     return { csv: toCsv(data), json: toJson(data, new Date().toISOString()) }
   } catch (e) {

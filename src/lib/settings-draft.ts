@@ -2,7 +2,8 @@ import { annualRows, daysInYear, yearOf } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { daysInMonth } from "@/lib/date-key"
 import { inclusiveDayCount, windowOf, type Accrual, type PoolInfo } from "@/lib/pool-rules"
-import type { CurrentSettings, SettingsInput } from "@/lib/settings-check"
+import { withYearBatches } from "@/lib/saved-days"
+import { withDraftYears, type CurrentSettings, type SettingsInput } from "@/lib/settings-check"
 import type { Settings } from "@/lib/settings-row"
 
 /** Three months: this long into a vacation year, the days of the previous one can still be corrected. */
@@ -25,9 +26,10 @@ export function draftFrom({ annualDays, ...settings }: Settings, pools: PoolInfo
     annual: annualRows(annualDays, annual, yearOf(todayKey, accrual), showsPrevious(planned, accrual, todayKey)),
     removed: [],
     batches: pools.flatMap((p) =>
-      p.poolType === "normal"
+      // 0 days from a year only remembers that nothing is to be saved from it.
+      p.poolType === "normal" || (p.savedFrom && p.total === 0)
         ? []
-        : [{ id: p.id, poolType: p.poolType, label: p.label, dayCount: p.total, expiryDate: p.expiryDate }],
+        : [{ id: p.id, poolType: p.poolType, label: p.label, dayCount: p.total, expiryDate: p.expiryDate, follows: p.followsYear === true }],
     ),
   }
 }
@@ -60,4 +62,11 @@ export function changeStart(draft: SettingsInput, change: { day?: number; month?
     return { fromYear, days: shown?.days ?? (covered ? last.days : saved(fromYear)) }
   })
   return { ...draft, accrualMonth, accrualDay, annual }
+}
+
+/** The days a batch that follows its year gets with the draft. One from a year that has ended goes by the saved settings. */
+export function followingDays(draft: SettingsInput, pool: PoolInfo, { pools, planned, settings }: CurrentSettings, todayKey: string): number {
+  const ended = pool.accrualDate <= todayKey
+  const next = withYearBatches(withDraftYears(pools, draft.annual), { planned, settings: (ended && settings) || draft, todayKey })
+  return next.find((p) => p.savedFrom === pool.savedFrom)?.total ?? 0
 }

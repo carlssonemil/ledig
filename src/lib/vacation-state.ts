@@ -2,7 +2,9 @@ import type { AnnualDays } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import type { DayMark, PoolType } from "@/lib/day-map"
 import type { PoolInfo } from "@/lib/pool-rules"
+import { withYearBatches, yearBatchId } from "@/lib/saved-days"
 import { SETTINGS_COLUMNS, settingsFromRow, type Settings } from "@/lib/settings-row"
+import { todayStockholm } from "@/lib/stockholm"
 
 /** Runs a parameterised query. Both the plain client and a transaction fit. */
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
@@ -18,10 +20,11 @@ export async function readSettings(query: Query, userId: string, lock = false): 
   return row?.onboarding_complete ? settingsFromRow(row) : null
 }
 
+/** The rows as they are. What planning works from also has the batches that follow a year: see `withYearBatches`. */
 export async function readPools(query: Query, userId: string): Promise<PoolInfo[]> {
   const rows = await query(
     `SELECT id::text AS id, pool_type, label, day_count::float AS total, accrual_date::text AS accrual_date,
-            expiry_date::text AS expiry_date,
+            expiry_date::text AS expiry_date, saved_from, follows_year,
             CASE WHEN pool_type = 'normal' THEN
               (SELECT json_agg(json_build_object('fromYear', a.from_year, 'days', a.days::float) ORDER BY a.from_year)
                FROM annual_days a WHERE a.user_id = vacation_day_pools.user_id)
@@ -37,6 +40,7 @@ export async function readPools(query: Query, userId: string): Promise<PoolInfo[
     ...(r.pool_type === "normal" && { annual: (r.annual as AnnualDays[] | null) ?? [] }),
     accrualDate: r.accrual_date as string,
     expiryDate: (r.expiry_date as string | null) ?? null,
+    ...(r.saved_from !== null && { savedFrom: r.saved_from as number, followsYear: r.follows_year as boolean }),
   }))
 }
 
@@ -81,5 +85,32 @@ export async function lockVacationState(query: Query, userId: string): Promise<V
   if (!settings) return null
   // One after the other: a transaction has a single connection.
   const pools = await readPools(query, userId)
-  return { settings, pools, planned: await readPlanned(query, userId) }
+  const planned = await readPlanned(query, userId)
+  return { settings, planned, pools: withYearBatches(pools, { planned, settings, todayKey: todayStockholm() }) }
+}
+
+export type YearBatchRow = Pick<PoolInfo, "label" | "total" | "accrualDate" | "expiryDate"> & { savedFrom: number; followsYear: boolean }
+
+/** Creates or changes the batch saved from a year, and returns its id. For transactions. */
+export async function writeYearBatch(query: Query, userId: string, b: YearBatchRow): Promise<string> {
+  const [row] = await query(
+    `INSERT INTO vacation_day_pools (user_id, pool_type, label, day_count, accrual_date, expiry_date, saved_from, follows_year)
+     VALUES ($1, 'stored', $2, $3, $4::date, $5::date, $6, $7)
+     ON CONFLICT (user_id, saved_from) WHERE saved_from IS NOT NULL DO UPDATE SET
+       label = EXCLUDED.label, day_count = EXCLUDED.day_count, accrual_date = EXCLUDED.accrual_date,
+       expiry_date = EXCLUDED.expiry_date, follows_year = EXCLUDED.follows_year
+     RETURNING id::text AS id`,
+    [userId, b.label, b.total, b.accrualDate, b.expiryDate, b.savedFrom, b.followsYear],
+  )
+  return row.id as string
+}
+
+/** Gives the batches among `poolIds` that have no row yet one each. Returns their real ids. For transactions. */
+export async function ensureYearBatches(query: Query, userId: string, pools: PoolInfo[], poolIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = new Map<string, string>()
+  for (const p of pools) {
+    if (!p.savedFrom || p.id !== yearBatchId(p.savedFrom) || !poolIds.includes(p.id)) continue
+    ids.set(p.id, await writeYearBatch(query, userId, { ...p, savedFrom: p.savedFrom, followsYear: true }))
+  }
+  return ids
 }
