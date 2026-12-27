@@ -6,16 +6,18 @@ import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
 import { InlineError } from "@/components/ui/inline-error"
 import { NumberField } from "@/components/ui/number-field"
 import { TextField } from "@/components/ui/text-field"
-import { roomIn, savedYear, yearBatch, type Leftover } from "@/lib/saved-days"
+import { roomIn, startDays, yearBatch, type Leftover } from "@/lib/saved-days"
 import { useSubmit } from "@/lib/use-submit"
 import { countDays, kindCount, yearTitle } from "@/lib/year-copy"
 import { dayWord } from "@/lib/planning-view"
 import type { YearData } from "@/lib/year-data-loader"
 
 /** How many of a vacation year's normal days to save to the next one. */
-export function SaveDialog({ open, year, data: latest, todayKey, onClose, onSave, finalFocus }: {
+export function SaveDialog({ open, year, from, data: latest, todayKey, onClose, onSave, finalFocus }: {
   open: boolean
   year: number
+  /** What opened it, which decides the number it starts at. */
+  from: "banner" | "list"
   data: YearData
   todayKey: string
   onClose: () => void
@@ -32,16 +34,16 @@ export function SaveDialog({ open, year, data: latest, todayKey, onClose, onSave
   const batch = pools.find((p) => p.savedFrom === year)
   const used = batch ? planned.filter((p) => p.poolId === batch.id).length : 0
 
-  const [initial] = useState(() => {
-    const suggested = batch?.total || savedYear(year, { pools, planned, settings, todayKey }).days || 1
-    return { days: Math.max(used, Math.min(suggested, room)), expiryDate: (batch && batch.total > 0 ? batch.expiryDate : made.expiryDate) ?? "" }
-  })
+  const [initial] = useState(() => ({
+    days: startDays(year, from, { pools, planned, settings, todayKey }),
+    expiryDate: (batch && batch.total > 0 ? batch.expiryDate : made.expiryDate) ?? "",
+  }))
   const [days, setDays] = useState(initial.days)
   const [expiryDate, setExpiryDate] = useState(initial.expiryDate)
   const { pending, error, submit } = useSubmit()
 
   const save = () => {
-    // Untouched, so the number goes on following the year.
+    // The same as is saved now, so the number goes on following the year.
     if (batch?.followsYear && days === batch.total && expiryDate === initial.expiryDate) return onClose()
     void submit(() => onSave({ days, expiryDate: expiryDate || null, follows: false }))
   }

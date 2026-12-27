@@ -78,7 +78,7 @@ After that, Y has the batch's whole number fewer days.
 
 ### By hand
 
-"Spara dagar" and "Ändra" open the same small dialog: number (0 up to what's left, never below what's already planned from the batch) and an optional expiry date. It suggests the automatic number, or 1 if that is 0. The change is one action, `saveLeftoverAction({ year, days, expiryDate })`, with "Ångra" in the toast. Undo restores exactly what was there, including "automatic", and is refused if days from the batch have been planned in the meantime.
+"Spara dagar" and "Ändra" open the same small dialog: number (0 up to what's left, never below what's already planned from the batch) and an optional expiry date. From "Spara dagar" in the banner it starts at every whole normal day that is left, since the banner warns about the days that are not saved. From "Ändra" it starts at the number that is saved now, and saving without a change leaves the batch automatic. The change is one action, `saveLeftoverAction({ year, days, expiryDate })`, with "Ångra" in the toast. Undo restores exactly what was there, including "automatic", and is refused if days from the batch have been planned in the meantime.
 
 ## Which days are used first
 
