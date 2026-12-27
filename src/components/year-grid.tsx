@@ -7,12 +7,11 @@ import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/da
 import { arrivalStyle, MONTHS_GRID, monthDates, MonthDays, MonthTitle, type Arriving } from "@/components/months"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { MONTH_NAMES } from "@/lib/calendar-names"
+import { useCopy } from "@/lib/copy/provider"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import { isFree, type DayMap, type MonthRange } from "@/lib/day-map"
 import { passedMonths } from "@/lib/planning-utils"
 import { movedByKey, useRovingDate } from "@/lib/use-roving-date"
-import { monthSpan } from "@/lib/year-copy"
 
 // One tooltip for the whole year; every day only hands over its text.
 const tip = createDayTooltip()
@@ -40,8 +39,9 @@ type MonthProps = {
 }
 
 const Month = memo(function Month({ range, titleYear, dayMap, todayKey, folded, hits, arriving, tabDate, toggles, register, onFocusDate, onPick, onPoint }: MonthProps) {
+  const copy = useCopy()
   return (
-    <div role="group" aria-label={`${MONTH_NAMES[range.month]} ${range.year}`} className={folded ? "max-sm:hidden" : undefined}>
+    <div role="group" aria-label={`${copy.months[range.month]} ${range.year}`} className={folded ? "max-sm:hidden" : undefined}>
       <MonthTitle range={range} titleYear={titleYear} />
       <MonthDays range={range}>
         {(date) => {
@@ -50,12 +50,12 @@ const Month = memo(function Month({ range, titleYear, dayMap, todayKey, folded, 
           return (
             <Tooltip.Trigger
               handle={tip}
-              payload={dayLines(date, info)}
+              payload={dayLines(copy, date, info)}
               delay={DAY_TOOLTIP_DELAY}
               ref={(el: HTMLElement | null) => register(date, el as HTMLButtonElement | null)}
               data-date={date}
               tabIndex={date === tabDate ? 0 : -1}
-              aria-label={dayLabel(date, info, todayKey)}
+              aria-label={dayLabel(copy, date, info, todayKey)}
               aria-current={today ? "date" : undefined}
               aria-haspopup={toggles ? undefined : "dialog"}
               aria-pressed={toggles ? !!info?.plannedId : undefined}
@@ -94,6 +94,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
   onPickDate: (date: string) => void
   onPointDate: (date: string | null) => void
 }) {
+  const { calendar: say, monthSpan } = useCopy()
   const visible = useMemo(() => months.flatMap(monthDates), [months])
   const first = visible[0]
 
@@ -123,7 +124,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
     <div
       key={first}
       role="group"
-      aria-label="Kalender"
+      aria-label={say.label}
       aria-busy={dimmed}
       onKeyDown={onKeyDown}
       className={cn(MONTHS_GRID, "transition-opacity", highlight && "months--focus", dimmed && "opacity-40", shown.from === 0 ? "months--first" : "enter")}
@@ -138,7 +139,7 @@ export function YearGrid({ months, dayMap, todayKey, highlight, arriving, dimmed
             setTabStop(todayKey)
           }}
         >
-          {folded ? "Visa" : "Dölj"} {monthSpan(months.slice(0, passed))}
+          {folded ? say.show : say.hide} {monthSpan(months.slice(0, passed))}
           <ChevronDown aria-hidden className={cn("text-ink-mute", !folded && "rotate-180")} />
         </Button>
       )}

@@ -8,6 +8,7 @@ import { YearFields } from "@/components/settings-fields/year-fields"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
 import { InlineError } from "@/components/ui/inline-error"
+import { useCopy } from "@/lib/copy/provider"
 import type { SettingsInput, SettingsProblem } from "@/lib/settings-check"
 import { draftFrom } from "@/lib/settings-draft"
 import type { YearData } from "@/lib/year-data-loader"
@@ -23,6 +24,8 @@ export type SettingsDialogProps = {
 }
 
 export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, finalFocus }: SettingsDialogProps) {
+  const copy = useCopy()
+  const say = copy.settings
   // Kept as it was when the dialog opened, so that nothing jumps while it closes after saving.
   const [{ settings, pools, planned }] = useState(latest)
   const [initial] = useState(() => draftFrom(settings, pools, planned, todayKey))
@@ -59,33 +62,33 @@ export function SettingsDialog({ open, data: latest, todayKey, onClose, onSave, 
     <Dialog
       open={open}
       onClose={close}
-      title="Inställningar"
+      title={say.title}
       size="md"
       finalFocus={finalFocus}
       footer={
         asking ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="font-medium">Vill du slänga ändringarna?</p>
+            <p className="font-medium">{say.discard}</p>
             <div className="ml-auto flex gap-1.5">
-              <Button variant="quiet" onClick={onClose}>Släng</Button>
-              <Button autoFocus onClick={() => setAsking(false)}>Fortsätt ändra</Button>
+              <Button variant="quiet" onClick={onClose}>{say.discardYes}</Button>
+              <Button autoFocus onClick={() => setAsking(false)}>{say.discardNo}</Button>
             </div>
           </div>
         ) : (
           <div className="grid gap-3">
             {elsewhere && <InlineError>{problem.error}</InlineError>}
             <DialogActions>
-              <Button variant="quiet" disabled={pending} onClick={close}>Avbryt</Button>
-              <Button pending={pending} disabled={draft.workingDays.length === 0} onClick={() => void save()}>Spara</Button>
+              <Button variant="quiet" disabled={pending} onClick={close}>{copy.cancel}</Button>
+              <Button pending={pending} disabled={draft.workingDays.length === 0} onClick={() => void save()}>{copy.save}</Button>
             </DialogActions>
           </div>
         )
       }
     >
       <div className="-mt-5">
-        <YearFields title="Semesterdagar" {...fields} />
-        <BatchFields title="Sparade och extra dagar" autoSave {...fields} />
-        <WorkdayFields title="Arbetsdagar" {...fields} />
+        <YearFields title={copy.vacationDaysTitle} {...fields} />
+        <BatchFields title={say.batches} autoSave {...fields} />
+        <WorkdayFields title={say.workdays} {...fields} />
         <HalfDayFields {...fields} />
       </div>
     </Dialog>

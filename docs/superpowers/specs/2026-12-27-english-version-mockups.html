@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ledig in English: mockups</title>
+<style>
+body{margin:0;color:var(--foreground,#262622);font:16px/1.5 Inter,system-ui,sans-serif}
+h2{font-size:20px;line-height:1.3;margin:44px 0 4px;letter-spacing:-.02em}h2:first-of-type{margin-top:0}
+.note{font-size:14px;margin:0 0 16px;max-width:68ch;opacity:.75}
+.cap{font-size:14px;margin:0 0 8px;min-height:21px}.cap b{font-weight:600}
+.rec{display:inline-block;background:#FFCE2B;color:#2E2600;border-radius:6px;padding:0 7px;font-size:12px;font-weight:600;margin-left:6px}
+.why{font-size:13.5px;line-height:1.45;margin:8px 0 0;opacity:.75}
+.stack{display:grid;gap:26px}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:22px 16px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 20px;align-items:start}
+/* The app itself, always in its light theme */
+.app{background:#fff;color:#262622;border:1px solid #d8d8d4;border-radius:18px;overflow:hidden;line-height:1.35;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.app p,.app h3{margin:0}.app svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer}
+.app button:focus-visible{outline:2px solid #262622;outline-offset:2px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:64px;padding:0 22px}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.05em}.logo svg{width:34px;height:34px;stroke-width:2}
+.right{display:flex;align-items:center;gap:2px;margin-right:-12px}
+.q{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 12px!important;border-radius:12px;font-weight:500;white-space:nowrap}button.q:hover{background:#f0f0ee}.q svg{color:#66665F}
+.ban{background:#FFE07A;color:#3B3000;border-radius:18px;margin:0 10px 10px;padding:24px}
+.ban h3{font-size:34px;line-height:1.04;font-weight:600;letter-spacing:-.05em;max-width:11ch}
+.b{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:12px;background:#3B3000;color:#FFE9A3;font-weight:600;margin-top:16px;letter-spacing:-.02em;white-space:nowrap}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 22px 16px;font-size:14px;color:#66665F}.foot span:first-child{margin-right:auto}
+.foot button{padding:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;display:inline-flex;gap:6px;align-items:center}.foot svg{width:15px;height:15px}
+.phone{width:372px;zoom:.56}.phone .ban h3{font-size:42px}.phone .b{display:flex;height:54px}.phone .bar{padding:0 22px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#F0F0EE;border-radius:12px;padding:3px}
+.seg button,.seg span{height:38px;padding:0 10px;border-radius:9px;font-size:15px;font-weight:500;color:#66665F;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#fff;color:#262622;box-shadow:0 1px 3px #0002}.seg.sm button{height:32px;font-size:14px}
+.menu{padding:18px;display:grid;gap:14px;max-width:300px;box-sizing:border-box;box-shadow:0 18px 44px -20px #0006}
+.menu .lab{font-size:15px;font-weight:500;margin-bottom:7px}.mute{color:#66665F}
+.items{display:grid;margin:0 -8px -8px}.it{display:flex;align-items:center;gap:11px;height:42px;padding:0 10px!important;border-radius:12px;font-weight:500;text-align:left}button.it:hover{background:#f0f0ee}.it svg{color:#66665F}
+.hi{background:#FFF6D6}.dlg{padding:22px}.dlg h3{font-size:21px;font-weight:600;letter-spacing:-.045em;margin-bottom:16px}
+.dlg .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #E4E4E0}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:16px 16px 0;text-align:center;font-size:12px}
+.wk i{font-style:normal;aspect-ratio:1;border-radius:18%;display:grid;place-items:center;background:#F8F8F6}.wk .off{background:#C6C6C1}.wk .we{background:none;color:#66665F}.wk .half{background:linear-gradient(315deg,#C6C6C1 32%,#F8F8F6 32%)}.wk .pt{box-shadow:0 0 0 1.5px #66665F}
+.tip{margin:10px auto 18px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:0 0 0 1px #E4E4E0,0 14px 30px -16px #0006}.tip b{font-weight:600}.tip p{color:#66665F}
+.year .ban{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}.year .ban h3{font-size:25px;line-height:1.15;max-width:none;flex:1 1 300px}.year .b{margin:0}
+.av{width:38px;height:38px;border-radius:50%;background:#26262219;display:grid;place-items:center;font-size:13px;font-weight:600}
+.body{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 30px;padding:8px 22px 24px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px;color:#66665F;align-content:start}.leg span{display:flex;gap:7px;align-items:center}.leg b{color:#262622}.sw{width:11px;height:11px;border-radius:3px;background:var(--c)}
+.v{display:grid;grid-template-columns:5px 1fr auto;gap:1px 12px;margin-bottom:12px}.v u{grid-row:span 2;border-radius:3px;background:var(--c)}.v b{font-weight:600}
+</style></head><body>
+<p class="note" style="margin-bottom:28px"><b>Press any language control</b> to switch all the mockups between Swedish and English. The app is drawn in its light theme. The names 1A, 2B and so on are for your answer.</p>
+<main id="m"></main>
+<script>
+const palm='<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#FFCE2B" stroke="none"/><g transform="translate(4 4)" stroke="#2E2600"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></g></svg>'
+const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const globe=ic('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>')
+const sliders=ic('<path d="M3 7h10M17 7h4M3 17h4M11 17h10"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')
+const person=ic('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>')
+const flag=ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v3M12 13h.01"/>')
+const out=ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>')
+let lang='en'
+const t=(sv,en)=>lang==='sv'?sv:en
+const other=()=>t('English','Svenska')
+const link=`data-to="other"`
+const seg=(a,b,cls='')=>`<div class="seg ${cls}" role="group" aria-label="${t('Språk','Language')}"><button data-to="sv" class="${t('on','')}" aria-pressed="${lang==='sv'}">${a}</button><button data-to="en" class="${t('','on')}" aria-pressed="${lang==='en'}">${b}</button></div>`
+const logo=`<span class="logo">${palm}Ledig</span>`
+const cap=(id,name,rec)=>`<p class="cap"><b>${id}</b> ${name}${rec?'<span class="rec">My pick</span>':''}</p>`
+const land=(kind,phone)=>{
+  const login=`<span class="q">${t('Logga in','Log in')}</span>`
+  const sw=kind==='A'?`<button class="q" ${link}>${globe}${other()}</button>`:kind==='B'?`<div style="margin-right:6px">${seg('SV','EN','sm')}</div>`:''
+  return `<div class="app ${phone?'phone':''}"><div class="bar">${logo}<div class="right">${sw}${login}</div></div>
+  <div class="ban"><h3 style="${phone?'':'max-width:none;font-size:27px'}">${t('Full koll på dina semesterdagar.','Stay on top of your vacation days.')}</h3>${phone?`<span class="b">${t('Kom igång','Get started')}</span>`:''}</div>
+  ${kind==='C'?`<div class="foot"><span>© 2026 Emil Carlsson</span><button ${link}>${globe}${other()}</button><span>${t('Integritet','Privacy')}</span><span>${t('Villkor','Terms')}</span><span>GitHub</span></div>`:''}</div>`}
+const menu=kind=>`<div class="app menu"><div style="font-size:15px"><b style="font-weight:600">Elin Ceder</b><p class="mute">elin@example.com</p></div>
+ <div><p class="lab">${t('Utseende','Appearance')}</p><div class="seg"><span>${t('Ljust','Light')}</span><span>${t('Mörkt','Dark')}</span><span class="on">Auto</span></div></div>
+ ${kind==='A'?`<div><p class="lab">${t('Språk','Language')}</p>${seg('Svenska','English')}</div>`:''}
+ <div class="items"><span class="it">${sliders}${t('Inställningar','Settings')}</span><span class="it">${person}${t('Konto','Account')}</span>${kind==='B'?`<button class="it hi" ${link}>${globe}${other()}</button>`:''}<span class="it">${flag}${t('Rapportera ett problem','Report a problem')}</span><span class="it">${out}${t('Logga ut','Log out')}</span></div></div>`
+const dlg=()=>`<div class="app dlg"><h3>${t('Inställningar','Settings')}</h3><p style="font-weight:600;font-size:17px;margin-bottom:8px">${t('Språk','Language')}</p>${seg('Svenska','English')}<p style="font-weight:600;font-size:17px;margin:22px 0 6px">${t('Varje år','Every year')}</p><div class="row"><span>2026</span><b>25</b></div><div class="row"><span>${t('2027 och framåt','2027 onwards')}</span><b>25</b></div></div>`
+const hol=kind=>{const names=t(['<p>Midsommarafton</p>'],{A:['<p>Midsummer Eve</p>'],B:['<p>Midsummer Eve (Midsommarafton)</p>'],C:['<p>Midsommarafton</p>']}[kind])
+ return `<div class="app"><div class="wk">${t(['M','T','O','T','F','L','S'],['M','T','W','T','F','S','S']).map(d=>`<span class="mute">${d}</span>`).join('')}<i>21</i><i>22</i><i>23</i><i class="half">24</i><i class="off pt">25</i><i class="off">26</i><i class="we">27</i></div><div class="tip"><b>${t('Fredag 25 juni','Friday 25 June')}</b>${names[0]}</div></div>`}
+const head=(en)=>`<div class="app" style="border:0"><div class="ban" style="margin:0;min-height:210px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;align-items:start"><h3 style="font-size:30px">${t('Full koll på dina semesterdagar.',en)}</h3><span class="b">${t('Kom igång','Get started')}</span></div></div>`
+const v=(c,n,d,k)=>`<div class="v" style="--c:${c}"><u></u><b>${n}</b><span class="mute">${d}</span><span class="mute" style="font-size:14.5px">${k}</span></div>`
+const Y='#FFCE2B',S='#5F92E8',X='#FF8F78'
+const year=()=>`<div class="app year"><div class="bar">${logo}<span class="av">EC</span></div><div class="ban"><h3>${t('Du har 12 dagar kvar. Sommar börjar om 48 dagar.','You have 12 days left. Sommar starts in 48 days.')}</h3><span class="b">${t('Planera semester','Plan vacation')}</span></div>
+<div class="body"><div class="leg"><span style="--c:${Y}"><i class="sw"></i><span><b>7</b> ${t('vanliga kvar','regular left')}</span></span><span style="--c:${S}"><i class="sw"></i><span><b>4</b> ${t('sparade kvar','saved left')}</span></span><span style="--c:${X}"><i class="sw"></i><span><b>1</b> ${t('extra kvar','extra left')}</span></span><span style="--c:#C6C6C1"><i class="sw"></i>${t('Röd dag eller afton','Public holiday or eve')}</span><span style="--c:linear-gradient(315deg,#C6C6C1 50%,#eee 50%)"><i class="sw"></i>${t('Halvdag','Half-day')}</span></div>
+<div><p style="font-weight:600;font-size:20px;letter-spacing:-.04em;margin-bottom:10px">${t('Din ledighet','Your time off')}</p>${v(Y,'Sommar',t('12 jul–6 aug','12 Jul–6 Aug'),t('15 vanliga, 5 sparade','15 regular, 5 saved'))}${v(X,'Kristi himmel',t('5–7 maj','5–7 May'),t('2 extra','2 extra'))}</div></div></div>`
+function draw(){document.getElementById('m').innerHTML=`
+<h2>1. Switching before login</h2><p class="note">The landing page, and also the privacy page, terms and login. The link always names the other language, in that language.</p>
+<div class="stack"><div>${cap('1A','Link in the top bar',1)}${land('A')}<p class="why">One press, and it says in plain words what happens. Easy to find for someone who can't read the page.</p></div>
+<div>${cap('1B','Small switch in the top bar')}${land('B')}<p class="why">Shows both languages at once, but it draws more attention than "Log in" beside it, on a page where most people never need it.</p></div>
+<div>${cap('1C','Link in the footer')}${land('C')}<p class="why">Keeps the top clean. The footer comes after a whole example year, far down on a phone. Someone who got the wrong language may never see it.</p></div></div>
+<p class="cap" style="margin-top:26px"><b>The same on a phone</b></p><div class="three"><div>${cap('1A','')}${land('A',1)}</div><div>${cap('1B','')}${land('B',1)}</div><div>${cap('1C','')}${land('C',1)}</div></div>
+<h2>2. Switching inside the app</h2><p class="note">All three change the language at once, without saving anything else.</p>
+<div class="two"><div>${cap('2A','Beside the theme in the account menu',1)}${menu('A')}<p class="why">Works the same way as Appearance, and both choices are remembered by the browser.</p></div>
+<div>${cap('2B','A row in the account menu')}${menu('B')}<p class="why">A shorter menu, but the row does something different from its neighbours, which all open something or leave.</p></div>
+<div>${cap('2C','In the settings dialog')}${dlg()}<p class="why">One step further away, and settings can't be opened before setup is finished. The dialog has a Save button, while the language would change at once.</p></div></div>
+<h2>3. Names of holidays in English</h2><p class="note">In the tooltip, the spoken label and suggestions. Swedish never changes. Switch to English above if you see Swedish here.</p>
+<div class="three"><div>${cap('3A','English only')}${hol('A')}<p class="why">Shortest.</p></div><div>${cap('3B','English, then Swedish',1)}${hol('B')}<p class="why">Explains the day and gives the word that colleagues and time reports use. Suggestions use only the English name.</p></div><div>${cap('3C','Swedish only')}${hol('C')}<p class="why">No translation to maintain, but it explains nothing.</p></div></div>
+<h2>4. The headline in English</h2><p class="note">"Full koll på dina semesterdagar" has no direct translation.</p>
+<div class="three"><div>${cap('4A','',1)}${head('Stay on top of your vacation days.')}<p class="why">Closest to the Swedish meaning and tone.</p></div><div>${cap('4B','')}${head('Know what’s left of your vacation.')}<p class="why">More concrete, but only about the number.</p></div><div>${cap('4C','')}${head('Make the most of your vacation days.')}<p class="why">More about getting long breaks, less about keeping track.</p></div></div>
+<h2>The result</h2><p class="note">Nothing to choose here. Names that people have typed, such as "Sommar", stay as they wrote them.</p>${year()}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-to]');if(!b)return;const i=[...document.querySelectorAll('[data-to]')].indexOf(b),y=b.getBoundingClientRect().top;lang=b.dataset.to==='other'?t('en','sv'):b.dataset.to;draw();const n=document.querySelectorAll('[data-to]')[i];n.focus({preventScroll:true});scrollBy(0,n.getBoundingClientRect().top-y)})
+draw()
+</script></body></html>

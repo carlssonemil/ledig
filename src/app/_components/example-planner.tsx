@@ -9,15 +9,21 @@ import { YearGrid } from "@/components/year-grid"
 import type { DayMap, MonthRange } from "@/lib/day-map"
 import { exampleBalance, pressExampleDay } from "@/lib/example-plan"
 import { derivePeriods } from "@/lib/planning-view"
+import { useCopy } from "@/lib/copy/provider"
 import { staggered } from "@/lib/stagger"
-import { daysLeftSentence } from "@/lib/year-copy"
 
 const nothing = () => {}
 
 /** The example year on the landing page. Visitors can plan in it, and it's forgotten when they leave. The children are the button to the real one. */
 export function ExamplePlanner({ months, dayMap: example, children }: { months: MonthRange[]; dayMap: DayMap; children: ReactNode }) {
   const year = months[0].year
-  const [dayMap, setDayMap] = useState(example)
+  const { tryOut: say, year: sentences, example: exampleName } = useCopy()
+  const [plan, setPlan] = useState(example)
+  // The names are translated when they're shown, so that what a visitor has tried stays when the language changes.
+  const dayMap = useMemo(
+    () => Object.fromEntries(Object.entries(plan).map(([date, d]) => [date, d.plannedLabel ? { ...d, plannedLabel: exampleName(d.plannedLabel) } : d])),
+    [plan, exampleName],
+  )
   const periods = useMemo(() => derivePeriods(dayMap), [dayMap])
   const [arriving, setArriving] = useState<Arriving | null>(() => staggered(periods.flatMap((p) => p.dates), { start: 250, longest: 1000 }))
 
@@ -25,7 +31,7 @@ export function ExamplePlanner({ months, dayMap: example, children }: { months: 
   const left = balance.normal + balance.stored + balance.extra
 
   const press = useCallback((date: string) => {
-    setDayMap((map) => pressExampleDay(map, date))
+    setPlan((map) => pressExampleDay(map, date))
     setArriving(null)
   }, [])
 
@@ -34,22 +40,20 @@ export function ExamplePlanner({ months, dayMap: example, children }: { months: 
       <section aria-labelledby="try">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:mb-8">
           <div>
-            <h2 id="try" aria-live="polite" className="text-[28px] leading-[1.15]">{daysLeftSentence(left)}</h2>
-            <p className="mt-1 text-ink-mute">
-              {left > 0 ? "Prova själv: tryck på dagarna du vill vara ledig. Inget sparas." : "Tryck på en planerad dag för att ta bort den, eller börja om."}
-            </p>
+            <h2 id="try" aria-live="polite" className="text-[28px] leading-[1.15]">{sentences.daysLeft(left)}</h2>
+            <p className="mt-1 text-ink-mute">{left > 0 ? say.help : say.noneLeft}</p>
           </div>
           <div className="flex gap-2">
             <Button
               variant="quiet"
               className="bg-field"
-              disabled={dayMap === example}
+              disabled={plan === example}
               onClick={() => {
-                setDayMap(example)
+                setPlan(example)
                 setArriving(null)
               }}
             >
-              Börja om
+              {say.reset}
             </Button>
             {children}
           </div>
@@ -62,8 +66,8 @@ export function ExamplePlanner({ months, dayMap: example, children }: { months: 
         <YearGrid toggles months={months} dayMap={dayMap} todayKey="" highlight={null} arriving={arriving} dimmed={false} onPickDate={press} onPointDate={nothing} />
       </section>
       <section aria-labelledby="example">
-        <h2 id="example" className="mb-4 text-[22px] leading-[34px]">Ett exempel</h2>
-        {periods.length > 0 ? <VacationList periods={periods} arriving={arriving} /> : <p className="text-ink-mute">Inget är planerat. Tryck på en dag i kalendern.</p>}
+        <h2 id="example" className="mb-4 text-[22px] leading-[34px]">{say.title}</h2>
+        {periods.length > 0 ? <VacationList periods={periods} arriving={arriving} /> : <p className="text-ink-mute">{say.empty}</p>}
       </section>
     </main>
   )

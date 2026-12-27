@@ -8,7 +8,7 @@ describe("exampleYear", () => {
     for (const s of ["default", "half", "holiday", "weekend", "normal", "stored", "extra"]) expect(states).toContain(s)
   })
   it("lists the vacations and never charges a red day", () => {
-    expect(periods.map((p) => [p.name, p.days])).toEqual([
+    expect(periods.map((p) => [p.label, p.days])).toEqual([
       ["Påsk i fjällen", 4], ["Kristi himmel", 2], ["Sommar", 20], ["Höstlov", 5], ["Jul och nyår", 4],
     ])
     expect(dayMap["2027-05-06"].plannedId).toBeUndefined()

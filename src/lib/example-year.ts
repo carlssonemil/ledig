@@ -17,6 +17,7 @@ const HOLIDAYS: NationalHoliday[] = [
 
 const SETTINGS: DaySettings = { workingDays: [1, 2, 3, 4, 5], halfDayRule: "before_all", evesAreFullDaysOff: true }
 
+/** The names are shown with `copy.example`. */
 const VACATIONS: Array<[name: string, kind: PoolType, from: string, to: string]> = [
   ["Påsk i fjällen", "stored", "03-22", "03-24"],
   ["Påsk i fjällen", "extra", "03-25", "03-25"],

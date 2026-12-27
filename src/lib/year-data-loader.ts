@@ -20,8 +20,8 @@ export type YearData = {
   pools: PoolInfo[]
   /** Every planned day, of all years. */
   planned: PlannedEntry[]
-  /** Set when some holidays could not be loaded, so days may be shown wrongly. */
-  holidayWarning?: string
+  /** The years whose holidays could not be loaded, so days may be shown wrongly. */
+  missingHolidays?: number[]
 }
 
 export async function loadYearData(userId: string, settings: Settings, year: number): Promise<YearData> {
@@ -40,9 +40,6 @@ export async function loadYearData(userId: string, settings: Settings, year: num
     dayMap: buildDayMap({ months, settings, holidays, marks, planned }),
     pools: withYearBatches(rows, { planned, settings, todayKey: todayStockholm() }),
     planned,
-    holidayWarning:
-      failedYears.length > 0
-        ? `Kunde inte hämta röda dagar för ${failedYears.join(", ")}. Vissa dagar kan visas fel tills det fungerar igen.`
-        : undefined,
+    missingHolidays: failedYears.length > 0 ? failedYears : undefined,
   }
 }

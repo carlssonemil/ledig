@@ -9,23 +9,21 @@ import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
 import { InlineError } from "@/components/ui/inline-error"
 import { KindTile } from "@/components/ui/kind-tile"
 import { TextField } from "@/components/ui/text-field"
-import { DOW_SHORT } from "@/lib/calendar-names"
+import { useCopy } from "@/lib/copy/provider"
 import { dayOfWeek, eachDay } from "@/lib/date-key"
 import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
 import { isFree, type DayInfo } from "@/lib/day-map"
-import { formatDays, UNNAMED, type Period } from "@/lib/planning-view"
+import type { Period } from "@/lib/planning-view"
 import { WEEKDAYS } from "@/lib/planner-constants"
 import { balanceOn } from "@/lib/pool-rules"
 import { useSubmit } from "@/lib/use-submit"
 import { cn } from "@/lib/utils"
 import { MAX_LABEL_LENGTH } from "@/lib/validation"
 import { cycleKind, moveEdge, partsOf, resolveVacationEdit, setAllKinds, type EditContext, type VacationDay } from "@/lib/vacation-edit"
-import { countDays, KINDS, shortDate, splitNote } from "@/lib/year-copy"
+import { KINDS, splitNote } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 
 const tip = createDayTooltip()
-
-const dayText = (date: string) => `${DOW_SHORT[dayOfWeek(date)]} ${shortDate(date)}`
 
 export type EditDialogProps = {
   open: boolean
@@ -39,6 +37,8 @@ export type EditDialogProps = {
 }
 
 export function EditDialog({ open, period, data: latest, todayKey, onClose, onSave, finalFocus }: EditDialogProps) {
+  const copy = useCopy()
+  const say = copy.edit
   // Kept as it was when the dialog opened, so that nothing jumps while it closes after saving.
   const [data] = useState(latest)
   const { dayMap, pools, planned, settings } = data
@@ -94,9 +94,9 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
     return { ...base, state: kind ?? base.baseState, plannedPoolType: kind, plannedLabel: null }
   }
 
-  const split = splitNote(partsOf(draft, dayMap))
+  const split = splitNote(copy, partsOf(draft, dayMap))
   const several = kinds.length > 1
-  const pressHint = draft.length > 1 ? (several ? "byta typ eller ta bort" : "ta bort") : "byta typ"
+  const press = say.press[draft.length > 1 ? (several ? "kindOrRemove" : "remove") : "kind"]
   const canPress = several || draft.length > 1
 
   const label = name.trim() || null
@@ -112,7 +112,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
     <Dialog
       open={open}
       onClose={() => !pending && onClose()}
-      title={`Ändra ${period.name === UNNAMED ? "ledighet" : period.name}`}
+      title={say.title(period.label)}
       hideTitle
       size="sm"
       finalFocus={finalFocus}
@@ -132,20 +132,20 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                 }}
               >
                 <Trash2 aria-hidden />
-                Ta bort allt
+                {say.removeAll}
               </Button>
             }
           >
-            <Button variant="quiet" disabled={pending} onClick={onClose}>Avbryt</Button>
-            <Button pending={pending && !removing} disabled={pending} onClick={save}>Spara</Button>
+            <Button variant="quiet" disabled={pending} onClick={onClose}>{copy.cancel}</Button>
+            <Button pending={pending && !removing} disabled={pending} onClick={save}>{copy.save}</Button>
           </DialogActions>
         </div>
       }
     >
       <div className="grid gap-[18px]">
         <TextField
-          label="Namn"
-          placeholder={UNNAMED}
+          label={say.name}
+          placeholder={copy.unnamed}
           autoComplete="off"
           maxLength={MAX_LABEL_LENGTH}
           value={name}
@@ -153,12 +153,15 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
           onKeyDown={(e) => e.key === "Enter" && save()}
         />
         <div className="grid gap-1.5">
-          {([["start", "Från", start, "Börja"], ["end", "Till", end, "Sluta"]] as const).map(([which, heading, date, verb]) => (
+          {([
+            ["start", say.from, start, say.startEarlier, say.startLater],
+            ["end", say.to, end, say.endEarlier, say.endLater],
+          ] as const).map(([which, heading, date, earlier, later]) => (
             <div key={which} role="group" aria-label={heading} className="grid min-h-11 grid-cols-[52px_40px_1fr_40px] items-center gap-1.5">
               <span className="text-ink-mute">{heading}</span>
-              {edge(which, -1, `${verb} en dag tidigare`)}
-              <b aria-live="polite" className="text-center font-semibold tracking-[-0.02em]">{dayText(date)}</b>
-              {edge(which, 1, `${verb} en dag senare`)}
+              {edge(which, -1, earlier)}
+              <b aria-live="polite" className="text-center font-semibold tracking-[-0.02em]">{copy.weekdaysShort[dayOfWeek(date)]} {copy.shortDate(date)}</b>
+              {edge(which, 1, later)}
             </div>
           ))}
         </div>
@@ -170,18 +173,18 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                 const info = infoOf(date)
                 const className = dayClassName(dayLook(info), { today: false, past: false })
                 const style = i === 0 ? { gridColumnStart: weekdays.indexOf(dayOfWeek(date)) + 1 } : undefined
-                const text = dayLabel(date, info, todayKey)
+                const text = dayLabel(copy, date, info, todayKey)
                 const removed = !kindOn.has(date)
                 // Its place may have been given to another day.
                 const stuck = removed ? cycleKind(draft, date, ctx) === draft : !canPress
-                const hint = removed ? "lägg tillbaka" : pressHint
+                const hint = removed ? say.putBack : press.hint
                 return !removed || own.has(date) || !isFree(info) ? (
                   <button
                     key={date}
                     type="button"
                     className={cn(className, removed && "day--removed")}
                     style={style}
-                    aria-label={[text, ...(removed ? ["borttagen"] : []), ...(stuck ? [] : [hint])].join(", ")}
+                    aria-label={[text, ...(removed ? [say.removed] : []), ...(stuck ? [] : [hint])].join(", ")}
                     aria-disabled={stuck || undefined}
                     disabled={pending}
                     onClick={() => {
@@ -196,7 +199,7 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
                   <Tooltip.Trigger
                     key={date}
                     handle={tip}
-                    payload={dayLines(date, info)}
+                    payload={dayLines(copy, date, info)}
                     delay={DAY_TOOLTIP_DELAY}
                     disabled={!info.holidayName}
                     render={<span />}
@@ -210,18 +213,18 @@ export function EditDialog({ open, period, data: latest, todayKey, onClose, onSa
           </div>
           <DayTooltip handle={tip} />
           <p className="mt-[9px] text-sm text-ink-mute" aria-live="polite">
-            <b className="font-semibold text-ink">{countDays(draft.length)}.</b>{split && ` ${split}`}{canPress && ` Tryck på en dag för att ${pressHint} den.`}
+            <b className="font-semibold text-ink">{copy.countDays(draft.length)}.</b>{split && ` ${split}`}{canPress && ` ${press.text}`}
           </p>
         </div>
         {someTile && (
-          <div role="group" aria-label="Byt alla dagar" className="grid auto-cols-fr grid-flow-col gap-1.5">
+          <div role="group" aria-label={say.allDays} className="grid auto-cols-fr grid-flow-col gap-1.5">
             {tiles.map(({ kind, next, checked }) => (
               <KindTile
                 key={kind}
                 pool={kind}
                 checked={checked}
                 disabled={!next || pending}
-                detail={`${formatDays(left[kind])} kvar`}
+                detail={copy.plan.left(left[kind])}
                 onClick={() => next && setDraft(next)}
               />
             ))}

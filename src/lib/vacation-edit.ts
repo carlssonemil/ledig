@@ -11,13 +11,10 @@ export type Restore = { date: string; poolId: string; level: number }
 
 export type EditResult =
   | { ok: true; remove: string[]; write: Array<{ date: string; poolId: string; label: string | null }>; restore: Restore[] }
-  | { ok: false; reason: "changed" | "short"; error: string }
+  /** The words are in `copy.errors`. */
+  | { ok: false; reason: "changed" | "short" }
 
-const CHANGED: EditResult = {
-  ok: false,
-  reason: "changed",
-  error: "Ledigheten har ändrats sedan du öppnade den. Stäng och öppna den igen.",
-}
+const CHANGED: EditResult = { ok: false, reason: "changed" }
 
 /**
  * Turns "it looked like `expected`, make it `next`" into rows to delete and write, or says why not. The server
@@ -67,7 +64,7 @@ export function resolveVacationEdit(input: {
     [...usage, ...back],
     accrual,
   )
-  if (missing.length > 0) return { ok: false, reason: "short", error: "Dagarna räcker inte." }
+  if (missing.length > 0) return { ok: false, reason: "short" }
 
   const poolFor = new Map([...placed, ...assignments.map((a): [string, string] => [a.date, a.poolId])])
   const before = createLedger(pools, planned, accrual)

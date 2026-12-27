@@ -14,6 +14,8 @@ import { pressDay } from "./date-picker"
 import { YearGrid } from "@/components/year-grid"
 import { BatchFields } from "@/components/settings-fields/batch-fields"
 import type { SettingsInput } from "@/lib/settings-check"
+import { CopyProvider } from "@/lib/copy/provider"
+import { sv } from "@/lib/copy/sv"
 import { draftFrom } from "@/lib/settings-draft"
 import { SavedLine } from "./saved-line"
 import { YearBanner } from "./year-banner"
@@ -86,8 +88,8 @@ describe("CalendarBar", () => {
   })
   it("the menu says which months you get, also when switching moves to another year to keep today", () => {
     const april = { month: 4, day: 1 }
-    expect(viewChoices(2027, "calendar", april, "2027-02-10").map((c) => c.span)).toEqual(["april 2026 till mars 2027", "januari till december 2027"])
-    expect(viewChoices(2027, "calendar", april, "2029-02-10").map((c) => c.span)).toEqual(["april 2027 till mars 2028", "januari till december 2027"])
+    expect(viewChoices(sv, 2027, "calendar", april, "2027-02-10").map((c) => c.span)).toEqual(["april 2026 till mars 2027", "januari till december 2027"])
+    expect(viewChoices(sv, 2027, "calendar", april, "2029-02-10").map((c) => c.span)).toEqual(["april 2027 till mars 2028", "januari till december 2027"])
   })
   it("says which vacation year the normal days belong to only in the calendar view", () => {
     expect(bar({ view: "calendar" })).toContain("Vanliga dagar gäller semesteråret 1 april 2026 till 31 mars 2027.")
@@ -158,11 +160,16 @@ describe("BatchFields", () => {
   const saved = { id: "year:2026", poolType: "stored" as const, label: "Från 2026", total: 5, accrualDate: "2027-01-01", expiryDate: "2031-12-31", savedFrom: 2026, followsYear: true }
   const planned = eachDay("2026-06-01", "2026-06-18").map((date) => ({ id: date, date, label: null, poolId: "n", poolType: "normal" as const }))
   const settings = { annualDays: 25, accrualMonth: 1, accrualDay: 1, workingDays: [1], halfDayRule: "none" as const, evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null }
-  const fields = (o: Partial<SettingsInput> = {}, autoSave = true) => {
+  const fields = (o: Partial<SettingsInput> = {}, autoSave = true, language: "sv" | "en" = "sv") => {
     const current = { pools: [normal, saved], planned }
     const draft = { ...draftFrom(settings, current.pools, planned, "2026-12-26"), ...o }
-    return plain(renderToStaticMarkup(<BatchFields title="Sparade" autoSave={autoSave} draft={draft} onChange={nothing} current={current} todayKey="2026-12-26" />))
+    return plain(renderToStaticMarkup(
+      <CopyProvider language={language}><BatchFields title="Sparade" autoSave={autoSave} draft={draft} onChange={nothing} current={current} todayKey="2026-12-26" /></CopyProvider>,
+    ))
   }
+  it("in English the automatic name is too, though it's saved in Swedish", () => {
+    expect(fields({}, true, "en")).toContain("From 2026 5 days, saved automatically")
+  })
   it("has the switch, the limit and what is saved", () => {
     expect(fields()).toContain("Högst per år Semesterlagen tillåter dagar utöver 20. Ditt avtal kan säga något annat. − 5 +")
     expect(fields()).toContain("Från 2026 5 dagar, sparas automatiskt")

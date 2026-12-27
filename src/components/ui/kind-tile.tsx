@@ -1,7 +1,7 @@
 import { Check } from "lucide-react"
+import { useCopy } from "@/lib/copy/provider"
 import type { PoolType } from "@/lib/day-map"
 import { cn } from "@/lib/utils"
-import { KIND_WORDS } from "@/lib/year-copy"
 
 /** One kind of vacation day with a ticked box when it's in use. `faded` makes an unticked tile look switched off. */
 export function KindTile({ pool, detail, checked, disabled, faded, onClick }: {
@@ -12,6 +12,7 @@ export function KindTile({ pool, detail, checked, disabled, faded, onClick }: {
   faded?: boolean
   onClick: () => void
 }) {
+  const { kinds } = useCopy()
   const off = faded && !checked
   return (
     <button
@@ -41,7 +42,7 @@ export function KindTile({ pool, detail, checked, disabled, faded, onClick }: {
             className={cn("size-[13px] transition-[opacity,scale] ease-settle", !checked && "scale-[0.6] opacity-0")}
           />
         </span>
-        {KIND_WORDS[pool].title}
+        {kinds[pool].title}
       </span>
       <span className={cn("pl-6 text-xs font-normal whitespace-nowrap", checked ? "text-ink" : "text-ink-mute")}>{detail}</span>
     </button>

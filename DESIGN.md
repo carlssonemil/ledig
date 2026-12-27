@@ -62,8 +62,10 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 
 ## Layout
 
-- **Top bar** (`TopBar`): the logo, which links to the landing page, and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right, or "Ditt år" when logged in. Login has no logo.
-- **Palm backdrop** (`PalmBackdrop`): the big yellow palm in the banner on the landing and login pages, cut off by the banner's edges. It never runs behind text, so the landing page hides it on phones.
+- **Top bar** (`TopBar`): the logo, which links to the landing page, and, to the right, the account button or the setup steps, on the page background. The palm sits on a yellow tile, like the browser icon: thin yellow lines would disappear on white. The landing page has it too, with "Logga in" to the right, or "Ditt år" when logged in. Login has it only on a phone.
+- **Footer:** one row on a big screen. On a phone the links are above, and the name and the language share the row below.
+- **Language:** before login, a dropdown (`LanguageSelect`) with the chosen language, its flag and its own name. It's last in the footer, and at the bottom of the login pages: in the middle on a phone, otherwise in the right corner. It opens upwards and lists both with their flags. The flags are drawn, because Windows has no flag emojis. The landing page's banner is as tall in both languages, so that it doesn't move when the language is changed: check that when its texts change. In the account menu it's a `Segmented` under the theme, without flags. The setup steps have no switch.
+- **Palm backdrop** (`PalmBackdrop`): the big yellow palm in the banner on the landing and login pages, cut off by the banner's edges. It never runs behind text, so phones don't have it.
 - **Banner:** inset 12px from the window (8px on phone). One sentence and "Planera semester" on the same row (below each other on phone). Never in setup. During the last two months of the vacation year, normal days that won't be saved replace the next vacation: "2 av dem gäller till 31 december." A year that is over says what was left over. Both have a quieter "Spara dagar", to the left of the main button and below it on a phone. Its dialog starts at every normal day that is left, while "Ändra" in the list starts at the number that is saved now.
 - **Setup:** one coloured tile per vacation day under the heading in steps 1 and 3, as wide as the fields: ten per row on a phone, otherwise fifteen. That way the kinds are known before the calendar is seen.
 - **Fields in setup and settings:** the half-day rules are shown as small weeks with real day cells. On a phone, the weeks and the start of the vacation year stand below their text instead of beside it.
@@ -75,8 +77,8 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 - Saved and extra days are left out of the legend and the planning and edit dialogs when there are none left. Normal days are always there. The legend still names a used-up kind, without a number, when the year has such days.
 - **Edit dialog:** pressing a day goes to the next kind, then to removed, then back. A removed day keeps its place, grey and crossed out, until saving. "Ta bort allt" deletes the whole vacation.
 - **Landing page:** the example year can be tried out. Pressing a workday plans it, pressing it again takes it away, and the days left, the legend and the list follow. Nothing is saved. For someone logged in, its three buttons lead to their own year and say so.
-- **Login** fills the whole window, however wide. Other pages stop at 1440px.
-- **Error pages** (`ProblemPage`): "404" or "OJ!" written with planned days, and below it what happened and one way out. The word is only a picture (`DayWord`).
+- **Login** fills the whole window, however wide. Other pages stop at 1440px. A phone has no banner: the question "Hur många dagar har du kvar?" is the heading, answered with the tiles from setup, 9 yellow of 25 as in the example on the landing page. The page after deleting an account has only its text and buttons there.
+- **Error pages** (`ProblemPage`): "404" or "OJ!" ("OH!" in English) written with planned days, and below it what happened and one way out. The word is only a picture (`DayWord`).
 - Nothing scrolls sideways at 390px.
 
 ## Components (`src/components/ui`)
@@ -93,6 +95,8 @@ Built in `src/lib/day-labels.ts` (`dayLook`, `dayClassName`) and styled in `glob
 ## Words
 
 Swedish, short, concrete, "du". Say the result rather than the mechanism: "4 semesterdagar ger 9 dagar ledigt." An error says what happened and what to do. Kinds are always "vanliga", "sparade" and "extra".
+
+English has the same tone, and is written to sound like English rather than to follow the Swedish word for word: "4 vacation days give 9 days off." Kinds are "regular", "saved" and "extra". Red days are "public holidays", never only "holidays", which also means vacation. Dates are "25 June" and "21–24 Jun". This document quotes the Swedish words; the English are in `src/lib/copy/en.ts`. A new text has to fit in both languages at 390px.
 
 ## Motion
 

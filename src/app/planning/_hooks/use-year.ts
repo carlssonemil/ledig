@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { fetchYearDataAction } from "@/actions/year-data"
+import { useCopy } from "@/lib/copy/provider"
 import { isRedirecting } from "@/lib/redirecting"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
 import type { YearData } from "@/lib/year-data-loader"
@@ -10,10 +11,6 @@ import type { Accrual } from "@/lib/pool-rules"
 
 export type YearWindow = { year: number; view: ViewMode }
 type Shown = YearWindow & { data: YearData }
-
-const LOAD_ERROR = "Kunde inte hämta det året. Försök igen."
-const STALE = "Sparat, men året kunde inte uppdateras. Ladda om sidan."
-const CONNECTION = "Något gick fel. Kontrollera anslutningen och försök igen."
 
 const accrualOf = (data: YearData): Accrual => ({ month: data.settings.accrualMonth, day: data.settings.accrualDay })
 
@@ -42,9 +39,10 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
   /** Called when the browser's Back or Forward changes the year. */
   onNavigate: () => void
 }) {
-  const [pageData] = useState(initial.data)
+  const { errors } = useCopy()
+  const pageData = useRef(initial.data)
   /** Set when the page has been shown before, see `lastShown`. */
-  const [returned] = useState(() => lastShown.get(pageData))
+  const [returned] = useState(() => lastShown.get(initial.data))
   const [shown, setShown] = useState<Shown>(returned ?? initial)
   /** The year being loaded because the user moved to it. */
   const [loading, setLoading] = useState<YearWindow | null>(null)
@@ -61,12 +59,12 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
     (next: Shown) => {
       current.current = next
       target.current = { year: next.year, view: next.view }
-      lastShown.set(pageData, next)
+      lastShown.set(pageData.current, next)
       setShown(next)
       if (push.current) window.history.pushState(null, "", urlOf(next))
       push.current = false
     },
-    [pageData],
+    [],
   )
 
   /** Reads a year and shows it, unless a newer read has started meanwhile. Resolves to false when it failed. */
@@ -75,7 +73,7 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
       const read = ++newest.current
       reading.current = true
       target.current = to
-      const data = await fetchYearDataAction(to.year).catch(() => ({ error: LOAD_ERROR }))
+      const data = await fetchYearDataAction(to.year).catch(() => ({ error: "" }))
       if (read !== newest.current) return true
       reading.current = false
       setLoading(null)
@@ -99,14 +97,14 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
         push.current = withUrl
         show({ ...current.current, view: to.view })
         setLoading(null)
-        if (reading.current && !(await load(to))) onError(LOAD_ERROR)
+        if (reading.current && !(await load(to))) onError(errors.loadYear)
         return
       }
       push.current = withUrl
       setLoading(to)
-      if (!(await load(to))) onError(LOAD_ERROR)
+      if (!(await load(to))) onError(errors.loadYear)
     },
-    [load, show, onError],
+    [load, show, onError, errors],
   )
 
   const stepYear = useCallback((by: 1 | -1) => void go({ ...target.current, year: target.current.year + by }, true), [go])
@@ -130,18 +128,18 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
         } catch (e) {
           // Logged out meanwhile: the login page is on its way, so whatever is waiting just keeps waiting.
           if (isRedirecting(e)) return new Promise<never>(() => {})
-          return { error: CONNECTION }
+          return { error: errors.connection }
         }
         if ("error" in saved) return saved
         // After the caller has said that it's saved, so that this is the message that stays.
-        if (!(await load(then ?? target.current))) setTimeout(() => onError(STALE))
+        if (!(await load(then ?? target.current))) setTimeout(() => onError(errors.stale))
         else if (then) window.history.replaceState(null, "", urlOf(then))
         return saved
       })
       queue.current = result
       return result
     },
-    [load, onError],
+    [load, onError, errors],
   )
 
   const reload = useCallback(async () => {
@@ -154,8 +152,13 @@ export function useYear({ initial, todayKey, onError, onNavigate }: {
     if (arrived.current) return
     arrived.current = true
     if (returned) void go(windowFromUrl(accrualOf(returned.data), todayKey), false)
-    else lastShown.set(pageData, current.current)
-  }, [go, pageData, returned, todayKey])
+  }, [go, returned, todayKey])
+
+  // Another language sends the page again with new data. What's on screen stays, and is what Back should show.
+  useEffect(() => {
+    pageData.current = initial.data
+    lastShown.set(initial.data, current.current)
+  }, [initial.data])
 
   useEffect(() => {
     const onPopState = () => {

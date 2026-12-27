@@ -2,6 +2,7 @@
 
 import { mergeAnnual } from "@/lib/annual-days"
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { yearBatch } from "@/lib/saved-days"
@@ -14,18 +15,19 @@ import { lockVacationState, writeAnnualDays, writeYearBatch } from "@/lib/vacati
 /** Saves all settings and batches at once, or nothing. `batchId` tells which batch a problem is about. */
 export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: true } | SettingsProblem> {
   const { id: userId } = await requireUser()
+  const copy = await getCopy()
 
   const today = todayStockholm()
   const parsed = parseSettingsInput(input, today)
-  if (!parsed.ok) return { error: parsed.error }
+  if (!parsed.ok) return { error: parsed.error(copy) }
 
   try {
     return await withTransaction(async ({ query }) => {
       const state = await lockVacationState(query, userId)
-      if (!state) return { error: "Inställningarna hittades inte." }
+      if (!state) return { error: copy.errors.noSettings }
       const { settings, pools } = state
       const s = resolveYearIds(parsed.value, pools)
-      const problem = checkSettings(s, state)
+      const problem = checkSettings(copy, s, state)
       if (problem) return problem
 
       // First, so that the new settings never change what was saved from a year that has ended.
@@ -87,6 +89,6 @@ export async function saveSettingsAction(input: SettingsInput): Promise<{ ok: tr
     })
   } catch (e) {
     reportServerError("saveSettingsAction", e)
-    return { error: "Något gick fel när inställningarna skulle sparas. Försök igen." }
+    return { error: copy.errors.saveSettings }
   }
 }

@@ -2,6 +2,7 @@
 
 import { mergeAnnual } from "@/lib/annual-days"
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { getHolidays } from "@/lib/holidays"
@@ -13,18 +14,17 @@ import { parseSettingsInput } from "@/lib/validation"
 import { writeAnnualDays } from "@/lib/vacation-state"
 import { redirect } from "next/navigation"
 
-const SAVE_ERROR = "Det gick inte att spara dina inställningar. Försök igen."
-
 /** Saves the onboarding answers atomically. Redirects to /planning on success; returns `{ error }` otherwise. */
 export async function saveOnboardingAction(input: SettingsInput): Promise<{ error: string }> {
   const { id: userId } = await requireUser()
+  const copy = await getCopy()
 
   const today = todayStockholm()
   const parsed = parseSettingsInput(input, today)
-  if (!parsed.ok) return { error: parsed.error }
+  if (!parsed.ok) return { error: parsed.error(copy) }
   const f = parsed.value
   const base = f.annual[0].days
-  const problem = checkSettings(f, { pools: [], planned: [] })
+  const problem = checkSettings(copy, f, { pools: [], planned: [] })
   if (problem) return { error: problem.error }
   const [halfEnabled, halfRule] = halfDayColumns(f.halfDayRule)
   // The accrual year containing today starts on (month, day), clamped for Feb 29 in non-leap years.
@@ -73,7 +73,7 @@ export async function saveOnboardingAction(input: SettingsInput): Promise<{ erro
     })
   } catch (e) {
     reportServerError("saveOnboardingAction", e)
-    return { error: SAVE_ERROR }
+    return { error: copy.errors.saveSetup }
   }
 
   try {

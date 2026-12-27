@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { sv } from "./copy/sv"
 import { buildDayMap, type DaySettings, type PlannedEntry } from "./day-calendar"
 import type { DayMark, PoolType } from "./day-map"
 import { eachDay } from "./date-key"
@@ -36,16 +37,16 @@ const plan = (from: string, to = from): PlannedEntry[] => eachDay(from, to).map(
 
 type Options = {
   year?: number; today?: string; settings?: Partial<DaySettings>; accrual?: Accrual; pools?: PoolInfo[]
-  planned?: PlannedEntry[]; marks?: Array<[string, DayMark]>; holidayWarning?: string; startKey?: string; endKey?: string
+  planned?: PlannedEntry[]; marks?: Array<[string, DayMark]>; missingHolidays?: number[]; startKey?: string; endKey?: string
 }
-function setup({ year = 2027, today = `${year}-01-01`, settings: s, accrual = { month: 1, day: 1 }, pools = [pool("n", "normal", 25)], planned = [], marks = [], holidayWarning, ...bounds }: Options = {}) {
+function setup({ year = 2027, today = `${year}-01-01`, settings: s, accrual = { month: 1, day: 1 }, pools = [pool("n", "normal", 25)], planned = [], marks = [], missingHolidays, ...bounds }: Options = {}) {
   const settings = { workingDays: [1, 2, 3, 4, 5], halfDayRule: "before_all" as const, evesAreFullDaysOff: true, autoSave: true, autoSaveLimit: null, annualDays: 25, accrualMonth: accrual.month, accrualDay: accrual.day, ...s }
   const holidays = [year - 1, year, year + 1, year + 2].flatMap(holidaysOf)
   const dayMap = buildDayMap({ months: loadedMonths(year, accrual), settings, holidays, marks: new Map(marks), planned })
-  return { data: { settings, dayMap, pools, planned, holidayWarning }, todayKey: today, startKey: bounds.startKey ?? `${year}-01-01`, endKey: bounds.endKey ?? `${year}-12-31` }
+  return { data: { settings, dayMap, pools, planned, missingHolidays }, todayKey: today, startKey: bounds.startKey ?? `${year}-01-01`, endKey: bounds.endKey ?? `${year}-12-31` }
 }
 const say = (groups: SuggestionGroup[]) =>
-  Object.fromEntries(groups.map((g) => [g.label, g.suggestions.map((x) => `${x.name} ${x.from.slice(5)}..${x.to.slice(5)} ${x.cost}→${x.daysOff}`)]))
+  Object.fromEntries(groups.map((g) => [sv.plan.lengths[g.length], g.suggestions.map((x) => `${x.name} ${x.from.slice(5)}..${x.to.slice(5)} ${x.cost}→${x.daysOff}`)]))
 const suggest = (o?: Options) => say(suggestVacations(setup(o)))
 const names = (o: Options, label = "En vecka") => (suggest(o)[label] ?? []).map((x) => x.replace(/ \d\d-.*/, ""))
 
@@ -73,7 +74,7 @@ describe("suggestVacations", () => {
   it("shows each opening once when red days lie close together", () => {
     for (const year of [2030, 2035]) {
       for (const g of suggestVacations(setup({ year }))) {
-        g.suggestions.slice(1).forEach((s, i) => expect(s.start > g.suggestions[i].end, `${year} ${g.label} ${s.name}`).toBe(true))
+        g.suggestions.slice(1).forEach((s, i) => expect(s.start > g.suggestions[i].end, `${year} ${g.length}${s.name}`).toBe(true))
       }
     }
     expect(suggest({ year: 2030 })["En vecka"]).toEqual([
@@ -138,7 +139,7 @@ describe("suggestVacations", () => {
     expect(suggest({ ...o, today: "2027-01-01", planned: plan("2027-10-04", "2027-10-07") })).toEqual({})
   })
   it("doesn't guess when holidays are missing, or cut off a stretch where the loaded days end", () => {
-    expect(suggest({ holidayWarning: "Kunde inte hämta röda dagar" })).toEqual({})
+    expect(suggest({ missingHolidays: [2027] })).toEqual({})
     const input = setup()
     const dayMap = Object.fromEntries(Object.entries(input.data.dayMap).filter(([d]) => d <= "2027-12-31"))
     const cut = say(suggestVacations({ ...input, data: { ...input.data, dayMap } }))

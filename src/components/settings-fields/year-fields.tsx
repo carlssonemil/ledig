@@ -2,19 +2,19 @@ import { useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { NumberField } from "@/components/ui/number-field"
 import { Select } from "@/components/ui/select"
-import { MONTH_NAMES } from "@/lib/calendar-names"
+import { useCopy } from "@/lib/copy/provider"
 import { lowestDays, lowestNote } from "@/lib/settings-check"
 import { changeStart, daysInAnyYear } from "@/lib/settings-draft"
 import { MAX_ANNUAL_DAYS } from "@/lib/validation"
 import { yearTitle } from "@/lib/year-copy"
 import { Help, Row, Section, type FieldsProps } from "./section"
 
-const MONTHS = MONTH_NAMES.map((name, i) => ({ value: i + 1, label: name.toLowerCase() }))
-
 const START_SELECT = "h-[46px] w-full sm:h-[42px] sm:w-auto"
 
 /** `oneNumber` starts with one number for all years, as in setup. Otherwise every row has its own. */
 export function YearFields({ draft, onChange, current, todayKey, title, help, oneNumber = false }: FieldsProps & { title: string; help?: string; oneNumber?: boolean }) {
+  const copy = useCopy()
+  const say = copy.settings
   const { annual } = draft
   const last = annual.length - 1
   const [together, setTogether] = useState(oneNumber && annual.every((r) => r.days === annual[0].days))
@@ -25,6 +25,7 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
     rows.current?.focus()
   }
   const days = Array.from({ length: daysInAnyYear(draft.accrualMonth) }, (_, i) => ({ value: i + 1, label: String(i + 1) }))
+  const months = copy.months.map((_, i) => ({ value: i + 1, label: copy.month(i) }))
 
   const field = (index: number, name: string, label: string) => {
     const lowest = lowestDays(draft, index, current)
@@ -32,10 +33,10 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
       <Row key={index}>
         <div>
           <p className="font-medium">{name}</p>
-          {lowest > 0 && annual[index].days <= lowest && <Help>{lowestNote(draft, index, current)}</Help>}
+          {lowest > 0 && annual[index].days <= lowest && <Help>{lowestNote(copy, draft, index, current)}</Help>}
           {together && (
             <button type="button" className="text-sm leading-[1.4] text-ink-mute underline underline-offset-3 hover:text-ink" onClick={split}>
-              Annat antal i år
+              {say.otherThisYear}
             </button>
           )}
         </div>
@@ -52,25 +53,25 @@ export function YearFields({ draft, onChange, current, todayKey, title, help, on
 
   return (
     <Section title={title} help={help}>
-      <div ref={rows} tabIndex={-1} role="group" aria-label="Semesterdagar">
+      <div ref={rows} tabIndex={-1} role="group" aria-label={copy.vacationDaysTitle}>
         {together
-          ? field(last, "Semesterdagar per år", "Semesterdagar per år")
+          ? field(last, say.perYear, say.perYear)
           : annual.map(({ fromYear }, i) => {
               const year = yearTitle(fromYear, "accrual", { month: draft.accrualMonth, day: draft.accrualDay })
-              const name = i === last ? `${year} och framåt` : year
+              const name = i === last ? say.onwards(year) : year
               // The heading says what is counted in settings, but not in setup.
-              return field(i, oneNumber && i === 0 ? `Semesterdagar ${year}` : name, `Semesterdagar ${name}`)
+              return field(i, oneNumber && i === 0 ? say.inYear(year) : name, say.inYear(name))
             })}
       </div>
       {/* The two choices are below the text on a phone, and beside it when there is room. */}
       <div className="grid gap-2.5 border-t border-hairline py-3.5 sm:flex sm:min-h-16 sm:items-center sm:justify-between sm:gap-4 sm:py-2.5">
         <div>
-          <p className="font-medium">Semesteråret börjar</p>
-          <Help>Då får du nya dagar.</Help>
+          <p className="font-medium">{say.yearStarts}</p>
+          <Help>{say.yearStartsHelp}</Help>
         </div>
         <div className="grid shrink-0 grid-cols-[1fr_2fr] gap-1.5 sm:flex">
-          <Select label="Dag" className={START_SELECT} value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }, todayKey, current))} />
-          <Select label="Månad" className={START_SELECT} value={draft.accrualMonth} options={MONTHS} onChange={(month) => onChange(changeStart(draft, { month }, todayKey, current))} />
+          <Select label={say.day} className={START_SELECT} value={draft.accrualDay} options={days} onChange={(day) => onChange(changeStart(draft, { day }, todayKey, current))} />
+          <Select label={say.month} className={START_SELECT} value={draft.accrualMonth} options={months} onChange={(month) => onChange(changeStart(draft, { month }, todayKey, current))} />
         </div>
       </div>
     </Section>

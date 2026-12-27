@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { sv } from "./copy/sv"
 import { bannerText, yearPhase } from "./year-end"
 
 const Y2026 = { start: "2026-01-01", end: "2026-12-31" }
@@ -14,8 +15,8 @@ describe("yearPhase", () => {
 })
 
 describe("bannerText", () => {
-  const text = (o: Partial<Parameters<typeof bannerText>[0]> = {}) =>
-    bannerText({ balance: { normal: 7, stored: 5, extra: 0 }, window: Y2026, year: "2026", todayKey: "2026-12-26", next: { kind: "none" }, used: 18, expiring: 0, saving: 0, saved: 0, ...o })
+  const text = (o: Partial<Parameters<typeof bannerText>[1]> = {}) =>
+    bannerText(sv, { balance: { normal: 7, stored: 5, extra: 0 }, window: Y2026, year: "2026", todayKey: "2026-12-26", next: { kind: "none" }, used: 18, expiring: 0, saving: 0, saved: 0, ...o })
 
   it("the next vacation gives way to days that are about to be lost", () => {
     expect(text({ todayKey: "2026-06-01" })).toEqual({ title: "Du har 12 dagar kvar.", detail: "Ingen ledighet är planerad.", canSave: false })

@@ -1,8 +1,8 @@
 import { Pencil } from "lucide-react"
 import { arrivalStyle, type Arriving } from "@/components/months"
 import { cn } from "@/lib/utils"
+import { useCopy } from "@/lib/copy/provider"
 import type { Period } from "@/lib/planning-view"
-import { dateSpan, kindCount } from "@/lib/year-copy"
 
 /** One row per vacation. Without `onOpen` it's a plain list that can't be pressed. */
 export function VacationList({ periods, todayKey, arriving, onOpen, onHighlight }: {
@@ -13,6 +13,7 @@ export function VacationList({ periods, todayKey, arriving, onOpen, onHighlight 
   onOpen?: (period: Period) => void
   onHighlight?: (period: Period | null) => void
 }) {
+  const copy = useCopy()
   return (
     <ul className="grid gap-1">
       {periods.map((p) => {
@@ -25,9 +26,9 @@ export function VacationList({ periods, todayKey, arriving, onOpen, onHighlight 
                 <i key={k.pool} className={`kind-${k.pool} min-h-1 bg-(--kind)`} style={{ flexGrow: k.days }} />
               ))}
             </span>
-            <span className={cn("truncate font-semibold tracking-[-0.025em]", past && "text-ink-mute")}>{p.name}</span>
-            <span className="text-ink-mute">{dateSpan(p.start, p.end)}</span>
-            <span className="text-[15px] text-ink-mute">{p.kinds.map((k) => kindCount(k.pool, k.days)).join(", ")}</span>
+            <span className={cn("truncate font-semibold tracking-[-0.025em]", past && "text-ink-mute")}>{p.label ?? copy.unnamed}</span>
+            <span className="text-ink-mute">{copy.dateSpan(p.start, p.end)}</span>
+            <span className="text-[15px] text-ink-mute">{p.kinds.map((k) => copy.ofKind(k.pool, k.days)).join(", ")}</span>
           </>
         )
         const className = "-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[5px_minmax(0,1fr)_auto] gap-x-3 gap-y-px rounded-[14px] p-2.5 text-left"

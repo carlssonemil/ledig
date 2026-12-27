@@ -3,10 +3,13 @@ import { TextLink } from "@/components/text-link"
 
 const CONTACT = "hello@emilcarlsson.se"
 
-export const Title = ({ updated, children }: { updated: string; children: ReactNode }) => (
+export const TRANSLATION = "This is a translation. The Swedish version applies if they differ."
+
+/** `notes` are the date it was changed, and what applies to a translation. */
+export const Title = ({ notes, children }: { notes: string[]; children: ReactNode }) => (
   <div className="settle">
-    <h1 className="text-[32px] leading-[1.12] sm:text-[38px]">{children}</h1>
-    <p className="mt-2 text-[15px] text-ink-mute">Uppdaterad {updated}</p>
+    <h1 className="mb-2 text-[32px] leading-[1.12] sm:text-[38px]">{children}</h1>
+    {notes.map((note) => <p key={note} className="text-[15px] text-ink-mute">{note}</p>)}
   </div>
 )
 

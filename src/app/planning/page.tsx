@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { todayStockholm } from "@/lib/stockholm"
 import { readSettings } from "@/lib/vacation-state"
 import { loadYearData, query } from "@/lib/year-data-loader"
@@ -14,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const params = await searchParams
   const user = { name, email }
   const settings = await readSettings(query, userId)
-  if (!settings) return <EmptySetup {...user} />
+  if (!settings) return <EmptySetup {...user} copy={await getCopy()} />
 
   const todayKey = todayStockholm()
   const accrual = { month: settings.accrualMonth, day: settings.accrualDay }

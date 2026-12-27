@@ -1,8 +1,8 @@
+import type { Copy } from "@/lib/copy/sv"
 import { addDays, eachDay } from "@/lib/date-key"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { isFree, type DayMap, type PoolType } from "@/lib/day-map"
 import { assignDays, balanceOn, PLAN_ORDER, type Accrual, type Balance, type PoolInfo } from "@/lib/pool-rules"
-import { countDays, dateSpan, joinSwedish, KIND_WORDS, longDate } from "@/lib/year-copy"
 
 export type PlanInput = {
   from: string
@@ -71,26 +71,20 @@ export function leftFor(range: { from: string; to: string | null } | null, start
   }
 }
 
-/** "4 semesterdagar" */
-export const vacationDays = (n: number) => `${n} ${n === 1 ? "semesterdag" : "semesterdagar"}`
-
 /** The line at the top of the planning dialog. */
-export function planHeadline(p: PlanPreview | null, input: PlanInput | null): { title: string; detail: string } {
-  if (!p || !input) return { title: "När vill du vara ledig?", detail: "Tryck på första och sista dagen." }
+export function planHeadline(copy: Copy, p: PlanPreview | null, input: PlanInput | null): { title: string; detail: string } {
+  const say = copy.plan
+  if (!p || !input) return { title: say.when, detail: say.pressDays }
 
   if (p.missing.length > 0) {
-    const payable = p.needed - p.missing.length
-    const unused = PLAN_ORDER.filter((k) => !input.use.includes(k) && p.available[k] > 0).map((k) => KIND_WORDS[k].many)
-    return {
-      title: `${vacationDays(p.needed)} behövs, men du har ${payable || "inga kvar"}.`,
-      detail: `Välj en kortare period${unused.length ? ` eller ta med ${joinSwedish(unused)} dagar` : ""}.`,
-    }
+    const unused = PLAN_ORDER.filter((k) => !input.use.includes(k) && p.available[k] > 0)
+    return { title: say.tooFew(p.needed, p.needed - p.missing.length), detail: say.shorter(unused) }
   }
   if (p.needed === 0) {
     const name = input.to === null || input.to === input.from ? input.dayMap[input.from]?.holidayName : undefined
-    const why = p.alreadyPlanned > 0 ? "De här dagarna är redan planerade." : `${name ? `${name}, ${longDate(input.from)}. ` : ""}Du är redan ledig då.`
-    return { title: "Kostar ingen semester.", detail: why }
+    const why = p.alreadyPlanned > 0 ? say.alreadyPlanned : `${name ? `${copy.holiday(name)}, ${copy.longDate(input.from)}. ` : ""}${say.alreadyOff}`
+    return { title: say.free, detail: why }
   }
-  const extra = p.alreadyPlanned > 0 ? `, ${p.alreadyPlanned} redan ${p.alreadyPlanned === 1 ? "planerad" : "planerade"}.` : input.to === null ? ". Tryck på sista dagen om du vill ha fler." : "."
-  return { title: `${vacationDays(p.needed)} ger ${countDays(p.daysOff)} ledigt.`, detail: dateSpan(input.from, input.to ?? input.from) + extra }
+  const extra = p.alreadyPlanned > 0 ? say.ofWhichPlanned(p.alreadyPlanned) : input.to === null ? say.pressLast : "."
+  return { title: say.gives(p.needed, p.daysOff), detail: copy.dateSpan(input.from, input.to ?? input.from) + extra }
 }
