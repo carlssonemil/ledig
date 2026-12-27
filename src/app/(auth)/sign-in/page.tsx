@@ -14,7 +14,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <AuthScreen question="Hur många dagar har du kvar?" title="Logga in">
       <div className="grid gap-[18px]">
-        <p className="text-ink-mute">Ny här? Ditt konto skapas automatiskt när du fortsätter.</p>
+        <p className="text-ink-mute">Inget konto än? Det skapas när du loggar in.</p>
         {error !== undefined && <InlineError>Det gick inte att logga in. Försök igen.</InlineError>}
         <GoogleButton />
         <p className="text-sm text-pretty text-ink-mute">
