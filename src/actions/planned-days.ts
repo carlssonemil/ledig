@@ -1,6 +1,7 @@
 "use server"
 
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction, type Tx } from "@/lib/db-tx"
 import { eachDay } from "@/lib/date-key"
@@ -20,9 +21,6 @@ export interface PlanRangeInput {
   label: string | null
 }
 
-const GENERIC_ERROR = "Något gick fel. Försök igen om en stund."
-const NO_PROFILE = "Slutför uppsättningen av din semester först."
-
 /** Saves the days. A batch that has no row yet gets one first. */
 async function writeDays(tx: Tx, userId: string, pools: PoolInfo[], days: Array<{ date: string; poolId: string; label: string | null }>) {
   if (days.length === 0) return
@@ -38,47 +36,49 @@ async function writeDays(tx: Tx, userId: string, pools: PoolInfo[], days: Array<
 /** Plans every workday in the range that isn't planned yet. Returns the new days, so that they can be undone. */
 export async function planRangeAction(input: PlanRangeInput): Promise<{ ok: true; days: VacationDay[] } | { error: string }> {
   const { id: userId } = await requireUser()
+  const copy = await getCopy()
+  const { errors } = copy
 
-  const from = parseDate(input?.from, "Första dagen")
-  if (!from.ok) return { error: from.error }
-  const to = parseDate(input.to, "Sista dagen")
-  if (!to.ok) return { error: to.error }
-  if (to.value < from.value) return { error: "Första dagen måste vara före den sista." }
-  if (inclusiveDayCount(from.value, to.value) > MAX_RANGE_DAYS) return { error: `Ledigheten får vara högst ${MAX_RANGE_DAYS} dagar.` }
+  const from = parseDate(input?.from, "firstDay")
+  if (!from.ok) return { error: from.error(copy) }
+  const to = parseDate(input.to, "lastDay")
+  if (!to.ok) return { error: to.error(copy) }
+  if (to.value < from.value) return { error: errors.order }
+  if (inclusiveDayCount(from.value, to.value) > MAX_RANGE_DAYS) return { error: errors.longVacation(MAX_RANGE_DAYS) }
   const label = parseLabel(input.label)
-  if (!label.ok) return { error: label.error }
+  if (!label.ok) return { error: label.error(copy) }
   if (!Array.isArray(input.poolTypes) || input.poolTypes.length === 0 || !input.poolTypes.every((t) => POOL_TYPES.includes(t))) {
-    return { error: "Välj minst en typ av dagar." }
+    return { error: errors.noKinds }
   }
   const poolTypes = PLAN_ORDER.filter((t) => input.poolTypes.includes(t))
 
   try {
     // Holidays decide which days cost something. Fetched before the transaction (network) and never guessed.
     const { holidays, failedYears } = await getHolidaysForRange(from.value, to.value)
-    if (failedYears.length > 0) return { error: "Kunde inte hämta röda dagar just nu. Försök igen om en stund." }
+    if (failedYears.length > 0) return { error: errors.noHolidays }
 
     return await withTransaction(async (tx) => {
       const state = await lockVacationState(tx.query, userId)
-      if (!state) return { error: NO_PROFILE }
+      if (!state) return { error: errors.notSetUp }
       const { settings, pools, planned } = state
       const classify = createDayClassifier(settings, holidays, await readMarks(tx.query, userId, from.value, to.value))
 
       const taken = new Set(planned.map((p) => p.date))
       const workdays = eachDay(from.value, to.value).filter((d) => classify(d).cost > 0)
-      if (workdays.length === 0) return { error: "Du är redan ledig då." }
+      if (workdays.length === 0) return { error: copy.plan.alreadyOff }
       const dates = workdays.filter((d) => !taken.has(d))
-      if (dates.length === 0) return { error: "De här dagarna är redan planerade." }
+      if (dates.length === 0) return { error: copy.plan.alreadyPlanned }
 
       const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
       const { assignments, missing } = assignDays(dates.map((date) => ({ date, poolTypes })), pools, planned, accrual)
-      if (missing.length > 0) return { error: `Dagarna räcker till ${assignments.length} av ${dates.length}. Välj en kortare period.` }
+      if (missing.length > 0) return { error: errors.enoughFor(assignments.length, dates.length) }
 
       await writeDays(tx, userId, pools, assignments.map((a) => ({ ...a, label: label.value })))
       return { ok: true as const, days: assignments.map((a) => ({ date: a.date, poolType: a.poolType, label: label.value })) }
     })
   } catch (e) {
     reportServerError("planRangeAction", e)
-    return { error: GENERIC_ERROR }
+    return { error: errors.later }
   }
 }
 
@@ -91,22 +91,23 @@ export async function saveVacationAction(
   input: { expected: VacationDay[]; next: VacationDay[]; restore?: Restore[] },
 ): Promise<{ ok: true; restore: Restore[] } | { error: string }> {
   const { id: userId } = await requireUser()
+  const copy = await getCopy()
 
   const expected = parseVacationDays(input?.expected)
-  if (!expected.ok) return { error: expected.error }
+  if (!expected.ok) return { error: expected.error(copy) }
   const next = parseVacationDays(input.next)
-  if (!next.ok) return { error: next.error }
+  if (!next.ok) return { error: next.error(copy) }
   const restore = parseRestore(input.restore)
-  if (!restore.ok) return { error: restore.error }
+  if (!restore.ok) return { error: restore.error(copy) }
 
   try {
     return await withTransaction(async (tx) => {
       const state = await lockVacationState(tx.query, userId)
-      if (!state) return { error: NO_PROFILE }
+      if (!state) return { error: copy.errors.notSetUp }
       const { settings, pools, planned } = state
       const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
       const result = resolveVacationEdit({ planned, expected: expected.value, next: next.value, pools, accrual, restore: restore.value })
-      if (!result.ok) return { error: result.error }
+      if (!result.ok) return { error: copy.errors[result.reason] }
 
       if (result.remove.length > 0) {
         await tx.query(`DELETE FROM planned_days WHERE user_id = $1 AND date = ANY($2::date[])`, [userId, result.remove])
@@ -116,6 +117,6 @@ export async function saveVacationAction(
     })
   } catch (e) {
     reportServerError("saveVacationAction", e)
-    return { error: GENERIC_ERROR }
+    return { error: copy.errors.later }
   }
 }

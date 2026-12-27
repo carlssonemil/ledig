@@ -10,10 +10,11 @@ import { YearFields } from "@/components/settings-fields/year-fields"
 import { Button } from "@/components/ui/button"
 import { InlineError } from "@/components/ui/inline-error"
 import { annualRows } from "@/lib/annual-days"
+import { useCopy } from "@/lib/copy/provider"
 import { DEFAULT_WORKING_DAYS } from "@/lib/planner-constants"
 import { isRedirecting } from "@/lib/redirecting"
 import type { SettingsInput } from "@/lib/settings-check"
-import { totalSentence, workSentence, yearSentence } from "@/lib/setup-copy"
+import { workSentence } from "@/lib/setup-copy"
 import { useSubmit } from "@/lib/use-submit"
 import { cn } from "@/lib/utils"
 import { DayTiles } from "./day-tiles"
@@ -37,6 +38,8 @@ const STEPS = 3
 const NOTHING_SAVED = { pools: [], planned: [] }
 
 export function SetupWizard({ todayKey }: { todayKey: string }) {
+  const copy = useCopy()
+  const say = copy.setup
   const [step, setStep] = useState(1)
   /** Which way the last step went. Before the first one, the page itself arrives. */
   const [direction, setDirection] = useState<1 | -1 | null>(null)
@@ -66,7 +69,7 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
         return (await saveOnboardingAction(draft))?.error ?? null
       } catch (e) {
         if (isRedirecting(e)) return null
-        return "Det gick inte att spara. Kontrollera anslutningen och försök igen."
+        return copy.errors.saveSetupOffline
       }
     })
   }
@@ -76,13 +79,13 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
   const [thisYear, later] = draft.annual.map((r) => r.days)
   const counts = { normal: thisYear, stored: daysIn("stored"), extra: daysIn("extra") }
   const total = counts.normal + counts.stored + counts.extra
-  const sentence = [yearSentence(thisYear, later), workSentence(draft.workingDays), totalSentence(total)][step - 1]
+  const sentence = [say.yearSentence(thisYear, later), workSentence(copy, draft.workingDays), say.totalSentence(total)][step - 1]
 
   return (
     <div className="mx-auto max-w-[1440px]">
       <TopBar>
         <p className="flex items-center gap-3 text-[15px] font-medium">
-          Steg {step} av {STEPS}
+          {say.step(step, STEPS)}
           <span aria-hidden className="flex gap-1">
             {Array.from({ length: STEPS }, (_, i) => (
               <i key={i} className="size-3.5 rounded-[4px] bg-field">
@@ -98,28 +101,22 @@ export function SetupWizard({ todayKey }: { todayKey: string }) {
           <div className={cn(!direction && "settle [--delay:50ms]")}>
             {step === 1 && <DayTiles counts={{ normal: thisYear, stored: 0, extra: 0 }} />}
             {step === 3 && <DayTiles counts={counts} />}
-            {step === 1 && <YearFields {...fields} oneNumber title="Ditt semesterår" help="Står oftast i ditt anställningsavtal." />}
+            {step === 1 && <YearFields {...fields} oneNumber title={say.yourYear} help={say.yourYearHelp} />}
             {step === 2 && (
               <>
-                <WorkdayFields {...fields} title="Vilka dagar jobbar du?" help="Andra dagar kostar ingen semester." />
+                <WorkdayFields {...fields} title={say.whichDays} help={say.workHelp} />
                 <HalfDayFields {...fields} />
               </>
             )}
-            {step === 3 && (
-              <BatchFields
-                {...fields}
-                title="Har du fler dagar?"
-                help="Sparade från tidigare år, eller extra från din arbetsgivare. Du kan lägga till dem senare också."
-              />
-            )}
+            {step === 3 && <BatchFields {...fields} title={say.moreDays} help={say.moreDaysHelp} />}
           </div>
         </div>
         <div className="settle mt-[34px] grid gap-4 [--delay:100ms]">
           {error && <InlineError>{error}</InlineError>}
           <div className="flex items-center justify-between">
-            {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => go(-1)}>Tillbaka</Button> : <span />}
+            {step > 1 ? <Button variant="quiet" className="-ml-3.5" disabled={pending} onClick={() => go(-1)}>{say.back}</Button> : <span />}
             <Button pending={pending} disabled={step === 2 && draft.workingDays.length === 0} onClick={next}>
-              {step === STEPS ? "Visa mitt år" : "Fortsätt"}
+              {step === STEPS ? say.finish : say.next}
             </Button>
           </div>
         </div>

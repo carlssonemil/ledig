@@ -6,7 +6,7 @@ import { VacationList } from "./vacation-list"
 
 describe("VacationList", () => {
   const period = (id: string, dates: string[]) =>
-    ({ id, name: id, start: dates[0], end: dates.at(-1), dates, kinds: [{ pool: "normal", days: dates.length }] }) as Period
+    ({ id, label: id, start: dates[0], end: dates.at(-1), dates, kinds: [{ pool: "normal", days: dates.length }] }) as Period
   const periods = [period("Jul", ["2026-12-30", "2027-01-04"]), period("Sommar", ["2027-07-12", "2027-07-13"])]
 
   it("a vacation arrives with its first day in the year on screen", () => {
@@ -20,10 +20,10 @@ describe("VacationList", () => {
 })
 
 describe("ProblemPage", () => {
-  const page = (word: "404" | "OJ!") =>
+  const page = (word: "404" | "OJ!" | "OH!") =>
     renderToStaticMarkup(<ProblemPage word={word} title="Sidan finns inte." text="Adressen är fel."><b>Hem</b></ProblemPage>)
 
-  it.each([["404", 7 * 16, 13 + 18 + 13], ["OJ!", 7 * 13, 14 + 10 + 6]] as const)("writes %s with planned days", (word, all, planned) => {
+  it.each([["404", 7 * 16, 13 + 18 + 13], ["OJ!", 7 * 13, 14 + 10 + 6], ["OH!", 7 * 13, 14 + 16 + 6]] as const)("writes %s with planned days", (word, all, planned) => {
     expect(page(word).match(/class="day /g)).toHaveLength(all)
     expect(page(word).match(/day--normal day--new/g)).toHaveLength(planned)
   })

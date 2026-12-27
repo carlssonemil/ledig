@@ -594,3 +594,17 @@ Chosen from mockups: A, one big month per row, starting with this month. Tablet 
 - [x] The skeleton has the same shape
 - [x] `DESIGN.md`, `PRODUCT.md`, `CLAUDE.md`
 - [x] tsc, tests, lint, build, and a browser check at 360, 390 and desktop, light and dark, against a local database
+---
+
+# Ledig in English (2026-12-27)
+
+Plan: `docs/superpowers/plans/2026-12-27-english-version.md`. The owner picked 1A with country flags, 2A, 3B and 4A, and one release.
+
+- [x] All Swedish texts gathered in `src/lib/copy/sv.ts`, with lint and a test that find texts outside it
+- [x] English texts, holidays and both legal pages
+- [x] Language from cookie and browser, the choice in the account menu
+- [x] After feedback: a flag dropdown in the footer and on the login pages instead of a link in the top bar, login on a phone without the card, and a landing banner that is as tall in both languages
+- [x] Privacy page: the cookie section and date, in both languages
+- [x] `CLAUDE.md`, `PRODUCT.md`, `DESIGN.md`, `README.md`
+- [x] tsc, tests, lint, build, and a browser check at 320, 360, 390 and desktop against a local database
+- [ ] Owner reads the English texts, above all the two legal pages

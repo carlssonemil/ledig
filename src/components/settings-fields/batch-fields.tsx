@@ -10,21 +10,19 @@ import { Swatch } from "@/components/ui/swatch"
 import { Switch } from "@/components/ui/switch"
 import { TextField } from "@/components/ui/text-field"
 import { daysInYear, yearOf } from "@/lib/annual-days"
-import { lawLimit, roomIn } from "@/lib/saved-days"
+import { useCopy } from "@/lib/copy/provider"
+import { lawLimit, roomIn, shownLabel } from "@/lib/saved-days"
 import { batchName, checkSettings, withDraftYears, type BatchDraft } from "@/lib/settings-check"
 import { followingDays } from "@/lib/settings-draft"
 import { MAX_ANNUAL_DAYS, MAX_LABEL_LENGTH } from "@/lib/validation"
-import { countDays, shortDateYear } from "@/lib/year-copy"
 import { Help, Row, Section, type FieldsProps } from "./section"
 
-const TYPES: Array<{ value: BatchDraft["poolType"]; label: string; icon: React.ReactNode }> = [
-  { value: "stored", label: "Sparade", icon: <Swatch kind="stored" /> },
-  { value: "extra", label: "Extra", icon: <Swatch kind="extra" /> },
-]
+const TYPES = ["stored", "extra"] as const
 const MAX_BATCH_DAYS = 1000
 
 /** Whether leftover days are saved automatically, and how many. */
 function AutoSaveFields({ draft, onChange, todayKey }: Pick<FieldsProps, "draft" | "onChange" | "todayKey">) {
+  const say = useCopy().settings
   const id = useId()
   const year = yearOf(todayKey, { month: draft.accrualMonth, day: draft.accrualDay })
   const law = lawLimit(daysInYear(draft.annual[0].days, draft.annual, year))
@@ -32,19 +30,19 @@ function AutoSaveFields({ draft, onChange, todayKey }: Pick<FieldsProps, "draft"
     <>
       <Row>
         <div>
-          <p id={id} className="font-medium">Spara dagar automatiskt</p>
-          <Help>Vanliga dagar som blir över följer med till nästa år.</Help>
+          <p id={id} className="font-medium">{say.autoSave}</p>
+          <Help>{say.autoSaveHelp}</Help>
         </div>
         <Switch labelledBy={id} checked={draft.autoSave} onChange={(autoSave) => onChange({ ...draft, autoSave })} />
       </Row>
       {draft.autoSave && (
         <Row>
           <div>
-            <p className="font-medium">Högst per år</p>
-            <Help>Semesterlagen tillåter dagar utöver 20. Ditt avtal kan säga något annat.</Help>
+            <p className="font-medium">{say.limit}</p>
+            <Help>{say.limitHelp}</Help>
           </div>
           {/* The law's number isn't saved, so that it follows when the days per year change. */}
-          <NumberField label="Högst per år" value={draft.autoSaveLimit ?? law} min={0} max={MAX_ANNUAL_DAYS} onChange={(value) => onChange({ ...draft, autoSaveLimit: value === law ? null : value })} />
+          <NumberField label={say.limit} value={draft.autoSaveLimit ?? law} min={0} max={MAX_ANNUAL_DAYS} onChange={(value) => onChange({ ...draft, autoSaveLimit: value === law ? null : value })} />
         </Row>
       )}
     </>
@@ -53,6 +51,8 @@ function AutoSaveFields({ draft, onChange, todayKey }: Pick<FieldsProps, "draft"
 
 /** Saved and extra days. Each batch is a row that opens for editing; one at a time. `autoSave` adds the choices about leftover days. */
 export function BatchFields({ draft, onChange, current, todayKey, problem, title, help, autoSave = false }: FieldsProps & { title: string; help?: string; autoSave?: boolean }) {
+  const copy = useCopy()
+  const say = copy.settings
   const { batches } = draft
   // The position identifies a batch, since a new one has no id yet.
   const [editing, setEditing] = useState<number | null>(null)
@@ -88,7 +88,7 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
   const remove = (index: number) => {
     const { id } = batches[index]
     const next = { ...draft, batches: batches.filter((_, i) => i !== index), removed: id ? [...draft.removed, id] : draft.removed }
-    const found = checkSettings(next, current)
+    const found = checkSettings(copy, next, current)
     if (found?.batchId && found.batchId === id) return setBlocked(found.error)
     onChange(next)
     edit(null, "[data-add]")
@@ -98,6 +98,8 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
     const days = daysOf(b)
     if (b.follows && days === 0) return null
     const from = poolOf(b)?.savedFrom
+    const named = { ...b, savedFrom: from }
+    const name = batchName(copy, named)
     const used = b.id ? current.planned.filter((p) => p.poolId === b.id).length : 0
     const error = editing === i && blocked ? blocked : problem?.batchId && problem.batchId === b.id ? problem.error : null
     if (editing !== i) {
@@ -106,10 +108,10 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
           <Row>
             <Swatch kind={b.poolType} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{batchName(b)}</p>
-              <Help>{countDays(days)}, {b.follows ? "sparas automatiskt" : b.expiryDate ? `går ut ${shortDateYear(b.expiryDate)}` : "går aldrig ut"}</Help>
+              <p className="truncate font-medium">{name}</p>
+              <Help>{copy.countDays(days)}, {b.follows ? say.savedAutomatically : b.expiryDate ? say.expiresOn(b.expiryDate) : say.neverExpires}</Help>
             </div>
-            <Button variant="icon" data-edit={i} aria-label={`Ändra ${batchName(b)}`} onClick={() => edit(i, "input")}>
+            <Button variant="icon" data-edit={i} aria-label={say.changeBatch(name)} onClick={() => edit(i, "input")}>
               <Pencil aria-hidden />
             </Button>
           </Row>
@@ -118,22 +120,29 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
       )
     }
     return (
-      <div key={i} role="group" aria-label={batchName(b)} className="panel my-3 grid gap-3.5 rounded-lg p-4">
-        {b.id === null && <Segmented label="Typ" value={b.poolType} options={TYPES} onChange={(poolType) => change(i, { poolType })} />}
+      <div key={i} role="group" aria-label={name} className="panel my-3 grid gap-3.5 rounded-lg p-4">
+        {b.id === null && (
+          <Segmented
+            label={say.kind}
+            value={b.poolType}
+            options={TYPES.map((value) => ({ value, label: copy.kinds[value].title, icon: <Swatch kind={value} /> }))}
+            onChange={(poolType) => change(i, { poolType })}
+          />
+        )}
         <TextField
-          label="Namn"
-          placeholder={b.poolType === "stored" ? "Till exempel Från 2026" : "Till exempel Övertid"}
+          label={say.name}
+          placeholder={b.poolType === "stored" ? say.storedExample : say.extraExample}
           autoComplete="off"
           maxLength={MAX_LABEL_LENGTH}
-          value={b.label ?? ""}
+          value={shownLabel(copy, named) ?? ""}
           onChange={(e) => change(i, { label: e.target.value || null })}
         />
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3.5 sm:gap-x-5">
           <div className="grid content-start gap-[7px]">
-            <p aria-hidden className="text-[15px] font-medium">Dagar</p>
+            <p aria-hidden className="text-[15px] font-medium">{copy.days}</p>
             <div className="flex h-[46px] items-center">
               <NumberField
-                label="Dagar"
+                label={copy.days}
                 value={days}
                 min={Math.max(1, used)}
                 max={from ? Math.max(days, roomIn(from, { pools: withDraftYears(current.pools, draft.annual), planned: current.planned, settings: draft })) : MAX_BATCH_DAYS}
@@ -142,7 +151,7 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
             </div>
           </div>
           <TextField
-            label="Går ut (valfritt)"
+            label={copy.expires}
             type="date"
             min="2000-01-01"
             max="2100-12-31"
@@ -150,11 +159,11 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
             onChange={(e) => change(i, { expiryDate: e.target.value || null })}
           />
         </div>
-        {used > 0 && days <= used && !error && <Help>Du har redan planerat {countDays(used)} från den här.</Help>}
+        {used > 0 && days <= used && !error && <Help>{say.plannedFrom(used)}</Help>}
         {error && <InlineError>{error}</InlineError>}
         <div className="flex items-center justify-between">
-          <Button variant="soft" className="px-4" onClick={() => remove(i)}><Trash2 aria-hidden />Ta bort</Button>
-          <Button onClick={() => edit(null, `[data-edit="${i}"]`)}>Klart</Button>
+          <Button variant="soft" className="px-4" onClick={() => remove(i)}><Trash2 aria-hidden />{say.remove}</Button>
+          <Button onClick={() => edit(null, `[data-edit="${i}"]`)}>{say.done}</Button>
         </div>
       </div>
     )
@@ -166,10 +175,10 @@ export function BatchFields({ draft, onChange, current, todayKey, problem, title
       {autoSave && <AutoSaveFields draft={draft} onChange={onChange} todayKey={todayKey} />}
       <div ref={list}>
         {/* Saved days first, like everywhere else. */}
-        {(["stored", "extra"] as const).flatMap((type) => rows.filter((_, i) => batches[i].poolType === type))}
+        {TYPES.flatMap((type) => rows.filter((_, i) => batches[i].poolType === type))}
         <button type="button" data-add onClick={add} className="flex h-[46px] items-center gap-2 font-medium underline-offset-4 hover:underline">
           <Plus aria-hidden className="size-[17px]" />
-          Lägg till dagar
+          {say.add}
         </button>
       </div>
     </Section>

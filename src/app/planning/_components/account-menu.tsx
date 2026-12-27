@@ -8,15 +8,19 @@ import { InlineError } from "@/components/ui/inline-error"
 import { Spinner } from "@/components/ui/spinner"
 import { Segmented } from "@/components/ui/segmented"
 import { authClient } from "@/lib/auth/client"
+import { LANGUAGES } from "@/lib/copy/language"
+import { useCopy } from "@/lib/copy/provider"
+import type { Copy } from "@/lib/copy/sv"
+import { useLanguageChange } from "@/lib/copy/use-language-change"
 import type { ThemePreference } from "@/lib/theme"
 import { useThemePreference } from "@/lib/use-theme-preference"
 import { AccountDialog } from "./account-dialog"
 import { ReportDialog } from "./report-dialog"
 
-const THEMES: Array<{ value: ThemePreference; label: string; icon: React.ReactNode }> = [
-  { value: "light", label: "Ljust", icon: <Sun aria-hidden /> },
-  { value: "dark", label: "Mörkt", icon: <Moon aria-hidden /> },
-  { value: "system", label: "Auto", icon: <Monitor aria-hidden /> },
+const themes = ({ light, dark, auto }: Copy["menu"]): Array<{ value: ThemePreference; label: string; icon: React.ReactNode }> => [
+  { value: "light", label: light, icon: <Sun aria-hidden /> },
+  { value: "dark", label: dark, icon: <Moon aria-hidden /> },
+  { value: "system", label: auto, icon: <Monitor aria-hidden /> },
 ]
 
 /** "Elin Ceder" is EC. Without a name, the first letter of the email. */
@@ -37,7 +41,9 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const { menu } = useCopy()
   const [theme, setTheme] = useThemePreference()
+  const language = useLanguageChange()
   const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState(false)
   // Every opening gets a new id and starts afresh; the content stays while it fades out.
@@ -74,7 +80,7 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
           ref={trigger}
-          aria-label="Konto"
+          aria-label={menu.account}
           className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_10%,transparent)] text-[13px] font-semibold hover:bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
         >
           {initials(name, email)}
@@ -83,7 +89,7 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
           <Popover.Positioner align="end" sideOffset={8} collisionPadding={16} className="z-30">
             <Popover.Popup
               initialFocus={(how) => how === "keyboard"}
-              aria-label="Konto"
+              aria-label={menu.account}
               className="grid w-[300px] max-w-[calc(100vw-32px)] gap-3.5 rounded-banner bg-surface p-[18px] shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0"
             >
               <div className="min-w-0 text-[15px] text-ink-mute">
@@ -91,10 +97,15 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
                 <p className="truncate">{email}</p>
               </div>
               <div className="grid gap-[7px]">
-                <p aria-hidden className="text-[15px] font-medium">Utseende</p>
-                <Segmented label="Utseende" value={theme} options={THEMES} onChange={setTheme} />
+                <p aria-hidden className="text-[15px] font-medium">{menu.appearance}</p>
+                <Segmented label={menu.appearance} value={theme} options={themes(menu)} onChange={setTheme} />
               </div>
-              {error && <InlineError>Det gick inte att logga ut. Försök igen.</InlineError>}
+              <div className="grid gap-[7px]">
+                <p aria-hidden className="text-[15px] font-medium">{menu.language}</p>
+                <Segmented label={menu.language} value={language.language} options={LANGUAGES} onChange={language.change} />
+                {language.failed && <InlineError>{menu.languageFailed}</InlineError>}
+              </div>
+              {error && <InlineError>{menu.signOutFailed}</InlineError>}
               <div className="-mx-2 -mb-2 grid">
                 {onSettings && (
                   <button
@@ -106,20 +117,20 @@ export function AccountMenu({ name, email, onSettings, buttonRef }: {
                     }}
                   >
                     <SlidersHorizontal aria-hidden />
-                    Inställningar
+                    {menu.settings}
                   </button>
                 )}
                 <button type="button" className={ITEM} onClick={() => openDialog("account")}>
                   <UserRound aria-hidden />
-                  Konto
+                  {menu.account}
                 </button>
                 <button type="button" className={ITEM} onClick={() => openDialog("report")}>
                   <MessageSquareWarning aria-hidden />
-                  Rapportera ett problem
+                  {menu.report}
                 </button>
                 <button type="button" className={ITEM} disabled={leaving} aria-busy={leaving || undefined} onClick={signOut}>
                   {leaving ? <Spinner /> : <LogOut aria-hidden />}
-                  Logga ut
+                  {menu.signOut}
                 </button>
               </div>
             </Popover.Popup>

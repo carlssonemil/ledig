@@ -1,6 +1,7 @@
 "use server"
 
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { withTransaction } from "@/lib/db-tx"
 import { reportServerError } from "@/lib/monitoring/server"
 import { checkLeftover, yearBatch, yearBatchId, type Leftover } from "@/lib/saved-days"
@@ -14,17 +15,18 @@ import { lockVacationState, writeYearBatch } from "@/lib/vacation-state"
  */
 export async function saveLeftoverAction(input: { year: number; to: Leftover | null }): Promise<{ ok: true; previous: Leftover | null } | { error: string }> {
   const { id: userId } = await requireUser()
+  const copy = await getCopy()
 
   const parsed = parseLeftover(input)
-  if (!parsed.ok) return { error: parsed.error }
+  if (!parsed.ok) return { error: parsed.error(copy) }
   const { year, to } = parsed.value
 
   try {
     return await withTransaction(async ({ query }) => {
       const state = await lockVacationState(query, userId)
-      if (!state) return { error: "Slutför uppsättningen av din semester först." }
+      if (!state) return { error: copy.errors.notSetUp }
       const { settings, pools } = state
-      const problem = checkLeftover(year, to, { ...state, todayKey: todayStockholm() })
+      const problem = checkLeftover(copy, year, to, { ...state, todayKey: todayStockholm() })
       if (problem) return { error: problem }
 
       const batch = pools.find((p) => p.savedFrom === year && p.id !== yearBatchId(year))
@@ -38,6 +40,6 @@ export async function saveLeftoverAction(input: { year: number; to: Leftover | n
     })
   } catch (e) {
     reportServerError("saveLeftoverAction", e)
-    return { error: "Något gick fel. Försök igen om en stund." }
+    return { error: copy.errors.later }
   }
 }

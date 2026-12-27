@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth/server"
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import { toCsv, toJson } from "@/lib/export-data"
@@ -16,6 +17,7 @@ import { query } from "@/lib/year-data-loader"
 /** The user's data as a spreadsheet and as a full copy. */
 export async function exportDataAction(): Promise<{ csv: string; json: string } | { error: string }> {
   const user = await requireUser()
+  const copy = await getCopy()
   try {
     const [settings, rows, planned, marks] = await Promise.all([
       readSettings(query, user.id),
@@ -25,10 +27,10 @@ export async function exportDataAction(): Promise<{ csv: string; json: string } 
     ])
     const pools = settings ? withYearBatches(rows, { planned, settings, todayKey: todayStockholm() }) : rows
     const data = { account: { name: user.name, email: user.email }, settings, pools, planned, marks }
-    return { csv: toCsv(data), json: toJson(data, new Date().toISOString()) }
+    return { csv: toCsv(copy, data), json: toJson(data, new Date().toISOString()) }
   } catch (e) {
     reportServerError("exportDataAction", e)
-    return { error: "Det gick inte att hämta dina uppgifter. Försök igen." }
+    return { error: copy.errors.export }
   }
 }
 
@@ -40,7 +42,7 @@ export async function signOutOthersAction(): Promise<{ ok: true } | { error: str
     return { ok: true }
   } catch (e) {
     reportServerError("signOutOthersAction", e)
-    return { error: "Det gick inte att logga ut de andra enheterna. Försök igen." }
+    return { error: (await getCopy()).errors.signOutOthers }
   }
 }
 
@@ -55,7 +57,7 @@ export async function deleteAccountAction(): Promise<{ error: string }> {
     })
   } catch (e) {
     reportServerError("deleteAccountAction", e)
-    return { error: "Det gick inte att ta bort kontot. Försök igen." }
+    return { error: (await getCopy()).errors.deleteAccount }
   }
   // Clears the cookies. The login itself went with the account.
   await auth.api.signOut({ headers: await headers() }).catch((e: unknown) => reportServerError("deleteAccountAction/cookies", e))
@@ -65,13 +67,14 @@ export async function deleteAccountAction(): Promise<{ error: string }> {
 /** Publishes what the user wrote as an issue on GitHub. */
 export async function sendReportAction(text: string): Promise<{ ok: true } | { error: string }> {
   const user = await requireUser()
-  if (typeof text !== "string" || !text.trim()) return { error: "Skriv vad som hände." }
-  if (text.length > MAX_REPORT_LENGTH) return { error: `Texten får vara högst ${MAX_REPORT_LENGTH} tecken.` }
+  const { errors } = await getCopy()
+  if (typeof text !== "string" || !text.trim()) return { error: errors.emptyReport }
+  if (text.length > MAX_REPORT_LENGTH) return { error: errors.longReport(MAX_REPORT_LENGTH) }
   try {
-    const sent = await sendUserReport({ userId: user.id, text, browser: (await headers()).get("user-agent") ?? "okänd" })
-    return sent ? { ok: true } : { error: "Du har redan skickat flera i dag. Försök igen i morgon." }
+    const sent = await sendUserReport({ userId: user.id, text, browser: (await headers()).get("user-agent") ?? "?" })
+    return sent ? { ok: true } : { error: errors.manyReports }
   } catch (e) {
     reportServerError("sendReportAction", e)
-    return { error: "Det gick inte att skicka. Försök igen om en stund." }
+    return { error: errors.report }
   }
 }

@@ -1,11 +1,11 @@
 import { daysInYear, mergeAnnual, type AnnualDays } from "@/lib/annual-days"
 import type { PlannedEntry } from "@/lib/day-calendar"
+import type { Copy } from "@/lib/copy/sv"
 import type { HalfDayRule } from "@/lib/holidays"
-import { UNNAMED } from "@/lib/planning-view"
 import { mostPlanned, type PoolInfo } from "@/lib/pool-rules"
-import { roomIn, toSettle, yearBatchId, type SaveContext } from "@/lib/saved-days"
+import { roomIn, shownLabel, toSettle, yearBatchId, type SaveContext } from "@/lib/saved-days"
 import type { SaveRules } from "@/lib/settings-row"
-import { countDays, joinSwedish, KIND_WORDS, yearTitle } from "@/lib/year-copy"
+import { yearTitle } from "@/lib/year-copy"
 
 /** A batch of saved or extra days as edited in settings and setup. */
 export type BatchDraft = {
@@ -44,7 +44,7 @@ export type CurrentSettings = {
 }
 export type SettingsProblem = { batchId?: string; error: string }
 
-export const batchName = (b: Pick<PoolInfo, "label" | "poolType">) => b.label?.trim() || KIND_WORDS[b.poolType].title
+export const batchName = (copy: Copy, b: Pick<PoolInfo, "label" | "poolType" | "savedFrom">) => shownLabel(copy, b)?.trim() || copy.kinds[b.poolType].title
 
 /** A batch without a row may have got one since the dialog opened: the year tells which. */
 export function resolveYearIds<T extends Pick<SettingsInput, "batches" | "removed">>(input: T, pools: PoolInfo[]): T {
@@ -94,49 +94,46 @@ export const lowestDays = (input: YearsInput, index: number, current: CurrentSet
   lowest(input, index, current, savedPerYear(input, current))
 
 /** Why a row can't be lowered any further. */
-export function lowestNote(input: YearsInput, index: number, current: CurrentSettings): string {
+export function lowestNote(copy: Copy, input: YearsInput, index: number, current: CurrentSettings): string {
   const days = lowestDays(input, index, current)
-  return `Du har redan planerat ${lowest(input, index, current) < days ? "eller sparat " : ""}${days} av dem.`
+  return copy.settings.lowest(days, lowest(input, index, current) < days)
 }
 
 /** The first thing standing in the way of saving, or null. Used in the dialog and again on the server. */
-export function checkSettings(input: SettingsInput, current: CurrentSettings): SettingsProblem | null {
+export function checkSettings(copy: Copy, input: SettingsInput, current: CurrentSettings): SettingsProblem | null {
   const saved = current.pools.filter((p) => p.poolType !== "normal")
   const kept = saved.filter((p) => !input.removed.includes(p.id)).length
   const added = input.batches.filter((b) => b.id === null).length
-  if (added > 0 && kept + added > MAX_BATCHES) return { error: `Du kan ha högst ${MAX_BATCHES} omgångar sparade och extra dagar.` }
+  if (added > 0 && kept + added > MAX_BATCHES) return { error: copy.errors.manyBatches(MAX_BATCHES) }
 
   const settings = { accrualMonth: input.accrualMonth, accrualDay: input.accrualDay, autoSave: input.autoSave, autoSaveLimit: input.autoSaveLimit }
   const pools = withDraftYears(current.pools, input.annual)
   for (const b of input.batches) {
     if (b.follows) continue
     const pool = saved.find((p) => p.id === b.id)
-    if (b.id !== null && (!pool || pool.poolType !== b.poolType)) return { error: "Dagarna hittades inte. Ladda om sidan." }
-    if (!Number.isInteger(b.dayCount) && b.dayCount !== pool?.total) return { ...(pool && { batchId: pool.id }), error: "Ange hela dagar." }
+    if (b.id !== null && (!pool || pool.poolType !== b.poolType)) return { error: copy.errors.noBatch }
+    if (!Number.isInteger(b.dayCount) && b.dayCount !== pool?.total) return { ...(pool && { batchId: pool.id }), error: copy.errors.wholeDays }
     if (!pool?.savedFrom || b.dayCount <= pool.total) continue
     const room = roomIn(pool.savedFrom, { pools, planned: current.planned, settings })
     if (b.dayCount > room) {
       const year = yearTitle(pool.savedFrom, "accrual", { month: input.accrualMonth, day: input.accrualDay })
-      return { batchId: pool.id, error: `Du har bara ${countDays(room)} kvar ${year}.` }
+      return { batchId: pool.id, error: copy.errors.onlyLeft(room, year) }
     }
   }
   for (const pool of saved) {
     const days = current.planned.filter((p) => p.poolId === pool.id)
     const wanted = input.batches.find((b) => b.id === pool.id)
     if (input.removed.includes(pool.id) && days.length > 0) {
-      const names = [...new Set(days.map((d) => d.label ?? UNNAMED))]
-      return {
-        batchId: pool.id,
-        error: `${batchName(pool)} kan inte tas bort. ${countDays(days.length)} är ${days.length === 1 ? "planerad" : "planerade"} i ${joinSwedish(names)}.`,
-      }
+      const names = [...new Set(days.map((d) => d.label ?? copy.unnamed))]
+      return { batchId: pool.id, error: copy.errors.batchInUse(batchName(copy, pool), days.length, names) }
     }
     if (wanted && !wanted.follows && wanted.dayCount < days.length && wanted.dayCount < pool.total) {
-      return { batchId: pool.id, error: `Du har redan planerat ${countDays(days.length)} från den här.` }
+      return { batchId: pool.id, error: copy.settings.plannedFrom(days.length) }
     }
   }
 
   for (const [i, { days }] of input.annual.entries()) {
-    if (days < lowestDays(input, i, current)) return { error: lowestNote(input, i, current) }
+    if (days < lowestDays(input, i, current)) return { error: lowestNote(copy, input, i, current) }
   }
   return null
 }

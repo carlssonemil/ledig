@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { sv } from "./copy/sv"
 import { toCsv, toJson, type ExportedData } from "./export-data"
 
 const data: ExportedData = {
@@ -17,7 +18,7 @@ const data: ExportedData = {
 
 describe("toCsv", () => {
   it("has a row for each day and quotes what would break the columns", () => {
-    expect(toCsv(data)).toBe(
+    expect(toCsv(sv, data)).toBe(
       "\ufeffDatum;Typ;Ledighet;Sparade eller extra dagar\r\n" + '2027-07-12;Vanlig;"Resa; ""Öland""";\r\n' + "2027-07-13;Sparad;;Från 2025\r\n",
     )
   })

@@ -5,6 +5,7 @@ import type { YearData } from "@/lib/year-data-loader"
 
 /** Dates where red days make few vacation days give a long time off. Pure and safe in client components. */
 export type Suggestion = {
+  /** What it's named after, in Swedish like all holidays in the code. Shown with `copy.occasion`. */
   name: string
   /** The first and last vacation day. */
   from: string
@@ -18,12 +19,13 @@ export type Suggestion = {
   picks: Record<string, PoolType>
 }
 /** The suggestions for one length, in date order. */
-export type SuggestionGroup = { label: string; suggestions: Suggestion[] }
+export type SuggestionGroup = { length: SuggestionLength; suggestions: Suggestion[] }
+export type SuggestionLength = "weekend" | "week" | "fortnight"
 
-const LENGTHS = [
-  { label: "Långhelg", min: 4, max: 8 },
-  { label: "En vecka", min: 9, max: 13 },
-  { label: "Två veckor", min: 14, max: 18 },
+const LENGTHS: Array<{ length: SuggestionLength; min: number; max: number }> = [
+  { length: "weekend", min: 4, max: 8 },
+  { length: "week", min: 9, max: 13 },
+  { length: "fortnight", min: 14, max: 18 },
 ]
 const SHORTEST = LENGTHS[0].min
 const LONGEST = LENGTHS[LENGTHS.length - 1].max
@@ -69,16 +71,16 @@ const byValue = (a: Candidate, b: Candidate) =>
   b.saves - a.saves || b.daysOff / b.cost - a.daysOff / a.cost || a.halfDays - b.halfDays || a.from.localeCompare(b.from)
 
 export function suggestVacations({ data, todayKey, startKey, endKey }: {
-  data: Pick<YearData, "settings" | "dayMap" | "pools" | "planned" | "holidayWarning">
+  data: Pick<YearData, "settings" | "dayMap" | "pools" | "planned" | "missingHolidays">
   todayKey: string
   /** The first and last date on screen. The first vacation day has to be one of them. */
   startKey: string
   endKey: string
 }): SuggestionGroup[] {
-  const { settings, dayMap, pools, planned, holidayWarning } = data
+  const { settings, dayMap, pools, planned, missingHolidays } = data
   const { workingDays } = settings
   // Without every red day the numbers could be wrong.
-  if (holidayWarning || workingDays.length === 0) return []
+  if (missingHolidays || workingDays.length === 0) return []
 
   const accrual = { month: settings.accrualMonth, day: settings.accrualDay }
   const maxCost = Math.floor(LONGEST / MIN_DAYS_OFF_PER_DAY)
@@ -126,7 +128,7 @@ export function suggestVacations({ data, todayKey, startKey, endKey }: {
   }
 
   candidates.sort(byValue)
-  return LENGTHS.flatMap(({ label, min, max }) => {
+  return LENGTHS.flatMap(({ length, min, max }) => {
     const chosen: Candidate[] = []
     for (const c of candidates) {
       if (c.daysOff < min || c.daysOff > max) continue
@@ -136,6 +138,6 @@ export function suggestVacations({ data, todayKey, startKey, endKey }: {
     const suggestions = chosen
       .sort((a, b) => a.from.localeCompare(b.from))
       .map(({ name, from, to, start, end, cost, daysOff, picks }) => ({ name, from, to, start, end, cost, daysOff, picks }))
-    return [{ label, suggestions }]
+    return [{ length, suggestions }]
   })
 }

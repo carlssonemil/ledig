@@ -1,6 +1,7 @@
 "use server"
 
 import { requireUser } from "@/lib/auth/session"
+import { getCopy } from "@/lib/copy/server"
 import { reportServerError } from "@/lib/monitoring/server"
 import { withTransaction } from "@/lib/db-tx"
 import type { DayMark } from "@/lib/day-map"
@@ -14,16 +15,18 @@ export async function setDayMarkAction(input: {
 }): Promise<{ ok: true; previous: DayMark | null } | { error: string }> {
   const { id: userId } = await requireUser()
 
-  const date = parseDate(input?.date, "Dagen")
-  if (!date.ok) return { error: date.error }
-  const kind = input.kind === null ? null : parseOneOf(input.kind, ["half", "work"] as const, "Valet")
-  if (kind && !kind.ok) return { error: kind.error }
+  const copy = await getCopy()
+
+  const date = parseDate(input?.date, "day")
+  if (!date.ok) return { error: date.error(copy) }
+  const kind = input.kind === null ? null : parseOneOf(input.kind, ["half", "work"] as const, "choice")
+  if (kind && !kind.ok) return { error: kind.error(copy) }
 
   try {
     return await withTransaction(async ({ query }) => {
-      if (!(await readSettings(query, userId, true))) return { error: "Slutför uppsättningen av din semester först." }
+      if (!(await readSettings(query, userId, true))) return { error: copy.errors.notSetUp }
       const planned = await query(`SELECT 1 FROM planned_days WHERE user_id = $1 AND date = $2::date`, [userId, date.value])
-      if (planned.length > 0) return { error: "Du har semester den dagen. Ändra semestern i stället." }
+      if (planned.length > 0) return { error: copy.errors.hasVacation }
 
       const previous = (await readMarks(query, userId, date.value, date.value)).get(date.value) ?? null
       if (kind) {
@@ -39,6 +42,6 @@ export async function setDayMarkAction(input: {
     })
   } catch (e) {
     reportServerError("setDayMarkAction", e)
-    return { error: "Något gick fel. Försök igen om en stund." }
+    return { error: copy.errors.later }
   }
 }

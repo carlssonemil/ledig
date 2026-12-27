@@ -31,7 +31,7 @@ describe("resolveVacationEdit", () => {
   it("refuses when the vacation changed since it was opened", () => {
     const pools = [pool("n", "normal", 25), pool("s1", "stored", 5)]
     const run = (p: PlannedEntry[], next = expected) => resolveVacationEdit({ planned: p, expected, next, pools, accrual })
-    const changed = { ok: false, reason: "changed", error: "Ledigheten har ändrats sedan du öppnade den. Stäng och öppna den igen." }
+    const changed = { ok: false, reason: "changed" }
     expect(run([planned[0]])).toEqual(changed)
     expect(run([planned[0], entry("2027-07-06", "n", "normal")])).toEqual(changed)
     expect(run([planned[0], entry("2027-07-06", "s1", "stored", "Annat")])).toEqual(changed)
@@ -39,7 +39,7 @@ describe("resolveVacationEdit", () => {
   })
   it("undoing a delete is refused when the batch has been used up since", () => {
     const r = resolveVacationEdit({ planned: [entry("2027-08-02", "s1", "stored", "Annat")], expected: [], next: [day("2027-07-06", "stored")], pools: [pool("s1", "stored", 1)], accrual })
-    expect(r).toEqual({ ok: false, reason: "short", error: "Dagarna räcker inte." })
+    expect(r).toEqual({ ok: false, reason: "short" })
   })
   describe("undoing with the places the days had", () => {
     const five = Array.from({ length: 5 }, (_, i) => `2027-07-${12 + i}`)

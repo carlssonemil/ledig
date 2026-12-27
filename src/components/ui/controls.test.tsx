@@ -50,7 +50,13 @@ describe("NumberField", () => {
   })
   it("steps from a half to a whole number", () => {
     const onChange = vi.fn()
-    const field = NumberField({ label: "Dagar", value: 4.5, min: 1, max: 10, onChange }) as ReactElement<{ children: ReactElement<{ onClick: () => void }>[] }>
+    const drawn = vi.fn()
+    const Probe = () => {
+      drawn(NumberField({ label: "Dagar", value: 4.5, min: 1, max: 10, onChange }))
+      return null
+    }
+    renderToStaticMarkup(<Probe />)
+    const field = drawn.mock.calls[0][0] as ReactElement<{ children: ReactElement<{ onClick: () => void }>[] }>
     field.props.children[0].props.onClick()
     field.props.children[2].props.onClick()
     expect(onChange.mock.calls).toEqual([[4], [5]])
@@ -108,9 +114,10 @@ describe("Legend", () => {
 })
 
 describe("VacationList", () => {
-  const period = { id: "p1", name: "Sommar", start: "2027-07-12", end: "2027-08-06", kinds: [{ pool: "normal", days: 15 }, { pool: "stored", days: 5 }] } as Period
+  const period = { id: "p1", label: "Sommar", start: "2027-07-12", end: "2027-08-06", kinds: [{ pool: "normal", days: 15 }, { pool: "stored", days: 5 }] } as Period
   it("says which kind of days a vacation uses", () => {
     expect(textOf(<VacationList periods={[period]} />)).toBe("Sommar 12 jul–6 aug 15 vanliga, 5 sparade")
+    expect(textOf(<VacationList periods={[{ ...period, label: null }]} />)).toMatch(/^Ledigt /)
   })
   it("can be pressed only when there is something to open", () => {
     expect(buttons(<VacationList periods={[period]} />)).toHaveLength(0)

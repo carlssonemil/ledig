@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react"
 import { TriangleAlert } from "lucide-react"
+import { useCopy } from "@/lib/copy/provider"
 import { cn } from "@/lib/utils"
 
 /** `leaving` is a message on its way out: still seen, but no longer in use. */
@@ -35,6 +36,7 @@ export function Toast({ message, ...props }: ToastProps & { message: ToastMessag
 }
 
 function ToastBox({ message, onHide, onGone }: ToastProps & { message: ToastMessage }) {
+  const copy = useCopy()
   const [held, setHeld] = useState(false)
   const { leaving } = message
 
@@ -63,7 +65,7 @@ function ToastBox({ message, onHide, onGone }: ToastProps & { message: ToastMess
       <span>{message.text}</span>
       {message.undo && (
         <button type="button" onClick={message.undo} className="font-semibold underline underline-offset-[3px] focus-visible:outline-bg">
-          Ångra
+          {copy.toast.undo}
         </button>
       )}
     </div>

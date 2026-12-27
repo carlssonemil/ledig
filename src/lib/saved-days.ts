@@ -1,10 +1,11 @@
 import { daysInYear, yearOf } from "@/lib/annual-days"
+import type { Copy } from "@/lib/copy/sv"
 import type { PlannedEntry } from "@/lib/day-calendar"
 import { addMonths } from "@/lib/date-key"
 import { accrualWindowForDate } from "@/lib/planning-utils"
 import { createLedger, type Accrual, type AccrualWindow, type PoolInfo } from "@/lib/pool-rules"
 import type { Settings } from "@/lib/settings-row"
-import { countDays, longDate, yearTitle } from "@/lib/year-copy"
+import { yearTitle } from "@/lib/year-copy"
 
 /**
  * Normal days that are left when a vacation year ends are saved to the next one. What Ledig does on its own follows the
@@ -41,6 +42,15 @@ const accrualOf = ({ settings }: Pick<SaveContext, "settings">): Accrual => ({ m
 const windowOfYear = (year: number, accrual: Accrual): AccrualWindow => accrualWindowForDate(`${year}-12-31`, accrual.month, accrual.day)
 const usedFrom = (pool: PoolInfo | undefined, planned: readonly PlannedEntry[]) => (pool ? planned.filter((p) => p.poolId === pool.id).length : 0)
 const batchOf = (year: number, pools: PoolInfo[]) => pools.find((p) => p.savedFrom === year)
+
+/** The name a batch saved from a year gets. It's stored, so it's the same whatever language the user has. */
+const AUTOMATIC_NAME = /^Från (\d{4}(?:\/\d{2})?)$/
+
+/** A batch's own name as it's shown: the automatic one in the user's language, and what they've typed as it is. */
+export function shownLabel(copy: Copy, { label, savedFrom }: Pick<PoolInfo, "label" | "savedFrom">): string | null {
+  const year = savedFrom ? label?.match(AUTOMATIC_NAME)?.[1] : undefined
+  return year ? copy.settings.fromYear(year) : label
+}
 
 /** What a batch saved from a year is called, and when it can be used. */
 export function yearBatch(year: number, accrual: Accrual) {
@@ -143,19 +153,16 @@ export function toSettle(ctx: SaveContext, next: SaveContext["settings"] = ctx.s
 export type Leftover = { days: number; expiryDate: string | null; follows: boolean }
 
 /** What stands in the way of saving a number of days by hand, or null. `wanted` null means that nothing was decided. */
-export function checkLeftover(year: number, wanted: Leftover | null, ctx: SaveContext): string | null {
+export function checkLeftover(copy: Copy, year: number, wanted: Leftover | null, ctx: SaveContext): string | null {
   const accrual = accrualOf(ctx)
-  if (year > yearOf(ctx.todayKey, accrual)) return "Det året har inte börjat än."
+  if (year > yearOf(ctx.todayKey, accrual)) return copy.errors.notStarted
   const used = usedFrom(batchOf(year, ctx.pools), ctx.planned)
-  if ((wanted?.days ?? 0) < used && !wanted?.follows) return `Du har redan planerat ${used} av dem.`
+  if ((wanted?.days ?? 0) < used && !wanted?.follows) return copy.saveDays.alreadyPlanned(used)
   if (!wanted || wanted.follows) return null
   const room = roomIn(year, ctx)
-  if (wanted.days > room) return `Du har bara ${countDays(room)} kvar ${yearTitle(year, "accrual", accrual)}.`
+  if (wanted.days > room) return copy.errors.onlyLeft(room, yearTitle(year, "accrual", accrual))
   const { accrualDate } = yearBatch(year, accrual)
-  if (wanted.expiryDate !== null && wanted.expiryDate < accrualDate) {
-    return `Dagarna kan användas från ${longDate(accrualDate)} ${accrualDate.slice(0, 4)}. Välj ett senare datum.`
-  }
-  return null
+  return wanted.expiryDate !== null && wanted.expiryDate < accrualDate ? copy.errors.usableFrom(accrualDate) : null
 }
 
 /** What is said about saved days beside a vacation year. */

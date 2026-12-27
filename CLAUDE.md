@@ -16,7 +16,7 @@ npx tsc --noEmit   # type check
 
 ## Product
 
-**Ledig** (https://ledig.emca.app; called Semester until 2026-12, and the Neon project and the `semester-theme` storage key still use that name) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, there is no `country_code`, and all UI copy is Swedish (no i18n). Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
+**Ledig** (https://ledig.emca.app; called Semester until 2026-12, and the Neon project and the `semester-theme` storage key still use that name) is a vacation planner. Sweden-only by design: Swedish holidays/weekdays are built in, and there is no `country_code`. The UI is in Swedish and English, for people in Sweden either way: see "Languages". Visual rules live in `DESIGN.md`, intent in `PRODUCT.md`. The 2026-12 redesign's decisions are in `docs/superpowers/specs/2026-12-25-ledig-redesign-design.md`.
 
 ## Stack
 
@@ -35,6 +35,14 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind v4, `@base-ui/react`, Neon
 | `/api/auth/[...all]` | Better Auth handler |
 
 There is no holidays API route; holidays are fetched server-side through `src/lib/holidays.ts` and cached in `national_holidays`.
+
+## Languages
+
+- **Every text goes in both `src/lib/copy/sv.ts` and `en.ts`**, as a string or a small function that returns the whole sentence. Never build sentences from words in the code. `Copy` is the type of `sv`, so a text missing in English doesn't compile. Lint and `copy.test.ts` find texts outside these files. The exceptions are the legal pages (`sv.tsx` and `en.tsx` beside `page.tsx`), the preview of shared links and the headings in user reports, which are always Swedish.
+- Pages and actions get the texts from `getCopy()` (`copy/server`), client components from `useCopy()` (`copy/provider`), and pure functions as a parameter.
+- The cookie `ledig-language` decides, otherwise the browser: Swedish if it's anywhere in its list (`pickLanguage`). The choice belongs to the browser, not the account, and the addresses are the same in both languages. So no page with text can be static.
+- **Data stays Swedish and is translated when it's shown:** the holidays' names (`copy/holidays`) and "Från 2026", the automatic name of a batch. What a user has typed is never translated.
+- In English a holiday has its Swedish name after it, "Midsummer Eve (Midsommarafton)". Always "public holiday", never only "holiday".
 
 ## Domain rules
 
@@ -60,16 +68,16 @@ There is no holidays API route; holidays are fetched server-side through `src/li
 - `src/lib/`: pure logic with tests beside it. Client components must not import values from `db`, `db-tx`, `holidays`, `day-calendar`, `vacation-state` or `year-data-loader` (types are fine).
   - Days: `stockholm`, `date-key`, `holidays` (Nager.Date fetch/cache, half-day rule), `day-calendar` (classifier, `buildDayMap`), `day-map` (types), `day-marks` (what a mark button does), `day-labels` (spoken label, tooltip, cell classes).
   - Balances: `pool-rules` (the ledger, pool choice, balances, expiry, most planned in a year), `saved-days` (leftover days), `annual-days` (days per vacation year), `plan-preview` (planning dialog), `suggestions` (dates worth taking off), `vacation-edit` (edit dialog and its server check), `settings-check`, `settings-draft`, `settings-row` (database columns ↔ settings).
-  - The year: `year-window` (view and year), `planning-utils`, `planning-view` (vacations, next vacation), `year-end` (the banner through a vacation year), `year-copy` (all sentences), `year-grid` + `use-roving-date` (arrow keys), `example-year` + `example-plan` (landing page).
-  - Server: `vacation-state` (reads and locks), `year-data-loader`, `validation` (typed parsers, Swedish errors), `db`, `db-tx`, `auth/`.
+  - The year: `year-window` (view and year), `planning-utils`, `planning-view` (vacations, next vacation), `year-end` (the banner through a vacation year), `year-copy` (which sentences the year needs), `year-grid` + `use-roving-date` (arrow keys), `example-year` + `example-plan` (landing page).
+  - Server: `vacation-state` (reads and locks), `year-data-loader`, `validation` (typed parsers, errors in the user's language), `db`, `db-tx`, `auth/`.
   - `stagger`: when each newly planned day appears (`day--new` and `--delay`), also on the landing page, on the error pages and when the year is opened.
   - `lingering`: keeps a highlighted vacation lit for a moment after the pointer leaves.
   - `redirecting`: a server action that redirects also rejects in the browser; check this in any `catch` around an action.
   - `monitoring/`: Sentry. `export-data`: the files a user can download. `user-reports`: public GitHub issues.
-- `src/actions/`: `planned-days` (`planRangeAction`, `saveVacationAction`), `day-marks`, `settings`, `saved-days` (how many days to save from a year), `onboarding`, `year-data`, `account` (export, other logins, deletion, reports). They validate with `validation.ts`, return `{error}` for expected failures (clients must also handle a thrown error), and write inside `withTransaction` (Neon `Pool` over WebSocket) after `SELECT … FOR UPDATE` on the user's `user_settings` row, which serializes that user's calls. Never re-export types from these files.
+- `src/actions/`: `planned-days` (`planRangeAction`, `saveVacationAction`), `day-marks`, `settings`, `saved-days` (how many days to save from a year), `onboarding`, `year-data`, `account` (export, other logins, deletion, reports), `language` (the cookie, works without login). They validate with `validation.ts`, return `{error}` for expected failures (clients must also handle a thrown error), and write inside `withTransaction` (Neon `Pool` over WebSocket) after `SELECT … FOR UPDATE` on the user's `user_settings` row, which serializes that user's calls. Never re-export types from these files.
 - `src/app/planning/_hooks/use-year.ts`: the year on screen. Every change goes through `run`, one at a time, and the year is then read again from the server; no balance math on the client's own changes. A sequence number drops outdated reads. When someone leaves and comes back with Back, Next.js shows the page with its first data: `lastShown` puts back what was on screen, and the year in the address is read again. The warning that a saved change couldn't be read back is shown after the caller's own toast, so that it's the one that stays.
 - `src/app/planning/_components/`: `dashboard-client` (which dialog is open, toasts, undo), `year-banner`, `calendar-bar`, `plan-dialog` + `date-picker` + `suggestion-list`, `edit-dialog`, `settings-dialog`, `save-dialog` + `saved-line` (leftover days), `account-menu` (opens `account-dialog` and `report-dialog` itself, so that they also work before setup), `toast`, `empty-setup`.
-- `src/components/`: `day-tooltip` (never the browser's own `title` on a day), `brand` (`Wordmark`, and `TopBar` for every page inside the app), `banner`, `legend`, `problem-page` + `day-word` (error pages), `months`, `year-grid` and `vacation-list` (both shared with the landing page, where `src/app/_components/example-planner` lets visitors plan), `settings-fields/` (shared by settings and setup) and `ui/`. Delete rather than keep unused ones. Every control needs an accessible name.
+- `src/components/`: `day-tooltip` (never the browser's own `title` on a day), `brand` (`Wordmark`, and `TopBar` for every page inside the app), `banner`, `legend`, `language-select` (the flag dropdown in the footer and at the bottom of the login pages), `problem-page` + `day-word` (error pages), `months`, `year-grid` and `vacation-list` (both shared with the landing page, where `src/app/_components/example-planner` lets visitors plan), `settings-fields/` (shared by settings and setup) and `ui/`. Delete rather than keep unused ones. Every control needs an accessible name.
 - On a phone `YearGrid` hides the passed months with a class, never by leaving them out, so that the server's page is already right. The day that Tab reaches must not be in a hidden month: moving to one opens them.
 - `src/app/globals.css`: tokens and day cells. Class names are also built in `day-labels.ts` and as `kind-${pool}`, so check that before removing one. `settle` is for what arrives with a page. Never put an animation on `.day` itself: it would run again whenever a day changes class, so the numbers fade in with `@starting-style`.
 - `db/schema.sql` / `db/reset_db.sql` / `db/migrations/`: idempotent schema, reset (drops only; re-run `schema.sql`) and migrations for existing databases. Migrations are applied manually, never from scripts. Their order is in `README.md`: the three from 2026-12-25 don't sort in the order they must run. The live database still has unused `country_code` columns that `schema.sql` doesn't.
@@ -84,7 +92,7 @@ There is no holidays API route; holidays are fetched server-side through `src/li
 
 ## Privacy
 
-The privacy page says what is saved, who handles it and for how long. Change it, and its date, together with the code:
+The privacy page says what is saved, who handles it and for how long. Change it, and its date, in both languages together with the code. The Swedish version applies if they differ:
 
 - **New user data** needs `ON DELETE CASCADE` from the user and a place in `src/lib/export-data.ts`. `planned_days` is deleted first, because batches with days can't be deleted.
 - **Errors:** report what you catch with `reportServerError` in actions and `reportError` in the browser. Never put what a user typed in an error message. Never import `@sentry/*` in the browser outside `sentry-browser.ts`, which is loaded at the first error because of its size.

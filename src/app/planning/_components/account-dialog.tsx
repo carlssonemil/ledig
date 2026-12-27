@@ -8,16 +8,17 @@ import { TextLink } from "@/components/text-link"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogActions, type FinalFocus } from "@/components/ui/dialog"
 import { InlineError } from "@/components/ui/inline-error"
+import { useCopy } from "@/lib/copy/provider"
 import { isRedirecting } from "@/lib/redirecting"
 import { saveFile } from "@/lib/save-file"
 import { todayStockholm } from "@/lib/stockholm"
-
-const CONNECTION = "Något gick fel. Kontrollera anslutningen och försök igen."
 
 type Job = "csv" | "json" | "others" | "delete"
 
 /** Export, other logins and deleting the account. */
 export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; onClose: () => void; finalFocus?: FinalFocus }) {
+  const copy = useCopy()
+  const say = copy.account
   const [busy, setBusy] = useState<Job | null>(null)
   const [problem, setProblem] = useState<{ job: Job; text: string } | null>(null)
   const [othersOut, setOthersOut] = useState(false)
@@ -34,7 +35,7 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
     } catch (e) {
       // Another page is on its way, so the buttons stay off.
       if (isRedirecting(e)) return
-      setProblem({ job, text: CONNECTION })
+      setProblem({ job, text: copy.errors.connection })
     }
     setBusy(null)
   }
@@ -49,61 +50,61 @@ export function AccountDialog({ open, onClose, finalFocus }: { open: boolean; on
     <Dialog
       open={open}
       onClose={() => busy !== "delete" && onClose()}
-      title="Konto"
+      title={copy.menu.account}
       size="md"
       finalFocus={finalFocus}
       footer={
         asking ? (
           <div role="alert" className="grid gap-3">
-            <p className="font-medium">Vill du ta bort kontot och allt du har planerat? Det går inte att ångra.</p>
+            <p className="font-medium">{say.deleteQuestion}</p>
             {failed("delete")}
             <DialogActions>
               <Button variant="quiet" className="text-error" pending={busy === "delete"} disabled={busy !== null} onClick={() => run("delete", deleteAccountAction, () => {})}>
-                Ta bort kontot
+                {say.deleteYes}
               </Button>
-              <Button autoFocus disabled={busy !== null} onClick={() => setAsking(false)}>Behåll kontot</Button>
+              <Button autoFocus disabled={busy !== null} onClick={() => setAsking(false)}>{say.deleteNo}</Button>
             </DialogActions>
           </div>
         ) : (
           <DialogActions>
-            <Button onClick={onClose}>Klar</Button>
+            <Button onClick={onClose}>{copy.done}</Button>
           </DialogActions>
         )
       }
     >
       <div className="-mt-5">
-        <Section title="Dina uppgifter">
+        <Section title={say.yourData}>
           <Row>
-            <span>Semesterdagar<Help>En rad per dag, till Excel eller Numbers.</Help></span>
-            <Button variant="quiet" className="bg-field" pending={busy === "csv"} disabled={busy !== null} onClick={() => save("csv")}><Download aria-hidden />Ladda ner</Button>
+            <span>{copy.vacationDaysTitle}<Help>{say.spreadsheet}</Help></span>
+            <Button variant="quiet" className="bg-field" pending={busy === "csv"} disabled={busy !== null} onClick={() => save("csv")}><Download aria-hidden />{say.download}</Button>
           </Row>
           <Row>
-            <span>Fullständig kopia<Help>Allt du har sparat, som JSON.</Help></span>
-            <Button variant="quiet" className="bg-field" pending={busy === "json"} disabled={busy !== null} onClick={() => save("json")}><Download aria-hidden />Ladda ner</Button>
+            <span>{say.fullCopy}<Help>{say.fullCopyHelp}</Help></span>
+            <Button variant="quiet" className="bg-field" pending={busy === "json"} disabled={busy !== null} onClick={() => save("json")}><Download aria-hidden />{say.download}</Button>
           </Row>
           {failed("csv", "json")}
         </Section>
-        <Section title="Inloggningar">
+        <Section title={say.logins}>
           <Row>
             <span role="status">
-              Andra enheter
-              <Help>{othersOut ? "De är utloggade." : "Om du har glömt att logga ut någonstans."}</Help>
+              {say.otherDevices}
+              <Help>{othersOut ? say.othersOut : say.othersHelp}</Help>
             </span>
             <Button variant="quiet" className="bg-field" pending={busy === "others"} disabled={busy !== null || othersOut} onClick={() => run("others", signOutOthersAction, () => setOthersOut(true))}>
               <LogOut aria-hidden />
-              Logga ut
+              {copy.menu.signOut}
             </Button>
           </Row>
           {failed("others")}
         </Section>
-        <Section title="Ta bort konto">
+        <Section title={say.deleteTitle}>
           <Row>
-            <span>Ta bort allt<Help>Kontot och allt du har planerat försvinner direkt.</Help></span>
-            <Button variant="quiet" className="bg-field text-error" disabled={busy !== null || asking} onClick={() => setAsking(true)}><Trash2 aria-hidden />Ta bort…</Button>
+            <span>{say.deleteAll}<Help>{say.deleteHelp}</Help></span>
+            <Button variant="quiet" className="bg-field text-error" disabled={busy !== null || asking} onClick={() => setAsking(true)}><Trash2 aria-hidden />{say.deleteAsk}</Button>
           </Row>
         </Section>
         <p className="border-t border-hairline pt-4 text-[15px] text-ink-mute">
-          <TextLink href="/privacy">Integritet</TextLink> och <TextLink href="/terms">villkor</TextLink>
+          <TextLink href="/privacy">{say.legal[0]}</TextLink>{say.legal[1]}<TextLink href="/terms">{say.legal[2]}</TextLink>
         </p>
       </div>
     </Dialog>

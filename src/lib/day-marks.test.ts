@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { sv } from "./copy/sv"
 import { markAction } from "./day-marks"
 import type { BaseState, DayMark } from "./day-map"
 
@@ -18,13 +19,15 @@ describe("markAction", () => {
     ["half", "half", "half", "Inte halvdag", "work"],
     ["half", "weekend", "half", "Inte halvdag", "work"],
   ])("%s, by rule %s, marked %s: %s", (base, rule, mark, label, kind) => {
-    expect(day(base, rule, mark)).toMatchObject({ label, kind })
+    const action = day(base, rule, mark)
+    expect([sv.marks[action.to].label, action.kind]).toEqual([label, kind])
   })
 
   it("says what happened", () => {
-    expect(day("holiday", "holiday").done).toBe("är en arbetsdag")
-    expect(day("default", "holiday", "work").done).toBe("är en ledig dag")
-    expect(day("default", "default").done).toBe("är en halvdag")
-    expect(day("half", "half").done).toBe("är inte längre en halvdag")
+    const done = (...args: Parameters<typeof day>) => sv.marks[day(...args).to].done("2027-03-01")
+    expect(done("holiday", "holiday")).toBe("1 mars är en arbetsdag.")
+    expect(done("default", "holiday", "work")).toBe("1 mars är en ledig dag.")
+    expect(done("default", "default")).toBe("1 mars är en halvdag.")
+    expect(done("half", "half")).toBe("1 mars är inte längre en halvdag.")
   })
 })

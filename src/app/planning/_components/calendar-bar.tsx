@@ -2,23 +2,23 @@ import { Menu } from "@base-ui/react/menu"
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { Legend } from "@/components/legend"
 import { Button } from "@/components/ui/button"
+import { useCopy } from "@/lib/copy/provider"
+import type { Copy } from "@/lib/copy/sv"
 import type { PoolType } from "@/lib/day-map"
 import type { Accrual, AccrualWindow, Balance } from "@/lib/pool-rules"
 import { MAX_YEAR, MIN_YEAR } from "@/lib/validation"
-import { normalDaysNote, viewSpan } from "@/lib/year-copy"
+import { viewSpan } from "@/lib/year-copy"
 import { yearPhase } from "@/lib/year-end"
 import { hasOwnVacationYear, yearAfterViewSwitch, type ViewMode } from "@/lib/year-window"
 
-const VIEWS: Array<{ value: ViewMode; label: string }> = [
-  { value: "accrual", label: "Semesterår" },
-  { value: "calendar", label: "Kalenderår" },
-]
+const VIEWS: readonly ViewMode[] = ["accrual", "calendar"]
 
 /** The two ways to show a year, with the months each of them would show. */
-export const viewChoices = (year: number, view: ViewMode, accrual: Accrual, todayKey: string) =>
+export const viewChoices = (copy: Copy, year: number, view: ViewMode, accrual: Accrual, todayKey: string) =>
   VIEWS.map((v) => ({
-    ...v,
-    span: viewSpan(v.value === view ? year : yearAfterViewSwitch(year, view, v.value, accrual, todayKey), v.value, accrual),
+    value: v,
+    label: v === "accrual" ? copy.calendar.accrualYear : copy.calendar.calendarYear,
+    span: viewSpan(copy, v === view ? year : yearAfterViewSwitch(year, view, v, accrual, todayKey), v, accrual),
   }))
 
 /** The year with its arrows, and the legend with days left. */
@@ -39,8 +39,10 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
   /** Goes to the list of vacations, which is far down on a phone. */
   onList: () => void
 }) {
+  const copy = useCopy()
+  const say = copy.calendar
   // When the vacation year is the calendar year there is only one way to show it, and the title is just a title.
-  const choices = hasOwnVacationYear(accrual) ? viewChoices(year, view, accrual, todayKey) : null
+  const choices = hasOwnVacationYear(accrual) ? viewChoices(copy, year, view, accrual, todayKey) : null
 
   return (
     <div className="settle mb-5 grid gap-2 [--delay:40ms] sm:mb-6">
@@ -51,13 +53,13 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
               <Menu.Root modal={false}>
                 <Menu.Trigger className="-ml-2 flex h-9 items-center gap-1 rounded-md pr-1.5 pl-2 hover:bg-field data-popup-open:bg-field">
                   {title}
-                  <span className="sr-only">, {view === "accrual" ? "semesterår" : "kalenderår"}</span>
+                  <span className="sr-only">, {(view === "accrual" ? say.accrualYear : say.calendarYear).toLowerCase()}</span>
                   <ChevronDown aria-hidden className="size-[18px] text-ink-mute" />
                 </Menu.Trigger>
                 <Menu.Portal>
                   <Menu.Positioner align="start" sideOffset={8} collisionPadding={16} className="z-30">
                     <Menu.Popup className="w-[290px] max-w-[calc(100vw-32px)] rounded-banner bg-surface p-2 shadow-pop origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle outline-none data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0">
-                      <Menu.RadioGroup aria-label="Visa" value={view} onValueChange={(v: ViewMode) => onView(v)}>
+                      <Menu.RadioGroup aria-label={say.show} value={view} onValueChange={(v: ViewMode) => onView(v)}>
                         {choices.map((c) => (
                           <Menu.RadioItem
                             key={c.value}
@@ -83,19 +85,19 @@ export function CalendarBar({ title, year, view, accrual, todayKey, balance, bal
               title
             )}
           </h2>
-          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Föregående år" disabled={year <= MIN_YEAR} onClick={() => onStep(-1)}>
+          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label={say.previousYear} disabled={year <= MIN_YEAR} onClick={() => onStep(-1)}>
             <ChevronLeft aria-hidden />
           </Button>
-          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label="Nästa år" disabled={year >= MAX_YEAR} onClick={() => onStep(1)}>
+          <Button variant="icon" className="size-9 [&_svg]:size-[18px]" aria-label={say.nextYear} disabled={year >= MAX_YEAR} onClick={() => onStep(1)}>
             <ChevronRight aria-hidden />
           </Button>
           <Button variant="soft" className="ml-auto h-9 px-3 text-[15px] sm:hidden" onClick={onList}>
-            Din ledighet
+            {copy.year.list}
           </Button>
         </div>
         <Legend balance={balance} used={usedKinds} counts={yearPhase(balanceWindow, todayKey) !== "past"} eves={eves} halfDays={halfDays} />
       </div>
-      {choices && view === "calendar" && <p className="text-sm text-ink-mute">{normalDaysNote(balanceWindow)}</p>}
+      {choices && view === "calendar" && <p className="text-sm text-ink-mute">{say.normalDays(balanceWindow.start, balanceWindow.end)}</p>}
     </div>
   )
 }

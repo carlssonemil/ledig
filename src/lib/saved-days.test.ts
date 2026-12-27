@@ -3,7 +3,10 @@ import { eachDay } from "./date-key"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import { assignDays, createLedger, PLAN_ORDER, type PoolInfo } from "./pool-rules"
-import { checkLeftover, lawLimit, savedLines, savedYear, startDays, toSettle, withYearBatches, type SaveContext } from "./saved-days"
+import { sv } from "./copy/sv"
+import { checkLeftover as checkIn, lawLimit, savedLines, savedYear, startDays, toSettle, withYearBatches, type Leftover, type SaveContext } from "./saved-days"
+
+const checkLeftover = (year: number, wanted: Leftover | null, c: SaveContext) => checkIn(sv, year, wanted, c)
 
 const DEC = "2026-12-26"
 const JAN = "2027-01-10"

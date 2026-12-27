@@ -6,9 +6,10 @@ import { useMemo, useState } from "react"
 import { createDayTooltip, DAY_TOOLTIP_DELAY, DayTooltip } from "@/components/day-tooltip"
 import { monthDates, MonthDays } from "@/components/months"
 import { Button } from "@/components/ui/button"
-import { MONTH_NAMES, WEEKDAY_HEADINGS } from "@/lib/calendar-names"
-import { dayClassName, dayLabel, dayLines, dayLook } from "@/lib/day-labels"
+import { useCopy } from "@/lib/copy/provider"
+import { dayClassName, dayLabel, dayLines, dayLook, weekdayInitial } from "@/lib/day-labels"
 import type { DayMap, MonthRange } from "@/lib/day-map"
+import { WEEKDAYS } from "@/lib/planner-constants"
 import { useIsMobile } from "@/lib/use-is-mobile"
 import { useRovingDate } from "@/lib/use-roving-date"
 import type { PlanPreview } from "@/lib/plan-preview"
@@ -37,7 +38,8 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
   preview: PlanPreview | null
   onChange: (range: PickedRange | null) => void
 }) {
-  const shownCount = useIsMobile() ? 1 : 2
+  const copy = useCopy()
+  const shownCount =useIsMobile() ? 1 : 2
   const indexOf = (date: string) => Math.max(0, months.findIndex((m) => monthDates(m)[0].slice(0, 7) === date.slice(0, 7)))
   const [first, setFirst] = useState(() => indexOf(start))
   const last = months.length - shownCount
@@ -57,21 +59,21 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
 
   return (
     <div className="picker relative grid gap-7 sm:grid-cols-2" onKeyDown={onKeyDown}>
-      <Button variant="square" className="absolute top-0 left-0 size-[34px]" aria-label="Föregående månad" disabled={at === 0} onClick={() => step(-1)}>
+      <Button variant="square" className="absolute top-0 left-0 size-[34px]" aria-label={copy.calendar.previousMonth} disabled={at === 0} onClick={() => step(-1)}>
         <ChevronLeft aria-hidden />
       </Button>
-      <Button variant="square" className="absolute top-0 right-0 size-[34px]" aria-label="Nästa månad" disabled={at >= last} onClick={() => step(1)}>
+      <Button variant="square" className="absolute top-0 right-0 size-[34px]" aria-label={copy.calendar.nextMonth} disabled={at >= last} onClick={() => step(1)}>
         <ChevronRight aria-hidden />
       </Button>
       {shown.map((m) => {
-        const name = `${MONTH_NAMES[m.month]} ${m.year}`
+        const name = `${copy.months[m.month]} ${m.year}`
         return (
           <div key={name} role="group" aria-label={name}>
             <p aria-hidden className="mb-2 grid h-[34px] place-items-center font-semibold tracking-[-0.02em] sm:text-[15px]">
-              <span>{MONTH_NAMES[m.month]} <span className="font-medium text-ink-mute">{m.year}</span></span>
+              <span>{copy.months[m.month]} <span className="font-medium text-ink-mute">{m.year}</span></span>
             </p>
             <div aria-hidden className="mb-1 grid grid-cols-7 gap-x-1 text-center text-xs text-ink-mute">
-              {WEEKDAY_HEADINGS.map((d) => <span key={d}>{d[0]}</span>)}
+              {WEEKDAYS.map((d) => <span key={d}>{weekdayInitial(copy, d)}</span>)}
             </div>
             <MonthDays range={m} className="gap-1">
               {(date) => {
@@ -81,7 +83,7 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
                 return (
                   <Tooltip.Trigger
                     handle={tip}
-                    payload={dayLines(date, info)}
+                    payload={dayLines(copy, date, info)}
                     delay={DAY_TOOLTIP_DELAY}
                     // Only days with a name have something to add to what the calendar shows.
                     disabled={!info?.holidayName}
@@ -89,7 +91,7 @@ export function DatePicker({ months, start, dayMap, todayKey, range, preview, on
                     data-date={date}
                     tabIndex={date === tabStop ? 0 : -1}
                     aria-pressed={picked}
-                    aria-label={dayLabel(date, info, todayKey)}
+                    aria-label={dayLabel(copy, date, info, todayKey)}
                     onFocus={() => onFocusDate(date)}
                     onClick={() => onChange(pressDay(range, date))}
                     className={cn(

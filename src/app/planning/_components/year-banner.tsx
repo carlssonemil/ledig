@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react"
 import { Banner } from "@/components/banner"
 import { TopBar } from "@/components/brand"
 import { Button } from "@/components/ui/button"
+import { useCopy } from "@/lib/copy/provider"
 
 export function YearBanner({ title, detail, account, onPlan, onSave, planRef }: {
   /** See `bannerText`. */
@@ -13,6 +14,7 @@ export function YearBanner({ title, detail, account, onPlan, onSave, planRef }: 
   onSave?: () => void
   planRef?: Ref<HTMLButtonElement>
 }) {
+  const copy = useCopy()
   return (
     <>
       <TopBar>{account}</TopBar>
@@ -25,11 +27,11 @@ export function YearBanner({ title, detail, account, onPlan, onSave, planRef }: 
           {/* The main button is first on a phone, and to the right when they stand side by side. */}
           <div className="grid gap-2 md:flex md:flex-row-reverse">
             <Button ref={planRef} variant="banner" onClick={onPlan} className="h-[54px] w-full px-[22px] md:h-[46px] md:w-auto">
-              Planera semester
+              {copy.year.plan}
             </Button>
             {onSave && (
               <Button variant="quiet" onClick={onSave} className="h-[54px] w-full bg-[color-mix(in_srgb,currentColor_9%,transparent)] px-[22px] font-semibold tracking-[-0.02em] enabled:hover:bg-[color-mix(in_srgb,currentColor_15%,transparent)] md:h-[46px] md:w-auto">
-                Spara dagar
+                {copy.year.saveDays}
               </Button>
             )}
           </div>

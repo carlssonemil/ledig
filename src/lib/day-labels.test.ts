@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { en } from "./copy/en"
+import { sv } from "./copy/sv"
 import type { DayInfo } from "./day-map"
 import { dayClassName, dayLabel, dayLook, dayLines } from "./day-labels"
 
@@ -15,10 +17,14 @@ describe("dayLines", () => {
     ["2027-05-05", info({ state: "half", baseState: "half" }), ["onsdag 5 maj", "halvdag"]],
     ["2027-05-05", info({ state: "stored", baseState: "half", plannedPoolType: "stored" }), ["onsdag 5 maj", "halvdag", "sparad semesterdag"]],
   ])("%s", (date, day, lines) => {
-    expect(dayLines(date, day)).toEqual(lines)
+    expect(dayLines(sv, date, day)).toEqual(lines)
   })
   it("adds today to the spoken label", () => {
-    expect(dayLabel("2027-06-24", undefined, "2027-06-24")).toBe("torsdag 24 juni, idag")
+    expect(dayLabel(sv, "2027-06-24", undefined, "2027-06-24")).toBe("torsdag 24 juni, idag")
+  })
+  it("in English a holiday keeps its Swedish name too", () => {
+    const eve = info({ ruleState: "holiday", mark: "work", holidayName: "Midsommarafton" })
+    expect(dayLabel(en, "2027-06-25", eve, "2027-06-25")).toBe("Friday 25 June, Midsummer Eve (Midsommarafton), workday, today")
   })
 })
 

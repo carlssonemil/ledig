@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import type { PoolInfo } from "./pool-rules"
-import { checkSettings, lowestDays, MAX_BATCHES, resolveYearIds, settledYears, type BatchDraft, type SettingsInput } from "./settings-check"
+import { en } from "./copy/en"
+import { sv } from "./copy/sv"
+import { batchName, checkSettings as checkIn, lowestDays, MAX_BATCHES, resolveYearIds, settledYears, type BatchDraft, type CurrentSettings, type SettingsInput } from "./settings-check"
+
+const checkSettings = (input: SettingsInput, current: CurrentSettings) => checkIn(sv, input, current)
 
 const pool = (id: string, poolType: PoolType, total: number, label: string | null = null): PoolInfo => ({ id, poolType, label, total, accrualDate: "2026-01-01", expiryDate: null })
 const batch = (o: Partial<BatchDraft> = {}): BatchDraft => ({ id: "s", poolType: "stored", label: "Från 2025", dayCount: 5, expiryDate: null, follows: false, ...o })
@@ -96,6 +100,12 @@ describe("batches saved from a year", () => {
     expect(checkSettings(draft({ dayCount: 8 }), now(from2027()))).toEqual({ batchId: "y", error: "Du har bara 7 dagar kvar 2027." })
     const raised = { ...draft({ dayCount: 8 }), annual: [{ fromYear: 2027, days: 26 }, { fromYear: 2028, days: 26 }] }
     expect(checkSettings(raised, now(from2027()))).toBeNull()
+  })
+  it("has its automatic name in the user's language, but a name they've typed is left as it is", () => {
+    expect([sv, en].map((copy) => batchName(copy, from2027()))).toEqual(["Från 2027", "From 2027"])
+    expect(batchName(en, from2027({ label: "Från 2027/28" }))).toBe("From 2027/28")
+    expect(batchName(en, from2027({ label: "Från Volvo" }))).toBe("Från Volvo")
+    expect(batchName(en, from2027({ savedFrom: undefined }))).toBe("Från 2027")
   })
   it("is found by its year when it has got a row since the dialog opened", () => {
     const pools = [pool("n", "normal", 25), from2027()]

@@ -5,8 +5,7 @@ import { isFree, type DayMap, type MonthRange, type PoolType } from "@/lib/day-m
 export type Period = {
   /** The first date; stable while the vacation is on screen. */
   id: string
-  /** The user's name for it, or "Ledigt". */
-  name: string
+  /** The user's name for it. Without one it's shown as `copy.unnamed`. */
   label: string | null
   start: string
   end: string
@@ -17,11 +16,9 @@ export type Period = {
 }
 
 export type NextBreak =
-  | { kind: "ongoing"; name: string; endKey: string }
-  | { kind: "upcoming"; name: string; startKey: string; daysTo: number }
+  | { kind: "ongoing"; name: string | null; endKey: string }
+  | { kind: "upcoming"; name: string | null; startKey: string; daysTo: number }
   | { kind: "none" }
-
-export const UNNAMED = "Ledigt"
 
 /** True when every calendar day strictly between a and b is free (weekend, red day or eve). */
 export function onlyFreeDaysBetween(dayMap: DayMap, a: string, b: string): boolean {
@@ -41,11 +38,9 @@ function toPeriod(dayMap: DayMap, dates: string[]): Period {
     const pool = dayMap[k].plannedPoolType ?? "normal"
     tally.set(pool, (tally.get(pool) ?? 0) + 1)
   }
-  const label = firstLabel(dayMap, dates)
   return {
     id: dates[0],
-    name: label ?? UNNAMED,
-    label,
+    label: firstLabel(dayMap, dates),
     start: dates[0],
     end: dates[dates.length - 1],
     days: dates.length,
@@ -85,26 +80,17 @@ export function nextBreak(
   planned: ReadonlyArray<{ date: string; label: string | null }> = [],
 ): NextBreak {
   const ongoing = periods.find((p) => p.start <= todayKey && todayKey <= p.end)
-  if (ongoing) return { kind: "ongoing", name: ongoing.name, endKey: ongoing.end }
+  if (ongoing) return { kind: "ongoing", name: ongoing.label, endKey: ongoing.end }
   const loaded = periods.find((p) => p.start > todayKey)
   const later = planned.filter((d) => d.date > todayKey).sort((a, b) => a.date.localeCompare(b.date))[0]
   // The earliest one wins: the loaded months may also start after the next vacation.
   const next =
     loaded && (!later || loaded.start <= later.date)
-      ? { name: loaded.name, start: loaded.start }
-      : later && { name: later.label?.trim() || UNNAMED, start: later.date }
+      ? { name: loaded.label, start: loaded.start }
+      : later && { name: later.label?.trim() || null, start: later.date }
   if (!next) return { kind: "none" }
   const daysTo = Math.round((Date.parse(next.start) - Date.parse(todayKey)) / 864e5)
   return { kind: "upcoming", name: next.name, startKey: next.start, daysTo }
-}
-
-/** "4,5" for 4.5. */
-export function formatDays(n: number): string {
-  return String(Math.round(n * 10) / 10).replace(".", ",")
-}
-
-export function dayWord(n: number): "dag" | "dagar" {
-  return n === 1 ? "dag" : "dagar"
 }
 
 export function windowBounds(months: MonthRange[]): { startKey: string; endKey: string } {

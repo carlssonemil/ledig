@@ -9,6 +9,7 @@ import { Swatch } from "@/components/ui/swatch"
 import type { Arriving } from "@/components/months"
 import { VacationList } from "@/components/vacation-list"
 import { YearGrid } from "@/components/year-grid"
+import { useCopy } from "@/lib/copy/provider"
 import { eachDay } from "@/lib/date-key"
 import { lingering } from "@/lib/lingering"
 import { buildMonths } from "@/lib/planning-utils"
@@ -19,7 +20,7 @@ import { staggered } from "@/lib/stagger"
 import { useTodayKey } from "@/lib/use-today-key"
 import { bannerText } from "@/lib/year-end"
 import { partsOf } from "@/lib/vacation-edit"
-import { expiryLine, savedSentence, savingSentence, splitToast, yearTitle } from "@/lib/year-copy"
+import { yearTitle } from "@/lib/year-copy"
 import type { YearData } from "@/lib/year-data-loader"
 import { balanceWindowFor, defaultYear, expiryHorizon, hasOwnVacationYear, loadedMonths, windowContains, type ViewMode } from "@/lib/year-window"
 import { useYear } from "../_hooks/use-year"
@@ -56,6 +57,7 @@ export interface DashboardProps {
 }
 
 export function DashboardClient({ name, email, todayKey: serverToday, ...initial }: DashboardProps) {
+  const copy = useCopy()
   const todayKey = useTodayKey(serverToday)
   const toast = useToast()
   const { show: showToast, hide: hideToast } = toast
@@ -66,7 +68,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const closeDialog = useCallback(() => setDialog((d) => d && { ...d, open: false }), [])
 
   const { year, view, data, loading, stepYear, changeView, run, reload } = useYear({ initial, todayKey, onError, onNavigate: closeDialog })
-  const { settings, dayMap, pools, planned, holidayWarning } = data
+  const { settings, dayMap, pools, planned, missingHolidays } = data
   const accrual = accrualOf(settings)
 
   const months = useMemo(
@@ -96,7 +98,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const savedBatch = pools.find((p) => p.savedFrom === countedYear)
   const saves = savedLines(countedYear, { pools, planned, settings, todayKey })
   const showsToday = windowContains(year, view, accrual, todayKey)
-  const { canSave, ...banner } = bannerText({
+  const { canSave, ...banner } = bannerText(copy, {
     balance,
     window: balanceWindow,
     year: titleOf(countedYear),
@@ -165,7 +167,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
   const undo = (job: () => Promise<{ ok: true } | { error: string }>) => async () => {
     hideToast()
     const result = await run(job)
-    if (!("error" in result)) return showToast({ text: "Ändringen är ångrad." })
+    if (!("error" in result)) return showToast({ text: copy.toast.undone })
     onError(result.error)
     await reload()
   }
@@ -176,7 +178,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
     if ("error" in result) return result.error
     const ended = yearBatch(from, accrual).accrualDate <= todayKey
     showToast({
-      text: ended && to.days > 0 ? savedSentence(to.days, titleOf(from)) : savingSentence(to.days, titleOf(from), titleOf(from + 1)),
+      text: ended && to.days > 0 ? copy.year.saved(to.days, titleOf(from)) : copy.year.saving(to.days, titleOf(from), titleOf(from + 1)),
       undo: undo(() => saveLeftoverAction({ year: from, to: result.previous })),
     })
     return null
@@ -211,7 +213,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             onView={changeView}
             onList={goToList}
           />
-          {holidayWarning && <InlineError className="mb-5">{holidayWarning}</InlineError>}
+          {missingHolidays && <InlineError className="mb-5">{copy.year.noHolidays(missingHolidays)}</InlineError>}
           <YearGrid
             months={months}
             dayMap={dayMap}
@@ -225,11 +227,11 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         </div>
 
         <section aria-labelledby="vacations">
-          <h2 ref={listHeading} id="vacations" tabIndex={-1} className="settle mb-4 scroll-mt-4 text-[22px] leading-[34px] [--delay:80ms]">Din ledighet</h2>
+          <h2 ref={listHeading} id="vacations" tabIndex={-1} className="settle mb-4 scroll-mt-4 text-[22px] leading-[34px] [--delay:80ms]">{copy.year.list}</h2>
           {listed.length > 0 ? (
             <VacationList periods={listed} todayKey={todayKey} arriving={arriving === entrance ? arriving : null} onHighlight={pointer.set} onOpen={(period) => openDialog({ kind: "edit", period })} />
           ) : (
-            <p className="settle text-ink-mute [--delay:120ms]">Tryck på en dag i kalendern för att planera din första ledighet.</p>
+            <p className="settle text-ink-mute [--delay:120ms]">{copy.year.empty}</p>
           )}
           {saves.length + expiries.length > 0 && (
             <ul className="settle mt-3.5 grid gap-2 border-t border-hairline pt-4 text-[15px] text-ink-mute [--delay:120ms]">
@@ -250,7 +252,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
               {expiries.map((e) => (
                 <li key={e.poolId} className="flex items-baseline gap-2.5">
                   <Swatch kind={e.pool} className="size-[11px] rounded-[3px]" />
-                  {expiryLine(e)}
+                  {copy.year.expiry(e.pool, e.left, e.date)}
                 </li>
               ))}
             </ul>
@@ -273,7 +275,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             closeDialog()
             setArriving(staggered(result.days.map((d) => d.date), { start: ARRIVE_AFTER_MS }))
             showToast({
-              text: `${input.label ?? "Ledigheten"} är planerad.`,
+              text: copy.toast.planned(input.label),
               undo: undo(() => saveVacationAction({ expected: result.days, next: [] })),
             })
             return null
@@ -303,7 +305,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             closeDialog()
             const parts = partsOf(next, dayMap).length
             showToast({
-              text: next.length === 0 ? `${label ?? "Ledigheten"} är borttagen.` : parts > 1 ? splitToast(label, parts) : "Ändringarna är sparade.",
+              text: next.length === 0 ? copy.toast.removed(label) : parts > 1 ? copy.toast.split(label, parts) : copy.toast.changed,
               undo: undo(() => saveVacationAction({ expected: next, next: expected, restore: result.restore })),
             })
             return null
@@ -338,7 +340,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
             const result = await run(() => saveSettingsAction(input), then)
             if ("error" in result) return result
             closeDialog()
-            showToast({ text: "Inställningarna är sparade." })
+            showToast({ text: copy.toast.settings })
             return null
           }}
         />

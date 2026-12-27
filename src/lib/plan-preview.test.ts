@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { sv } from "./copy/sv"
 import type { PlannedEntry } from "./day-calendar"
 import type { DayInfo, DayMap, PoolType } from "./day-map"
 import { dayOfWeek, eachDay } from "./date-key"
@@ -22,7 +23,7 @@ function input(o: Partial<PlanInput> & { days?: Record<string, Partial<DayInfo>>
 }
 const eve: Partial<DayInfo> = { state: "holiday", baseState: "holiday", ruleState: "holiday", holidayName: "Midsommarafton" }
 const planned = (date: string): PlannedEntry => ({ id: date, date, label: null, poolId: "n", poolType: "normal" })
-const say = (i: PlanInput) => planHeadline(previewPlan(i), i)
+const say = (i: PlanInput) => planHeadline(sv, previewPlan(i), i)
 
 describe("previewPlan", () => {
   it("counts the whole stretch off and uses normal, then saved days", () => {
@@ -57,7 +58,7 @@ describe("previewPlan", () => {
 
 describe("planHeadline", () => {
   it("asks first", () => {
-    expect(planHeadline(null, null)).toEqual({ title: "När vill du vara ledig?", detail: "Tryck på första och sista dagen." })
+    expect(planHeadline(sv, null, null)).toEqual({ title: "När vill du vara ledig?", detail: "Tryck på första och sista dagen." })
   })
   it("says what you get", () => {
     expect(say(input({ days: { "2027-06-25": eve } }))).toEqual({ title: "4 semesterdagar ger 9 dagar ledigt.", detail: "21–24 jun." })

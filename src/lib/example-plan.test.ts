@@ -30,7 +30,7 @@ describe("trying out the example year", () => {
     expect(press("2027-07-10")).toBe(dayMap)
   })
   it("a day beside a vacation joins it, also across a weekend", () => {
-    const summer = (map: typeof dayMap) => derivePeriods(map).find((p) => p.name === "Sommar")
+    const summer = (map: typeof dayMap) => derivePeriods(map).find((p) => p.label === "Sommar")
     expect(summer(press("2027-07-09"))?.start).toBe("2027-07-09")
     expect(summer(press("2027-08-09"))?.end).toBe("2027-08-09")
     expect(press("2027-02-10")["2027-02-10"].plannedLabel).toBeNull()

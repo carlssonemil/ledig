@@ -1,14 +1,13 @@
 import { ChevronRight } from "lucide-react"
 import { columnOf } from "@/components/months"
 import { Segmented } from "@/components/ui/segmented"
-import { WEEKDAY_HEADINGS } from "@/lib/calendar-names"
+import { useCopy } from "@/lib/copy/provider"
 import { eachDay } from "@/lib/date-key"
-import { dayClassName, dayLook } from "@/lib/day-labels"
+import { dayClassName, dayLook, weekdayInitial } from "@/lib/day-labels"
 import type { DayMap } from "@/lib/day-map"
-import { vacationDays } from "@/lib/plan-preview"
-import type { Suggestion, SuggestionGroup } from "@/lib/suggestions"
+import { WEEKDAYS } from "@/lib/planner-constants"
+import type { Suggestion, SuggestionGroup, SuggestionLength } from "@/lib/suggestions"
 import { cn } from "@/lib/utils"
-import { countDays, dateSpan } from "@/lib/year-copy"
 
 /** Vacation days around a red day: what a suggestion is. */
 export function SuggestionIcon() {
@@ -23,11 +22,12 @@ export function SuggestionIcon() {
 
 /** The days off as they look in the year, Monday to Sunday. */
 function SmallCalendar({ suggestion: { start, end, picks }, dayMap }: { suggestion: Suggestion; dayMap: DayMap }) {
+  const copy = useCopy()
   return (
     <span aria-hidden className="grid grid-cols-7 gap-[3px] max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
       {/* On a phone the letters stand on the same line as the name beside them. */}
-      {WEEKDAY_HEADINGS.map((d) => (
-        <span key={d} className="text-center text-[11px] text-ink-mute max-sm:pt-[1.5px] max-sm:leading-5 sm:pb-0.5">{d[0]}</span>
+      {WEEKDAYS.map((d) => (
+        <span key={d} className="text-center text-[11px] text-ink-mute max-sm:pt-[1.5px] max-sm:leading-5 sm:pb-0.5">{weekdayInitial(copy, d)}</span>
       ))}
       {eachDay(start, end).map((date) => (
         <span
@@ -45,21 +45,23 @@ function SmallCalendar({ suggestion: { start, end, picks }, dayMap }: { suggesti
 /** Suggested vacations of one length at a time, as cards to press. On a phone the text is beside the calendar. */
 export function SuggestionList({ groups, length, dayMap, onLength, onPick }: {
   groups: SuggestionGroup[]
-  /** The label of the group on show. */
-  length: string
+  /** The group on show. */
+  length: SuggestionLength
   dayMap: DayMap
-  onLength: (label: string) => void
+  onLength: (length: SuggestionLength) => void
   onPick: (suggestion: Suggestion) => void
 }) {
-  const shown = groups.find((g) => g.label === length) ?? groups[0]
+  const copy = useCopy()
+  const say = copy.plan
+  const shown = groups.find((g) => g.length === length) ?? groups[0]
   return (
     <div className="grid gap-3">
       {groups.length > 1 && (
-        <Segmented label="Hur länge" value={shown.label} options={groups.map((g) => ({ value: g.label, label: g.label }))} onChange={onLength} />
+        <Segmented label={say.howLong} value={shown.length} options={groups.map((g) => ({ value: g.length, label: say.lengths[g.length] }))} onChange={onLength} />
       )}
       <ul className="grid gap-2 sm:grid-cols-3 sm:gap-2.5">
         {shown.suggestions.map((s) => {
-          const lines = [s.name, dateSpan(s.from, s.to), `${countDays(s.daysOff)} ledigt`, vacationDays(s.cost)]
+          const lines = [copy.occasion(s.name), copy.dateSpan(s.from, s.to), say.daysOff(s.daysOff), copy.vacationDays(s.cost)]
           return (
             <li key={s.from}>
               <button
