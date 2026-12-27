@@ -3,7 +3,7 @@ import { eachDay } from "./date-key"
 import type { PlannedEntry } from "./day-calendar"
 import type { PoolType } from "./day-map"
 import { assignDays, createLedger, PLAN_ORDER, type PoolInfo } from "./pool-rules"
-import { checkLeftover, lawLimit, savedLines, savedYear, toSettle, withYearBatches, type SaveContext } from "./saved-days"
+import { checkLeftover, lawLimit, savedLines, savedYear, startDays, toSettle, withYearBatches, type SaveContext } from "./saved-days"
 
 const DEC = "2026-12-26"
 const JAN = "2027-01-10"
@@ -152,6 +152,41 @@ describe("checkLeftover", () => {
     expect(checkLeftover(2027, { days: 1, expiryDate: null, follows: false }, ctx())).not.toBeNull()
     expect(check(5, {}, "2026-12-31")).toBe("Dagarna kan användas från 1 januari 2027. Välj ett senare datum.")
     expect(check(5, {}, "2027-01-01")).toBeNull()
+  })
+})
+
+describe("startDays", () => {
+  const start = (from: "banner" | "list", o: Options = {}) => {
+    const c = ctx(o)
+    return startDays(2026, from, { ...c, pools: withYearBatches(c.pools, c) })
+  }
+  const fixed = [normal(), row({ followsYear: false })]
+  const used = { pools: [normal(), row()], planned: [...plan("n", "2026-06-01", 18), ...plan("r", "2027-03-01", 3)] }
+
+  it.each([DEC, JAN])("from the banner it's every day that is left, on %s", (todayKey) => {
+    expect(start("banner", { todayKey })).toBe(7)
+    expect(start("banner", { todayKey, pools: fixed })).toBe(7)
+    expect(start("banner", { todayKey, settings: { autoSave: false } })).toBe(7)
+    expect(start("banner", { todayKey, ...used })).toBe(7)
+    expect(start("banner", { todayKey, pools: [normal(25.5)] })).toBe(7)
+  })
+  it.each([DEC, JAN])("from the list it's the number that is saved now, on %s", (todayKey) => {
+    expect(start("list", { todayKey })).toBe(5)
+    expect(start("list", { todayKey, pools: [normal(), row({ followsYear: false, total: 3 })] })).toBe(3)
+    expect(start("list", { todayKey, ...used, settings: { autoSave: false } })).toBe(3)
+  })
+  it("never below what is already planned from the batch", () => {
+    const planned = [...plan("n", "2026-06-01", 23), ...plan("r", "2027-03-01", 3)]
+    expect([start("banner", { ...used, planned }), start("list", { ...used, planned })]).toEqual([3, 3])
+  })
+  it("the banner's number may be saved, and then nothing is lost. Undoing gives back the automatic batch", () => {
+    const c = ctx()
+    const days = start("banner")
+    expect(checkLeftover(2026, { days, expiryDate: "2031-12-31", follows: false }, c)).toBeNull()
+    const saved = [normal(), row({ followsYear: false, total: days })]
+    expect(createLedger(saved, c.planned, { month: 1, day: 1 }).left(saved[0], DEC)).toBe(0)
+    expect(checkLeftover(2026, null, { ...c, pools: saved })).toBeNull()
+    expect(checkLeftover(2026, { days: 5, expiryDate: "2031-12-31", follows: true }, { ...c, pools: saved })).toBeNull()
   })
 })
 

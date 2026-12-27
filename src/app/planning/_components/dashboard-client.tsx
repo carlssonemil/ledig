@@ -34,7 +34,7 @@ import { SettingsDialog } from "./settings-dialog"
 import { Toast, useToast } from "./toast"
 import { YearBanner } from "./year-banner"
 
-type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" } | { kind: "save"; year: number }
+type DialogRequest = { kind: "plan"; date: string | null } | { kind: "edit"; period: Period } | { kind: "settings" } | { kind: "save"; year: number; from: "banner" | "list" }
 type OpenDialog = DialogRequest & { id: number; open: boolean }
 
 /** How long a vacation stays highlighted after the pointer has left it. */
@@ -190,7 +190,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
         {...banner}
         planRef={planButton}
         onPlan={() => openDialog({ kind: "plan", date: null })}
-        onSave={canSave ? () => openDialog({ kind: "save", year: countedYear }) : undefined}
+        onSave={canSave ? () => openDialog({ kind: "save", year: countedYear, from: "banner" }) : undefined}
         account={<AccountMenu name={name} email={email} buttonRef={accountButton} onSettings={() => openDialog({ kind: "settings" })} />}
       />
 
@@ -238,7 +238,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
                   key={line.year}
                   line={line}
                   title={titleOf}
-                  onChange={() => openDialog({ kind: "save", year: line.year })}
+                  onChange={() => openDialog({ kind: "save", year: line.year, from: "list" })}
                   onAnswer={async (days) => {
                     const error = await saveLeftover(line.year, { days, expiryDate: yearBatch(line.year, accrual).expiryDate, follows: false })
                     if (error) return onError(error)
@@ -316,6 +316,7 @@ export function DashboardClient({ name, email, todayKey: serverToday, ...initial
           {...dialogProps}
           finalFocus={finalFocus}
           year={dialog.year}
+          from={dialog.from}
           onSave={async (to) => {
             const error = await saveLeftover(dialog.year, to)
             if (!error) closeDialog()

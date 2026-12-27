@@ -82,6 +82,17 @@ export function savedYear(year: number, ctx: SaveContext): SavedYear {
   return { year, days: decided ? batch.total : Math.min(limit, roomIn(year, ctx)), blocked: blocked() }
 }
 
+/**
+ * The number the dialog for saving by hand starts at. The banner warns about the days that aren't saved, so from there
+ * it's every day that is left. From the list it's the number that is saved now.
+ */
+export function startDays(year: number, from: "banner" | "list", ctx: SaveContext): number {
+  const room = roomIn(year, ctx)
+  const batch = batchOf(year, ctx.pools)
+  const wanted = from === "banner" ? room : batch?.total || savedYear(year, ctx).days || 1
+  return Math.max(usedFrom(batch, ctx.planned), Math.min(wanted, room))
+}
+
 /** What a batch that follows its year has in all. Days planned from it are never taken away. */
 const followingTotal = (saved: SavedYear, used: number) => Math.max(used, saved.blocked ? 0 : saved.days)
 
